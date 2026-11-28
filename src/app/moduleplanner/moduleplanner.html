@@ -30,9 +30,6 @@
                         <span>
                             {{ getTotalEcts(plan) }}/30 ECTS                                  
                         </span>
-                        <mat-card-actions>
-                            <button mat-stroked-button>+ Modul hinzufügen</button>
-                        </mat-card-actions>
                     </div>                   
                 </div>
 
@@ -44,9 +41,30 @@
                     } @else {
                         <mat-list>
                             @for (module of plan.modules; track module.id) {
-                            <mat-list-item>
+                            <mat-list-item cdkDrag [cdkDragData]="{ enrollment: module, sourcePlanId: plan.id }">
                                 <span matListItemTitle>{{ module.moduleId }} {{ module.moduleName }}</span>
                                 <span matListItemLine>{{ module.ects }} ECTS · {{ module.weeklyHours }} SWS</span>
+                                
+                                <span matListItemMeta class="enrollment-actions">
+                                    <button mat-button
+                                        [matMenuTriggerFor]="moveMenu"
+                                        [disabled]="semesterplan().length < 2">
+                                        Verschieben
+                                    </button>
+                                    <mat-menu #moveMenu="matMenu">
+                                        @for (targetPlan of semesterplan(); track targetPlan.id) {
+                                            @if (targetPlan.id !== plan.id) {
+                                                <button mat-menu-item (click)="moveEnrollment(module, plan.id, targetPlan)">
+                                                    {{ targetPlan.semesterLabel }}
+                                                </button>
+                                            }
+                                        }
+                                    </mat-menu>
+ 
+                                    <button mat-button (click)="confirmDelete(module, plan)">
+                                        Löschen
+                                    </button>
+                                </span>
                             </mat-list-item>
                             }
                         </mat-list>
