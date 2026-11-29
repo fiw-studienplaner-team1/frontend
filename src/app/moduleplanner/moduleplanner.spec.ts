@@ -4,8 +4,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { Moduleplanner } from './moduleplanner';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Semesterplan } from '../models/semesterplan';
+import { Enrollment, Semesterplan } from '../models/semesterplan';
 import { Module } from '../models/module';
+import { MatDialog } from '@angular/material/dialog';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -29,11 +30,26 @@ class FakeApi {
   enrollCalls: [number, number][] = [];
   planLoads = 0;
 
+  update$: Observable<unknown> = of({});
+  delete$: Observable<void> = of(undefined);
+  moveCalls: [number, number, number][] = []; // [sourcePlanId, enrollmentId, targetPlanId]
+  deleteCalls: [number, number][] = []; // [planId, enrollmentId]
+
   getModules() { return this.modules$; }
   getSemesterplan() { this.planLoads++; return this.plans$; }
   addEnrollModule(planId: number, moduleId: number) {
     this.enrollCalls.push([planId, moduleId]);
     return this.enroll$;
+  }
+
+  updateEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number) {
+    this.moveCalls.push([sourcePlanId, enrollmentId, targetPlanId]);
+    return this.update$;
+  }
+ 
+  deleteEnrollmentById(planId: number, enrollmentId: number) {
+    this.deleteCalls.push([planId, enrollmentId]);
+    return this.delete$;
   }
 }
 
@@ -42,19 +58,33 @@ class FakeSnackBar {
   open(message: string) { this.messages.push(message); }
 }
 
+class FakeDialog {
+  result$: Observable<boolean | undefined> = of(true);
+  opened: unknown[] = [];
+ 
+  open(_component: unknown, config?: { data?: unknown }) {
+    this.opened.push(config?.data);
+    return { afterClosed: () => this.result$ };
+  }
+}
+
 describe('Moduleplanner', () => {
   let api: FakeApi;
   let snack: FakeSnackBar;
+  let dialog: FakeDialog; 
 
-  function setup(prepare?: (a: FakeApi) => void) {
+  function setup(prepareApi?: (a: FakeApi) => void, prepareDialog?: (d: FakeDialog) => void) {
     api = new FakeApi();
     snack = new FakeSnackBar();
-    prepare?.(api);
+    dialog = new FakeDialog();
+    prepareApi?.(api);
+    prepareDialog?.(dialog);
     TestBed.configureTestingModule({
       imports: [Moduleplanner],
       providers: [
         { provide: SemesterplanApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
+        { provide: MatDialog, useValue: dialog },
       ],
     });
     const fixture = TestBed.createComponent(Moduleplanner);
@@ -217,6 +247,113 @@ describe('Moduleplanner', () => {
       const { component } = setup();
       component.drop({ previousContainer: {}, container: {}, item: { data: undefined } } as any, plaene[1]);
       expect(api.enrollCalls.length).toBe(0);
+    });
+
+    // NEU: Drop einer bereits eingeplanten Belegung (nicht aus dem Katalog) -> verschieben statt neu einplanen
+    it('verschiebt eine bereits eingeplante Belegung bei Drop in einen anderen Plan', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.drop({
+        previousContainer: {},
+        container: {},
+        item: { data: { enrollment, sourcePlanId: plaene[0].id } },
+      } as any, plaene[1]);
+ 
+      expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
+      expect(api.enrollCalls.length).toBe(0); // addModule wurde NICHT aufgerufen
+    });
+  });
+ 
+  describe('Verschieben', () => {
+    it('moveEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+      const vorher = api.planLoads;
+ 
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+ 
+      expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
+      expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain('Semester 2');
+      expect(api.planLoads).toBe(vorher + 1);
+    });
+ 
+    it('tut nichts, wenn Quell- und Zielplan identisch sind', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[0]);
+ 
+      expect(api.moveCalls.length).toBe(0);
+    });
+ 
+    it('zeigt Backend-Fehlermeldung, wenn das Verschieben fehlschlägt', () => {
+      const { component } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Bereits geplant' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+ 
+      expect(snack.messages).toEqual(['Bereits geplant']);
+    });
+ 
+    it('nutzt Fallback-Meldung ohne Backend-Text', () => {
+      const { component } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+ 
+      expect(snack.messages).toEqual(['Modul konnte nicht verschoben werden.']);
+    });
+  });
+ 
+  describe('Löschen', () => {
+    it('confirmDelete öffnet den Dialog und löscht nach Bestätigung', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.confirmDelete(enrollment, plaene[0]);
+ 
+      expect(dialog.opened.length).toBe(1);
+      expect(api.deleteCalls).toEqual([[plaene[0].id, enrollment.id]]);
+      expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain(enrollment.moduleName);
+    });
+ 
+    it('löscht NICHT, wenn der Dialog abgebrochen wird', () => {
+      const { component } = setup(undefined, (d) => { d.result$ = of(false); });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.confirmDelete(enrollment, plaene[0]);
+ 
+      expect(api.deleteCalls.length).toBe(0);
+      expect(snack.messages.length).toBe(0);
+    });
+ 
+    it('zeigt Backend-Fehlermeldung, wenn das Löschen fehlschlägt', () => {
+      const { component } = setup((a) => {
+        a.delete$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Nicht gefunden' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.confirmDelete(enrollment, plaene[0]);
+ 
+      expect(snack.messages).toEqual(['Nicht gefunden']);
+    });
+ 
+    it('nutzt Fallback-Meldung ohne Backend-Text', () => {
+      const { component } = setup((a) => {
+        a.delete$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+ 
+      component.confirmDelete(enrollment, plaene[0]);
+ 
+      expect(snack.messages).toEqual(['Modul konnte nicht entfernt werden.']);
     });
   });
 });
