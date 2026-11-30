@@ -261,7 +261,7 @@ describe('Moduleplanner', () => {
 
     it('addEnrollment nutzt Fallback-Meldung ohne Backend-Text', () => {
       const { component } = setup((a) => {
-        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
       });
       component.addEnrollment(katalog[0], plaene[1]);
       expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
@@ -339,7 +339,7 @@ describe('Moduleplanner', () => {
 
     it('nutzt Fallback-Meldung ohne Backend-Text', () => {
       const { component } = setup((a) => {
-        a.update$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
       });
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
@@ -387,7 +387,7 @@ describe('Moduleplanner', () => {
 
     it('nutzt Fallback-Meldung ohne Backend-Text', () => {
       const { component } = setup((a) => {
-        a.delete$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+        a.delete$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
       });
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
@@ -481,6 +481,32 @@ describe('Moduleplanner', () => {
 
       expect(snack.messages).toEqual(['Semester enthaelt Module']);
       expect(api.planLoads).toBe(vorher);
+    });
+  });
+
+  describe('Fehlermeldungen', () => {
+    it('zeigt bei 500 den eigenen Text, auch wenn das Backend eine Meldung mitschickt', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'Unerwarteter Fehler im Server.' } }));
+      });
+      component.addModule(katalog[1], plaene[1]);
+      expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
+    });
+
+    it('zeigt den eigenen Text, wenn das Backend nicht erreichbar ist (Status 0)', () => {
+      const { component } = setup((a) => {
+        a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
+      });
+      component.addSemesterplan();
+      expect(snack.messages).toEqual(['Semester konnte nicht hinzugefügt werden.']);
+    });
+
+    it('zeigt bei 4xx die Meldung des Backends', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Semesterplan nicht gefunden' } }));
+      });
+      component.addModule(katalog[1], plaene[1]);
+      expect(snack.messages).toEqual(['Semesterplan nicht gefunden']);
     });
   });
 });
