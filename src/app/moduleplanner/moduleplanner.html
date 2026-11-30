@@ -38,6 +38,16 @@
                         <span>
                             {{ getTotalEcts(plan) }}/30 ECTS                                  
                         </span>
+                        <!-- Entfernen-Symbol: nur beim letzten, leeren Semester aktiv (siehe canDeleteSemesterplan).
+                             Tooltip am span, weil ein deaktivierter Button selbst keinen Tooltip zeigt. -->
+                        <span [matTooltip]="canDeleteSemesterplan(plan) ? 'Semester entfernen' : 'Nur das letzte, leere Semester kann entfernt werden'">
+                            <button mat-icon-button class="delete-semesterplan"
+                                [disabled]="!canDeleteSemesterplan(plan)"
+                                [attr.aria-label]="plan.semesterLabel + ' entfernen'"
+                                (click)="confirmDeleteSemesterplan(plan)">
+                                <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+                            </button>
+                        </span>
                     </div>                   
                 </div>
 
@@ -52,7 +62,7 @@
                                      TODO: "Zurueck"-Button und Breadcrumb auf der Moduldetailseite fuehren noch fest zu "Alle Module";
                                      anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren. -->
                                 <a matListItemTitle class="module-link"
-                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ moduleNumberOf(module) }} {{ module.moduleName }}</a>
+                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(module) }} {{ module.moduleName }}</a>
                                 <span matListItemLine>{{ module.ects }} ECTS · {{ module.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
@@ -86,7 +96,7 @@
                     <mat-card appearance="outlined" class="semester-placeholder">
                         <mat-card-content>
                             <p>Dein Modulplan ist noch leer</p>
-                            <button mat-button (click)="addSemester()" [disabled]="addingSemester()">
+                            <button mat-button (click)="addSemesterplan()" [disabled]="isAddingSemesterplan()">
                                 <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
                                 Semester hinzufügen
                             </button>
@@ -98,7 +108,7 @@
                 @if (semesterplan().length > 0) {
                     <mat-card appearance="outlined" class="semester-placeholder">
                         <mat-card-content>
-                            <button mat-button (click)="addSemester()" [disabled]="addingSemester()">
+                            <button mat-button (click)="addSemesterplan()" [disabled]="isAddingSemesterplan()">
                                 <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
                                 Semester hinzufügen
                             </button>

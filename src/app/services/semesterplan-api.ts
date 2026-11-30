@@ -29,6 +29,7 @@ export class SemesterplanApi {
         return this.http.delete<void>(`${this.baseUrl}/semesterplans/${planId}`);
     }
 
+    // TODO: Im Refinement anschauen: doppelt zu ModulApi.getModule() (beide GET /modules); nur eine Methode behalten.
     getModules(): Observable<Module[]> {
         return this.http.get<Module[]>(`${this.baseUrl}/modules`);
     }
