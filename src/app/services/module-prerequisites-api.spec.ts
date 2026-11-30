@@ -3,7 +3,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModulePrerequisitesApi } from './module-prerequisites-api';
 import { PrerequisiteEdge } from '../models/prerequisite';
-import { MOCK_PREREQUISITE_EDGES } from '../mocks/prerequisites.mock';
 
 /*
  * Testdaten (eine Kante pro Zeile in module_prerequisites):
@@ -106,12 +105,15 @@ describe('ModulePrerequisitesApi', () => {
   });
 
   describe('getAllPrerequisites', () => {
-    // TODO: anpassen, sobald der Mock durch GET /prerequisites ersetzt ist (dann mit httpTesting.expectOne prüfen)
-    it('liefert die Kanten aus den Mockdaten', () => {
+    it('ruft /prerequisites auf und liefert die Kanten zurück', () => {
       let result: PrerequisiteEdge[] = [];
       service.getAllPrerequisites().subscribe((data) => (result = data));
 
-      expect(result).toEqual(MOCK_PREREQUISITE_EDGES);
+      const request = httpTesting.expectOne('http://localhost:8080/prerequisites');
+      expect(request.request.method).toBe('GET');
+      request.flush(ALL_PREREQUISITES);
+
+      expect(result).toEqual(ALL_PREREQUISITES);
     });
   });
 

@@ -31,6 +31,8 @@ export class ModuleDetail implements OnInit {
   readonly formLabel = MODULE_FORM_LABEL;
 
   ngOnInit(): void {
+    // TODO: URL anpassen, sobald es die Felder gibt: StuPO-ID, Modulkuerzel und Modul-ID statt nur der Modul-ID.
+    // Dabei auch ungueltige Werte abfangen (z. B. /module/abc -> Number() ergibt NaN -> Request auf /modules/NaN).
     this.route.paramMap.subscribe((params) => {
       this.loadModule(Number(params.get('id')));
     });
@@ -38,7 +40,11 @@ export class ModuleDetail implements OnInit {
   }
 
   private loadModule(id: number): void {
-    this.status.set('loading');
+    // Nur beim ersten Laden den Ladehinweis zeigen. Beim Wechsel zu einem anderen Modul bleibt die Seite stehen,
+    // damit die Voraussetzungs-Grafik nicht neu aufgebaut wird und nicht alle Module und Kanten neu laedt.
+    if (this.module() === null) {
+      this.status.set('loading');
+    }
     this.moduleApi.getModuleById(id).subscribe({
       next: (loadedModule) => {
         this.module.set(loadedModule);
@@ -55,7 +61,7 @@ export class ModuleDetail implements OnInit {
   }
 
   loadPlans(): void {
-  this.api.getSemesterplan().subscribe ({
+    this.api.getSemesterplan().subscribe({
       next: (data) => {
         this.semesterplans.set(data);
       },

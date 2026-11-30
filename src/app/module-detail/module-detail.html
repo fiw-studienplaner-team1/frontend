@@ -8,7 +8,6 @@
   @if (module(); as m) {
     <div class="module-detail-container">
 
-      <!-- TODO: Pfad zur Modulliste prüfen -->
       <nav>
         <a routerLink="/module">Alle Module</a> / <span>{{ m.name }}</span>
       </nav>
@@ -47,8 +46,10 @@
         <mat-card>
           <mat-card-header>
             <mat-card-subtitle>Arbeitsaufwand</mat-card-subtitle>
-            <mat-card-title>{{ getWorkloadPerSemester(m.ects) }} h</mat-card-title>
           </mat-card-header>
+          <mat-card-content>
+            <p>{{ getWorkloadPerSemester(m.ects) }} h im Semester</p>
+          </mat-card-content>
           <mat-card-content>
             <p>{{ getWorkloadPerWeek(m.ects) }} h pro Woche</p>
           </mat-card-content>

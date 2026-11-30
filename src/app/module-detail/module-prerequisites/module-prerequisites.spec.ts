@@ -47,10 +47,11 @@ describe('ModulePrerequisites', () => {
 
   async function setUp(
     moduleId: number,
-    options: { mobile?: boolean; prerequisites?: Observable<PrerequisiteEdge[]> } = {},
+    options: { mobile?: boolean; prerequisites?: Observable<PrerequisiteEdge[]>; modules?: Observable<Module[]> } = {},
   ) {
     const mobile = options.mobile ?? false;
     const prerequisites = options.prerequisites ?? of(ALL_PREREQUISITES);
+    const modules = options.modules ?? of(MODULES);
     router = { navigate: vi.fn() };
 
     await TestBed.configureTestingModule({
@@ -59,7 +60,7 @@ describe('ModulePrerequisites', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Router, useValue: router },
-        { provide: ModulApi, useValue: { getModule: () => of(MODULES) } },
+        { provide: ModulApi, useValue: { getModule: () => modules } },
         {
           provide: BreakpointObserver,
           useValue: {
@@ -115,6 +116,20 @@ describe('ModulePrerequisites', () => {
 
       expect(element.textContent).not.toContain('werden geladen');
       expect(element.textContent).toContain('konnten nicht geladen werden');
+    });
+
+    it('zeigt eine Fehlermeldung statt der Grafik, wenn die Module nicht geladen werden können', async () => {
+      await setUp(3, { modules: throwError(() => new Error('Backend nicht erreichbar')) });
+
+      expect(element.textContent).toContain('konnten nicht geladen werden');
+      expect(element.querySelector('svg')).toBeNull();
+    });
+
+    it('zeigt die Grafik erst, wenn auch die Module geladen sind', async () => {
+      await setUp(3, { modules: NEVER });
+
+      expect(element.textContent).toContain('Voraussetzungen werden geladen');
+      expect(element.querySelector('svg')).toBeNull();
     });
 
     it('zeigt einen Hinweis, wenn das Modul keine Vorgänger oder Nachfolger hat', async () => {
@@ -221,6 +236,45 @@ describe('ModulePrerequisites', () => {
     });
   });
 
+  describe('Modulwechsel', () => {
+    it('lädt beim Wechsel zu einem anderen Modul nichts neu', async () => {
+      await setUp(3);
+      const prerequisitesApi = TestBed.inject(ModulePrerequisitesApi);
+
+      fixture.componentRef.setInput('moduleId', 1);
+      fixture.detectChanges();
+
+      expect(prerequisitesApi.getAllPrerequisites).toHaveBeenCalledTimes(1);
+      expect(element.querySelector('g.node.current .number')?.textContent?.trim()).toBe('B11');
+    });
+  });
+
+  describe('Tastatur', () => {
+    function press(target: Element, key: string): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      target.dispatchEvent(event);
+      fixture.detectChanges();
+      return event;
+    }
+
+    it('öffnet das Modul mit Enter', async () => {
+      await setUp(3);
+
+      press(nodeByNumber('B11'), 'Enter');
+
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+    });
+
+    it('öffnet das Modul mit der Leertaste, ohne die Seite zu scrollen', async () => {
+      await setUp(3);
+
+      const event = press(nodeByNumber('B11'), ' ');
+
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
   describe('Handy', () => {
     it('zeigt im Kasten nur die Nummer', async () => {
       await setUp(3, { mobile: true });
@@ -254,6 +308,17 @@ describe('ModulePrerequisites', () => {
       click(nodeByNumber('B11'));
 
       expect(element.querySelector('.selection')).toBeNull();
+    });
+
+    it('hebt nach dem Abwählen nichts mehr hervor, auch wenn der Kasten noch den Fokus hat', async () => {
+      await setUp(3, { mobile: true });
+      const node = nodeByNumber('B11');
+
+      node.dispatchEvent(new FocusEvent('focus'));
+      click(node);
+      click(node);
+
+      expect(element.querySelectorAll('.dimmed').length).toBe(0);
     });
 
     it('zeigt beim aktuellen Modul keinen Link „Zum Modul“', async () => {

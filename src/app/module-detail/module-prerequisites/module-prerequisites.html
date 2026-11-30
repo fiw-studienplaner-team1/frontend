@@ -16,11 +16,11 @@
       <defs>
         <marker id="arrow-necessary" viewBox="0 0 10 10" refX="9" refY="5"
                 markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M1 1 L9 5 L1 9" fill="none" stroke="#b8401c" stroke-width="2" stroke-linecap="round" />
+          <path class="arrow-necessary" d="M1 1 L9 5 L1 9" fill="none" stroke-width="2" stroke-linecap="round" />
         </marker>
         <marker id="arrow-recommended" viewBox="0 0 10 10" refX="9" refY="5"
                 markerWidth="7" markerHeight="7" orient="auto">
-          <path d="M1 1 L9 5 L1 9" fill="none" stroke="#8a94a6" stroke-width="1.5" stroke-linecap="round" />
+          <path class="arrow-recommended" d="M1 1 L9 5 L1 9" fill="none" stroke-width="1.5" stroke-linecap="round" />
         </marker>
       </defs>
 
@@ -46,6 +46,7 @@
           [attr.aria-label]="node.fullLabel"
           (click)="onNodeClick(node.id)"
           (keydown.enter)="onNodeClick(node.id)"
+          (keydown.space)="onNodeClick(node.id); $event.preventDefault()"
           (mouseenter)="hoveredId.set(node.id)"
           (mouseleave)="hoveredId.set(null)"
           (focus)="hoveredId.set(node.id)"
@@ -53,7 +54,7 @@
         >
           <title>{{ node.fullLabel }}</title>
           <rect [attr.x]="node.x" [attr.y]="node.y" [attr.width]="layout().nodeWidth" [attr.height]="layout().nodeHeight" rx="6" />
-          <!-- TODO: auf dem Handy Kuerrzel statt Modulnummer, sobald es im Modell ist (siehe buildLayout) -->
+          <!-- TODO: auf dem Handy Kuerzel statt Modulnummer, sobald es im Modell ist (siehe buildLayout) -->
           <text class="number" [attr.x]="node.centerX" [attr.y]="node.labelY" text-anchor="middle">
             {{ node.label }}
           </text>

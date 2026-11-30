@@ -125,6 +125,18 @@ describe('ModuleDetail', () => {
     expect(text()).not.toContain('Programmierung 1');
   });
 
+  it('zeigt beim Wechsel zu einem anderen Modul keinen Ladehinweis, sondern bis zur Antwort das alte Modul', () => {
+    httpMock.expectOne(URL).flush(testModul);
+    fixture.detectChanges();
+
+    paramMap.next(convertToParamMap({ id: '2' }));
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Modul wird geladen');
+    expect(text()).toContain('Programmierung 1');
+    httpMock.expectOne('http://localhost:8080/modules/2').flush({ ...testModul, id: 2 });
+  });
+
   it('gibt den Workload pro Semester vom Service weiter', () => {
     httpMock.expectOne(URL);
     expect(fixture.componentInstance.getWorkloadPerSemester(5)).toBe(150);

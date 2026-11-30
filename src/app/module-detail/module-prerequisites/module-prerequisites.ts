@@ -2,7 +2,7 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Router } from '@angular/router';
-import { map } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
 import { ModulApi } from '../../services/modul-api';
 import { PrerequisiteEdge } from '../../models/prerequisite';
@@ -37,8 +37,13 @@ export class ModulePrerequisites implements OnInit {
     { initialValue: this.breakpointObserver.isMatched(MOBILE_QUERY) },
   );
 
-  activeId = computed(() => this.selectedId() ?? this.hoveredId());
+  // Auf dem Handy zaehlt nur die Auswahl per Antippen. Sonst bliebe die Hervorhebung ueber (focus) haengen,
+  // nachdem man einen Kasten wieder abgewaehlt hat.
+  activeId = computed(() => (this.isMobile() ? this.selectedId() : (this.selectedId() ?? this.hoveredId())));
 
+  // TODO: refactoren – Module mit sehr vielen Vorgaengern (z. B. B66 mit allen Modulen aus Sem. 1-3) machen die
+  // Grafik unuebersichtlich. Allgemeine Regel finden (z. B. ab N Vorgaengern zu einem Sammelknoten zusammenfassen
+  // und nur die Kante vom aktuellen Modul anzeigen), statt alle Vorgaenger einzeln zu zeichnen.
   predecessorEdges = computed<PrerequisiteEdge[]>(() => {
     if (this.allPrerequisites().length === 0) return [];
     return this.prerequisitesApi.getPredecessorEdges(this.allPrerequisites(), this.moduleId());
@@ -65,13 +70,14 @@ export class ModulePrerequisites implements OnInit {
   );
 
   ngOnInit(): void {
-    this.moduleApi.getModule().subscribe({
-      next: (loadedModules) => this.modules.set(loadedModules),
-    });
-
-    this.prerequisitesApi.getAllPrerequisites().subscribe({
-      next: (loaded) => {
-        this.allPrerequisites.set(loaded);
+    // Beide zusammen laden: die Grafik braucht die Kanten und die Module (Nummer, Name, Semester)
+    forkJoin({
+      modules: this.moduleApi.getModule(),
+      prerequisites: this.prerequisitesApi.getAllPrerequisites(),
+    }).subscribe({
+      next: ({ modules, prerequisites }) => {
+        this.modules.set(modules);
+        this.allPrerequisites.set(prerequisites);
         this.isLoaded.set(true);
       },
       error: () => this.hasLoadError.set(true),

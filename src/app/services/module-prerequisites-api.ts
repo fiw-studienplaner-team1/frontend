@@ -1,8 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { Prerequisite, PrerequisiteEdge } from '../models/prerequisite';
-import { MOCK_PREREQUISITE_EDGES } from '../mocks/prerequisites.mock';
 
 @Service()
 export class ModulePrerequisitesApi {
@@ -16,11 +15,9 @@ export class ModulePrerequisitesApi {
   getSuccessorsByModuleNumber(moduleNumber: string): Observable<Prerequisite[]> {
     return this.http.get<Prerequisite[]>(`${this.url}/successors/${moduleNumber}`);
   }
-  
-  
-  // TODO: Mock durch this.http.get<PrerequisiteEdge[]>(`${this.url}/prerequisites`) ersetzen, sobald das Backend GET /prerequisites liefert
+
   getAllPrerequisites(): Observable<PrerequisiteEdge[]> {
-    return of(MOCK_PREREQUISITE_EDGES);
+    return this.http.get<PrerequisiteEdge[]>(`${this.url}/prerequisites`);
   }
 
   getPredecessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
@@ -41,7 +38,7 @@ export class ModulePrerequisitesApi {
     return prerequisiteEdges;
   }
 
-    getSuccessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
+  getSuccessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
     const prerequisiteEdges: PrerequisiteEdge[] = [];
     const modulesToCheck: number[] = [moduleId];
 
