@@ -1,7 +1,15 @@
 <div class="moduleplanner-container" cdkDropListGroup>
     <div class="moduleplanner-header">
         <h4>Studienverlauf</h4>
-        <h2>Mein Modulplan</h2>
+        <h2>
+            Mein Modulplan
+            <!-- Einmalige Bedienhilfe statt Hinweistext in jedem leeren Semester -->
+            <mat-icon fontSet="material-symbols-outlined" class="info-icon" tabindex="0"
+                aria-label="Hilfe zum Modulplan"
+                matTooltip="Ziehe Module aus dem Modulkatalog in ein Semester oder nutze „Einplanen“. Eingeplante Module kannst du zwischen Semestern verschieben.">
+                info
+            </mat-icon>
+        </h2>
         <h6>Plane deinen nächsten Semester und behalte deine ECTS im Blick.</h6>
     </div>
 
@@ -22,11 +30,11 @@
                     <div>
                         <mat-card-header>
                             <mat-card-title> {{ plan.semesterLabel }}</mat-card-title>
-                            <mat-card-subtitle>Aktuelles Studienjahr · {{plan.modules.length}} Module eingeplant</mat-card-subtitle>
+                            <mat-card-subtitle>{{ plan.modules.length }} {{ plan.modules.length === 1 ? 'Modul' : 'Module' }}</mat-card-subtitle>
                         </mat-card-header>
                     </div>
 
-                    <div>
+                    <div class="semester-ects">
                         <span>
                             {{ getTotalEcts(plan) }}/30 ECTS                                  
                         </span>
@@ -35,14 +43,16 @@
 
                 <mat-card-content>
                     @if (plan.modules.length === 0) {
-                        <p class="hint drop-hint">Ziehe ein Modul hierher oder nutze „Einplanen“ in der
-                        Modulliste.
-                        </p>
+                        <p class="hint drop-hint">Noch keine Module geplant.</p>
                     } @else {
                         <mat-list>
                             @for (module of plan.modules; track module.id) {
                             <mat-list-item cdkDrag [cdkDragData]="{ enrollment: module, sourcePlanId: plan.id }">
-                                <span matListItemTitle>{{ module.moduleId }} {{ module.moduleName }}</span>
+                                <!-- Modulname fuehrt zur Moduldetailseite; ?from=moduleplanner sagt der Detailseite, woher man kommt.
+                                     TODO: "Zurueck"-Button und Breadcrumb auf der Moduldetailseite fuehren noch fest zu "Alle Module";
+                                     anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren. -->
+                                <a matListItemTitle class="module-link"
+                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ moduleNumberOf(module) }} {{ module.moduleName }}</a>
                                 <span matListItemLine>{{ module.ects }} ECTS · {{ module.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
@@ -62,7 +72,7 @@
                                     </mat-menu>
  
                                     <button mat-button (click)="confirmDelete(module, plan)">
-                                        Löschen
+                                        Entfernen
                                     </button>
                                 </span>
                             </mat-list-item>
@@ -72,9 +82,30 @@
                 </mat-card-content>
             </mat-card>
                 } @empty {
-                    <p>Noch keine Semesterpläne angelegt.</p>
+                    <!-- Leerer Modulplan: gestrichelte Kachel mit Button fuer das erste Semester -->
+                    <mat-card appearance="outlined" class="semester-placeholder">
+                        <mat-card-content>
+                            <p>Dein Modulplan ist noch leer</p>
+                            <button mat-button (click)="addSemester()" [disabled]="addingSemester()">
+                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                Semester hinzufügen
+                            </button>
+                        </mat-card-content>
+                    </mat-card>
                 }
-            }  
+
+                <!-- Am Ende der Semester: gestrichelte Kachel zum Anhaengen des naechsten Semesters -->
+                @if (semesterplan().length > 0) {
+                    <mat-card appearance="outlined" class="semester-placeholder">
+                        <mat-card-content>
+                            <button mat-button (click)="addSemester()" [disabled]="addingSemester()">
+                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                Semester hinzufügen
+                            </button>
+                        </mat-card-content>
+                    </mat-card>
+                }
+            }
         </div>
 
             <div class="module-list-range">
@@ -90,34 +121,39 @@
                     </mat-card-header>
 
                     <mat-card-content>
-                        <mat-form-field appearance="outline" class="suchfeld">
+                        <mat-form-field appearance="outline" class="suchfeld" subscriptSizing="dynamic">
                             <mat-label>Modul suchen</mat-label>
                             <input matInput type="text" (input)="onSearch($event)">
                         </mat-form-field>
 
                         <mat-list cdkDropList [cdkDropListSortingDisabled]="true">
                         @for (module of filteredModules(); track module.id) {
-                        <mat-list-item cdkDrag [cdkDragData]="module">
-                            <span matListItemTitle> {{ module.name }}</span> <!-- TODO: für Modulkürzel(B23) {{ module.id}} noch einfügen -->
-                            <span matListItemLine>
-                                {{ module.ects }} ECTS · {{ cycleLabel(module.cycle) }}
-                                @if (isPlanned(module.id)) {
-                                    <span class="planned-label">eingeplant</span>
-                                }
-                            </span>
+                        <!-- Noch nicht eingeplante Module: Button "Einplanen".
+                             Eingeplante Module: ausgegraut, nicht mehr ziehbar, ohne Button (entfernt wird im Semesterplan). -->
+                        @let planned = plannedEnrollmentByModuleId().get(module.id);
+                        <mat-list-item cdkDrag [cdkDragData]="module" [cdkDragDisabled]="!!planned"
+                            [class.planned-module]="!!planned">
+                            <!-- Modulname fuehrt zur Moduldetailseite (Rueckweg siehe TODO bei den Semestermodulen oben) -->
+                            <a matListItemTitle class="module-link"
+                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'moduleplanner' }">{{ module.moduleNumber }} {{ module.name }}</a>
+                            <span matListItemLine>{{ module.ects }} ECTS · {{ cycleLabel(module.cycle) }}@if (planned) {<span class="planned-label"> · eingeplant in {{ planned.plan.semesterLabel }}</span>}</span>
 
-                            <button mat-button matListItemMeta
-                                [matMenuTriggerFor]="semesterMenu"
-                                [disabled]="semesterplan().length === 0">
-                                Einplanen
-                            </button>
-                    <mat-menu #semesterMenu="matMenu">
-                        @for (plan of semesterplan(); track plan.id) {
-                            <button mat-menu-item (click)="addEnrollment(module, plan)">
-                            {{ plan.semesterLabel }}
-                            </button>
-                        } 
-                    </mat-menu>
+                            <!-- Nur der Button steht im @if: Ein @if mit mehreren Elementen wuerde Material nicht
+                                 in den rechten Platz (matListItemMeta) einsortieren, der Button waere dann unsichtbar. -->
+                            @if (!planned) {
+                                <button mat-button matListItemMeta
+                                    [matMenuTriggerFor]="semesterMenu"
+                                    [disabled]="semesterplan().length === 0">
+                                    Einplanen
+                                </button>
+                            }
+                            <mat-menu #semesterMenu="matMenu">
+                                @for (plan of semesterplan(); track plan.id) {
+                                    <button mat-menu-item (click)="addEnrollment(module, plan)">
+                                    {{ plan.semesterLabel }}
+                                    </button>
+                                }
+                            </mat-menu>
                         </mat-list-item>
                         } @empty {
                             <p class="hint">Keine Module gefunden.</p>

@@ -7,6 +7,7 @@ import { SemesterplanApi } from '../services/semesterplan-api';
 import { Enrollment, Semesterplan } from '../models/semesterplan';
 import { Module } from '../models/module';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog';
+import { provideRouter } from '@angular/router';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -87,6 +88,8 @@ describe('Moduleplanner', () => {
         { provide: SemesterplanApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
+        // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
+        provideRouter([]),
       ],
     });
     const fixture = TestBed.createComponent(Moduleplanner);
@@ -128,6 +131,13 @@ describe('Moduleplanner', () => {
   });
 
   describe('Anzeige', () => {
+    it('zeigt bei eingeplanten Modulen die Modulnummer aus dem Katalog statt der internen ID', () => {
+      const { component, fixture } = setup();
+      const eingeplant = fixture.nativeElement.querySelector('.semester-range .module-link').textContent;
+      expect(eingeplant).toContain('B11 Programmierung 1');
+      expect(component.moduleNumberOf(plaene[0].modules[0])).toBe('B11');
+    });
+
     it('zeigt Semesterlabels und ECTS-Summe', () => {
       const { fixture } = setup();
       const text = fixture.nativeElement.textContent;
@@ -138,13 +148,26 @@ describe('Moduleplanner', () => {
 
     it('zeigt Drop-Hinweis bei leerem Semester', () => {
       const { fixture } = setup();
-      expect(fixture.nativeElement.textContent).toContain('Ziehe ein Modul hierher');
+      expect(fixture.nativeElement.textContent).toContain('Noch keine Module geplant.');
     });
 
     it('zeigt "eingeplant" nur bei bereits eingeplanten Modulen', () => {
       const { fixture } = setup();
       const labels = fixture.nativeElement.querySelectorAll('.planned-label');
       expect(labels.length).toBe(1);
+      expect(labels[0].textContent).toContain('eingeplant in Semester 1');
+    });
+
+    it('graut eingeplante Module im Katalog aus und zeigt bei ihnen keinen Button', () => {
+      const { fixture } = setup();
+      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range mat-list-item'));
+      const planned = items.filter(item => item.classList.contains('planned-module'));
+      const open = items.filter(item => !item.classList.contains('planned-module'));
+
+      expect(planned.length).toBe(1);
+      expect(planned[0].textContent).toContain('Programmierung 1');
+      expect(planned[0].querySelector('button')).toBeNull();
+      expect(open.every(item => item.querySelector('button')?.textContent?.includes('Einplanen'))).toBe(true);
     });
   });
 
@@ -211,6 +234,7 @@ describe('Moduleplanner', () => {
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
       expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain('Datenbanken');
       expect(snack.messages[0]).toContain('Semester 2');
       expect(api.planLoads).toBe(vorher + 1);
     });
