@@ -5,6 +5,9 @@ import {MatListModule} from '@angular/material/list';
 import {MatInputModule} from '@angular/material/input';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatMenuModule} from '@angular/material/menu';
+import {MatIconModule} from '@angular/material/icon';
+import {MatTooltipModule} from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 import { SemesterplanApi } from '../services/semesterplan-api';
 import { Enrollment, Semesterplan } from '../models/semesterplan';
 import { Module } from '../models/module';
@@ -26,7 +29,7 @@ interface MovedEnrollment {
 }
 
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, 
+  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
     CdkDrag, CdkDropList, CdkDropListGroup],
   selector: 'app-modulplaner',
   styleUrl: './moduleplanner.css',
@@ -45,9 +48,29 @@ catalogStatus = signal<string>('laden');
 
 search = signal<string>('');
 
+// true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
+// Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
+addingSemester = signal<boolean>(false);
+
 // Berechnet automatisch eine duplikatfreie Menge (Set) aller Modul-IDs,
 // die bereits in irgendeinem Semesterplan eingeplant sind
 plannedModuleIds = computed(() => new Set(this.semesterplan().flatMap(plan => plan.modules.map(m => m.moduleId))));
+
+// Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
+// Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
+plannedEnrollmentByModuleId = computed(() => new Map(
+  this.semesterplan().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
+));
+
+// Ordnet jeder Modul-ID ihre Modulnummer (z. B. "B23") aus dem Modulkatalog zu.
+// Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer.
+// TODO: Entfernen, sobald das Backend die Modulnummer in der Belegung mitliefert.
+moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
+
+// Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
+moduleNumberOf(enrollment: Enrollment): string {
+  return this.moduleNumberById().get(enrollment.moduleId) ?? '';
+}
 
 // Modulkatalog nach Kuerzel oder Name gefiltert
 filteredModules = computed(() => {
@@ -102,7 +125,7 @@ drop(event: CdkDragDrop<Semesterplan, unknown, Module | MovedEnrollment>, plan: 
 addEnrollment(module: Module, plan: Semesterplan): void {
   this.api.addEnrollment(plan.id, module.id).subscribe ({
     next: () => {
-      this.snackBar.open(`${module.id} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
+      this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
       });
       this.loadPlans();
@@ -147,6 +170,25 @@ private deleteEnrollment(enrollment: Enrollment, plan: Semesterplan): void {
       this.loadPlans();
     },
     error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht entfernt werden.'),
+  });
+}
+
+// Haengt ein leeres Semester am Ende an. Welches Semester das ist, entscheidet das Backend:
+// ohne Plan das aktuelle Semester, sonst das Semester nach dem letzten Plan.
+addSemester(): void {
+  this.addingSemester.set(true);
+  this.api.addSemesterplan().subscribe({
+    next: (newPlan) => {
+      this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
+        duration: 3000,
+      });
+      this.addingSemester.set(false);
+      this.loadPlans();
+    },
+    error: (err: HttpErrorResponse) => {
+      this.addingSemester.set(false);
+      this.showError(err, 'Semester konnte nicht hinzugefügt werden.');
+    },
   });
 }
 
