@@ -50,7 +50,7 @@ search = signal<string>('');
 
 // true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
-addingSemester = signal<boolean>(false);
+isAddingSemesterplan = signal<boolean>(false);
 
 // Berechnet automatisch eine duplikatfreie Menge (Set) aller Modul-IDs,
 // die bereits in irgendeinem Semesterplan eingeplant sind
@@ -58,6 +58,7 @@ plannedModuleIds = computed(() => new Set(this.semesterplan().flatMap(plan => pl
 
 // Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
 // Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
+// TODO: Im Refinement anschauen: "planned" ist doppelt, jede Belegung ist eingeplant (z. B. enrollmentByModuleId).
 plannedEnrollmentByModuleId = computed(() => new Map(
   this.semesterplan().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
 ));
@@ -68,7 +69,7 @@ plannedEnrollmentByModuleId = computed(() => new Map(
 moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
 
 // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
-moduleNumberOf(enrollment: Enrollment): string {
+getModuleNumber(enrollment: Enrollment): string {
   return this.moduleNumberById().get(enrollment.moduleId) ?? '';
 }
 
@@ -150,6 +151,7 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number, targetPlan: Semeste
   });
 }
  
+// TODO: Im Refinement anschauen: Name eindeutiger machen, da es auch confirmDeleteSemesterplan gibt (z. B. confirmDeleteEnrollment).
 confirmDelete(enrollment: Enrollment, plan: Semesterplan): void {
   this.confirmService
     .confirm({
@@ -175,20 +177,65 @@ private deleteEnrollment(enrollment: Enrollment, plan: Semesterplan): void {
 
 // Haengt ein leeres Semester am Ende an. Welches Semester das ist, entscheidet das Backend:
 // ohne Plan das aktuelle Semester, sonst das Semester nach dem letzten Plan.
-addSemester(): void {
-  this.addingSemester.set(true);
+addSemesterplan(): void {
+  this.isAddingSemesterplan.set(true);
   this.api.addSemesterplan().subscribe({
     next: (newPlan) => {
       this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
         duration: 3000,
       });
-      this.addingSemester.set(false);
+      this.isAddingSemesterplan.set(false);
       this.loadPlans();
     },
     error: (err: HttpErrorResponse) => {
-      this.addingSemester.set(false);
+      this.isAddingSemesterplan.set(false);
       this.showError(err, 'Semester konnte nicht hinzugefügt werden.');
     },
+  });
+}
+
+// Entfernen nur fuer das LETZTE Semester und nur, wenn es leer ist.
+// Das Backend kann auch Semester in der Mitte entfernen; GET /semesterplans liefert dort dann eine
+// Luecke (id null, mit semesterId), die per POST /semesterplans { semesterId } wieder gefuellt wird.
+// Bewusst nicht genutzt: Ein leeres Semester in der Mitte bleibt stehen. Gruende wie Urlaub,
+// Praxis oder Ausland sollen spaeter als Status am Semesterplan abgebildet werden, nicht als Luecke.
+// TODO: Bei der Abbildung des Studienverlaufs entscheiden, ob Luecken gebraucht werden;
+//  sonst die Luecken-Logik im Backend entfernen.
+canDeleteSemesterplan(plan: Semesterplan): boolean {
+  const plans = this.semesterplan();
+  const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
+  return isLast && plan.modules.length === 0;
+}
+
+confirmDeleteSemesterplan(plan: Semesterplan): void {
+  if (!this.canDeleteSemesterplan(plan)) return;
+
+  const dialogRef = this.dialog.open(ConfirmDialog, {
+    data: {
+      title: 'Semester entfernen',
+      message: `Möchtest du ${plan.semesterLabel} wirklich aus deinem Modulplan entfernen?`,
+      confirmText: 'Entfernen',
+    },
+  });
+
+  dialogRef.afterClosed().subscribe(confirmed => {
+    if (!confirmed) return;
+    this.deleteSemesterplan(plan);
+  });
+}
+
+// TODO: Im Refinement anschauen: gleicher Name wie api.deleteSemesterplan; Namensschema Komponente vs. API
+//  einheitlich festlegen (vgl. deleteEnrollment und api.deleteEnrollmentById).
+private deleteSemesterplan(plan: Semesterplan): void {
+  this.api.deleteSemesterplan(plan.id).subscribe({
+    next: () => {
+      this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
+        duration: 3000,
+      });
+      this.loadPlans();
+    },
+    // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
+    error: (err: HttpErrorResponse) => this.showError(err, 'Semester konnte nicht entfernt werden.'),
   });
 }
 

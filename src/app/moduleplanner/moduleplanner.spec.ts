@@ -54,6 +54,18 @@ class FakeApi {
     this.deleteCalls.push([planId, enrollmentId]);
     return this.delete$;
   }
+
+  // Semester hinzufuegen / entfernen
+  addPlan$: Observable<Semesterplan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as Semesterplan);
+  addPlanCalls = 0;
+  deletePlan$: Observable<void> = of(undefined);
+  deletePlanCalls: number[] = []; // [planId]
+
+  addSemesterplan() { this.addPlanCalls++; return this.addPlan$; }
+  deleteSemesterplan(planId: number) {
+    this.deletePlanCalls.push(planId);
+    return this.deletePlan$;
+  }
 }
 
 class FakeSnackBar {
@@ -135,7 +147,7 @@ describe('Moduleplanner', () => {
       const { component, fixture } = setup();
       const eingeplant = fixture.nativeElement.querySelector('.semester-range .module-link').textContent;
       expect(eingeplant).toContain('B11 Programmierung 1');
-      expect(component.moduleNumberOf(plaene[0].modules[0])).toBe('B11');
+      expect(component.getModuleNumber(plaene[0].modules[0])).toBe('B11');
     });
 
     it('zeigt Semesterlabels und ECTS-Summe', () => {
@@ -382,6 +394,93 @@ describe('Moduleplanner', () => {
       component.confirmDelete(enrollment, plaene[0]);
 
       expect(snack.messages).toEqual(['Modul konnte nicht entfernt werden.']);
+    });
+  });
+
+  describe('Semester hinzufuegen', () => {
+    it('addSemesterplan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
+      const { component } = setup();
+      const vorher = api.planLoads;
+
+      component.addSemesterplan();
+
+      expect(api.addPlanCalls).toBe(1);
+      expect(snack.messages).toEqual(['Semester 3 wurde hinzugefügt.']);
+      expect(api.planLoads).toBe(vorher + 1);
+      expect(component.isAddingSemesterplan()).toBe(false);
+    });
+
+    it('zeigt bei einem Fehler die Meldung und gibt den Button wieder frei', () => {
+      const { component } = setup((a) => {
+        a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
+      });
+
+      component.addSemesterplan();
+
+      expect(snack.messages).toEqual(['Gibt es schon']);
+      expect(component.isAddingSemesterplan()).toBe(false);
+    });
+
+    it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); });
+      expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
+    });
+  });
+
+  describe('Semester entfernen', () => {
+    it('erlaubt das Entfernen nur beim letzten, leeren Semester', () => {
+      const { component } = setup();
+      expect(component.canDeleteSemesterplan(plaene[0])).toBe(false); // nicht das letzte
+      expect(component.canDeleteSemesterplan(plaene[1])).toBe(true);  // letztes und leer
+    });
+
+    it('erlaubt das Entfernen nicht, wenn das letzte Semester Module enthaelt', () => {
+      const nurEinPlan = [plaene[0]];
+      const { component } = setup((a) => { a.plans$ = of(nurEinPlan); });
+      expect(component.canDeleteSemesterplan(plaene[0])).toBe(false);
+    });
+
+    it('aktiviert im Template nur das Entfernen-Symbol des letzten, leeren Semesters', () => {
+      const { fixture } = setup();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.delete-semesterplan'));
+      expect(buttons.map(b => b.disabled)).toEqual([true, false]);
+    });
+
+    it('entfernt nach Bestaetigung, zeigt Snackbar und laedt Plaene neu', () => {
+      const { component } = setup();
+      const vorher = api.planLoads;
+
+      component.confirmDeleteSemesterplan(plaene[1]);
+
+      expect(dialog.opened.length).toBe(1);
+      expect(api.deletePlanCalls).toEqual([200]);
+      expect(snack.messages).toEqual(['Semester 2 wurde entfernt.']);
+      expect(api.planLoads).toBe(vorher + 1);
+    });
+
+    it('entfernt NICHT, wenn der Dialog abgebrochen wird', () => {
+      const { component } = setup(undefined, (d) => { d.result$ = of(false); });
+      component.confirmDeleteSemesterplan(plaene[1]);
+      expect(api.deletePlanCalls).toEqual([]);
+    });
+
+    it('oeffnet keinen Dialog fuer ein Semester, das nicht entfernt werden darf', () => {
+      const { component } = setup();
+      component.confirmDeleteSemesterplan(plaene[0]);
+      expect(dialog.opened.length).toBe(0);
+      expect(api.deletePlanCalls).toEqual([]);
+    });
+
+    it('zeigt bei einem Fehler (z. B. 409) die Meldung und laedt nicht neu', () => {
+      const { component } = setup((a) => {
+        a.deletePlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester enthaelt Module' } }));
+      });
+      const vorher = api.planLoads;
+
+      component.confirmDeleteSemesterplan(plaene[1]);
+
+      expect(snack.messages).toEqual(['Semester enthaelt Module']);
+      expect(api.planLoads).toBe(vorher);
     });
   });
 });
