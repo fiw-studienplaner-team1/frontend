@@ -14,8 +14,8 @@ import { Module } from '../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { filter } from 'rxjs';
-import { ConfirmService } from '../confirm-dialog/confirm-dialog'; 
+import { concatMap, filter, range } from 'rxjs';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 
 // Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
 // da es nur innerhalb dieser Komponente verwendet wird.
@@ -194,6 +194,33 @@ addSemesterplan(): void {
   });
 }
 
+// TODO: Entfernen, sobald das Backend mehrere Semester auf einmal anlegen kann (dann ein Aufruf statt 6).
+// TODO: Anzahl spaeter aus der Regelstudienzeit ableiten statt fest 6.
+private readonly semesterplanCount = 6;
+
+// Legt im leeren Modulplan mehrere Semester ab dem aktuellen Semester an.
+// Nacheinander statt parallel, sonst(409).
+addSemesterplans(): void {
+  this.isAddingSemesterplan.set(true);
+  range(0, this.semesterplanCount)
+    .pipe(concatMap(() => this.api.addSemesterplan()))
+    .subscribe({
+      complete: () => {
+        this.snackBar.open(`${this.semesterplanCount} Semester wurden hinzugefügt.`, 'OK', {
+          duration: 3000,
+        });
+        this.isAddingSemesterplan.set(false);
+        this.loadPlans();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isAddingSemesterplan.set(false);
+        this.showError(err, 'Nicht alle Semester konnten hinzugefügt werden.');
+        // Bereits angelegte Semester trotzdem anzeigen
+        this.loadPlans();
+      },
+    });
+}
+
 // Entfernen nur fuer das LETZTE Semester und nur, wenn es leer ist.
 // Das Backend kann auch Semester in der Mitte entfernen; GET /semesterplans liefert dort dann eine
 // Luecke (id null, mit semesterId), die per POST /semesterplans { semesterId } wieder gefuellt wird.
@@ -256,6 +283,9 @@ loadModules(): void {
   });
 }
 
+// TODO: Im Refinement anschauen: einheitlich benennen,
+// z. B. loadSemesterplans(), Signal semesterplans und api.getSemesterplans().
+// (ebenso die Kurzform "Plan" in den Test-Fakes: planLoads, addPlanCalls, deletePlanCalls ...).
 loadPlans(): void {
   this.api.getSemesterplan().subscribe ({
       next: (data) => {

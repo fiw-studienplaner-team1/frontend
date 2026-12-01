@@ -61,7 +61,15 @@ class FakeApi {
   deletePlan$: Observable<void> = of(undefined);
   deletePlanCalls: number[] = []; // [planId]
 
-  addSemesterplan() { this.addPlanCalls++; return this.addPlan$; }
+    addPlanFailsAtCall?: number; // der n-te Aufruf von addSemesterplan schlaegt fehl (fuer addSemesterplans)
+
+  addSemesterplan() {
+    this.addPlanCalls++;
+    if (this.addPlanCalls === this.addPlanFailsAtCall) {
+      return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
+    }
+    return this.addPlan$;
+  }
   deleteSemesterplan(planId: number) {
     this.deletePlanCalls.push(planId);
     return this.deletePlan$;
@@ -424,6 +432,63 @@ describe('Moduleplanner', () => {
     it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
       const { fixture } = setup((a) => { a.plans$ = of([]); });
       expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
+    });
+
+        it('addSemesterplans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
+      const { component } = setup();
+      const vorher = api.planLoads;
+
+      component.addSemesterplans();
+
+      expect(api.addPlanCalls).toBe(6);
+      expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
+      expect(api.planLoads).toBe(vorher + 1);
+      expect(component.isAddingSemesterplan()).toBe(false);
+    });
+
+    it('addSemesterplans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
+      // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
+      const { component } = setup((a) => { a.addPlan$ = NEVER; });
+
+      component.addSemesterplans();
+
+      expect(api.addPlanCalls).toBe(1);
+      expect(component.isAddingSemesterplan()).toBe(true);
+    });
+
+    it('addSemesterplans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
+      const { component } = setup((a) => { a.addPlanFailsAtCall = 4; });
+      const vorher = api.planLoads;
+
+      component.addSemesterplans();
+
+      expect(api.addPlanCalls).toBe(4);
+      expect(snack.messages).toEqual(['Semester gibt es schon']);
+      expect(api.planLoads).toBe(vorher + 1);
+      expect(component.isAddingSemesterplan()).toBe(false);
+    });
+
+    it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); });
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
+      const button = buttons.find((b) => b.textContent?.includes('6 Semester anlegen'));
+
+      button!.click();
+
+      expect(api.addPlanCalls).toBe(6);
+    });
+
+    it('sperrt die Buttons in der leeren Kachel, solange Semester angelegt werden', () => {
+      const { fixture, component } = setup((a) => {
+        a.plans$ = of([]);
+        a.addPlan$ = NEVER;
+      });
+
+      component.addSemesterplans();
+      fixture.detectChanges();
+
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
+      expect(buttons.every((b) => b.disabled)).toBe(true);
     });
   });
 

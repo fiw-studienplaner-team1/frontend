@@ -133,6 +133,14 @@ mat-card-subtitle + mat-card-title {
     padding: 1rem;
 }
 
+/* Buttons in der leeren Kachel: mobil untereinander, ab 600px nebeneinander */
+.semester-placeholder-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 /* Info-Icon neben "Mein Modulplan", zeigt die Bedienhilfe als Tooltip */
 .info-icon {
     font-size: 1.25rem;
@@ -147,6 +155,9 @@ mat-card-subtitle + mat-card-title {
     .moduleplanner-container {
         padding: 2rem;
         gap: 1.5rem;
+    }
+        .semester-placeholder-actions {
+        flex-direction: row;
     }
 }
 

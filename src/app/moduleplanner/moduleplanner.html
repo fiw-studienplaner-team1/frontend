@@ -92,14 +92,19 @@
                 </mat-card-content>
             </mat-card>
                 } @empty {
-                    <!-- Leerer Modulplan: gestrichelte Kachel mit Button fuer das erste Semester -->
+                    <!-- Leerer Modulplan: gestrichelte Kachel mit Buttons fuer 6 Semester auf einmal oder ein einzelnes Semester -->
                     <mat-card appearance="outlined" class="semester-placeholder">
                         <mat-card-content>
                             <p>Dein Modulplan ist noch leer</p>
-                            <button mat-button (click)="addSemesterplan()" [disabled]="isAddingSemesterplan()">
-                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
-                                Semester hinzufügen
-                            </button>
+                            <div class="semester-placeholder-actions">
+                                <button mat-flat-button (click)="addSemesterplans()" [disabled]="isAddingSemesterplan()">
+                                    6 Semester anlegen
+                                </button>
+                                <button mat-button (click)="addSemesterplan()" [disabled]="isAddingSemesterplan()">
+                                    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                    Semester hinzufügen
+                                </button>
+                            </div>
                         </mat-card-content>
                     </mat-card>
                 }
