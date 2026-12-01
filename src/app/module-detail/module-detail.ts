@@ -9,6 +9,7 @@ import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle }
 import { SemesterplanApi } from '../services/semesterplan-api';
 import { Semesterplan } from '../models/semesterplan';
 import { EnrollButton } from '../enroll-button/enroll-button';
+import { BackButton } from '../back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 
@@ -16,7 +17,7 @@ import { MatChipsModule } from '@angular/material/chips';
   selector: 'app-module-detail',
   templateUrl: './module-detail.html',
   styleUrl: './module-detail.css',
-  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, RouterLink, MatButtonModule, MatChipsModule]
+  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, BackButton, RouterLink, MatButtonModule, MatChipsModule]
 })
 export class ModuleDetail implements OnInit {
   private route = inject(ActivatedRoute);
