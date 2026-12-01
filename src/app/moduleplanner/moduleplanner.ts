@@ -68,6 +68,17 @@ plannedEnrollmentByModuleId = computed(() => new Map(
 // TODO: Entfernen, sobald das Backend die Modulnummer in der Belegung mitliefert.
 moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
 
+// Aktuelles Semester bewusst im Frontend berechnet: wird nur fuer die Anzeige gebraucht.
+// Vergleich ueber den Text: Format muss zu Semester.getSemesterLabel() im Backend passen
+// (z. B. "SoSe 2027", "WiSe 2026/27"), sonst wird kein Semester hervorgehoben.
+// Die Monatskonstanten muessen vor currentSemesterLabel stehen, da Felder von oben nach unten angelegt werden.
+private readonly summerStartMonth = 4;  // April
+private readonly winterStartMonth = 10; // Oktober
+
+// Bezeichnung des aktuellen Semesters, z. B. "WiSe 2026/27". Wird einmal beim Oeffnen berechnet
+// (Berechnung siehe getSemesterLabelByDate weiter unten).
+readonly currentSemesterLabel = this.getSemesterLabelByDate(new Date());
+
 // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
 getModuleNumber(enrollment: Enrollment): string {
   return this.moduleNumberById().get(enrollment.moduleId) ?? '';
@@ -294,6 +305,23 @@ loadPlans(): void {
       },
       error: ()=> this.status.set('fehler')
     });
+}
+
+// Semesterbezeichnung zu einem Datum, gleiche Regel wie SemesterService.getOrCreateSemesterByDate im Backend.
+getSemesterLabelByDate(date: Date): string {
+  const month = date.getMonth() + 1; // getMonth zaehlt ab 0 (Januar = 0)
+  const year = date.getFullYear();
+  const isSummer = month >= this.summerStartMonth && month < this.winterStartMonth;
+  if (isSummer) {
+    return `SoSe ${year}`;
+  }
+  const winterStartYear = month >= this.winterStartMonth ? year : year - 1;
+  const nextYearTwoDigits = String((winterStartYear + 1) % 100).padStart(2, '0');
+  return `WiSe ${winterStartYear}/${nextYearTwoDigits}`;
+}
+
+isCurrentSemester(plan: Semesterplan): boolean {
+  return plan.semesterLabel === this.currentSemesterLabel;
 }
 
   ngOnInit(): void {

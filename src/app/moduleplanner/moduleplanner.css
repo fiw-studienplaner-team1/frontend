@@ -68,6 +68,17 @@ mat-card-title {
     gap: 1rem;
 }
 
+/* Aktuelles Semester: Rahmen und Obertitel "Aktuelles Semester" in der Primaerfarbe.
+   Rahmen ueber die Material-Variablen der Karte, statt border zu ueberschreiben. */
+.current-semester {
+    --mat-card-outlined-outline-color: var(--mat-sys-primary);
+    --mat-card-outlined-outline-width: 2px;
+}
+
+.current-semester-label {
+    color: var(--mat-sys-primary);
+}
+
 /* ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
    Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
 .semester-ects {

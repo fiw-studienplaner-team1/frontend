@@ -23,12 +23,18 @@
             } @else {
                 @for (plan of semesterplan(); track plan.id) {
             <mat-card appearance="outlined"
+                [class.current-semester]="isCurrentSemester(plan)"
                 cdkDropList
                 [cdkDropListData]="plan"
                 (cdkDropListDropped)="drop($event, plan)">
                 <div class="semester-card-header">
                     <div>
                         <mat-card-header>
+                            <!-- Aktuelles Semester: Kennzeichnung als Obertitel.
+                                 mat-card-subtitle statt span, weil Material nur Titel/Untertitel in den Textbereich einsortiert. -->
+                            @if (isCurrentSemester(plan)) {
+                                <mat-card-subtitle class="current-semester-label">Aktuelles Semester</mat-card-subtitle>
+                            }
                             <mat-card-title> {{ plan.semesterLabel }}</mat-card-title>
                             <mat-card-subtitle>{{ plan.modules.length }} {{ plan.modules.length === 1 ? 'Modul' : 'Module' }}</mat-card-subtitle>
                         </mat-card-header>
