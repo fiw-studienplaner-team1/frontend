@@ -159,6 +159,19 @@ describe('Moduleplanner', () => {
       expect(component.getModuleNumber(plaene[0].modules[0])).toBe('B11');
     });
 
+    it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
+      const { fixture } = setup();
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+
+      expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
+      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
+      // toBe oben stellt sicher, dass die Nummer nicht im versteckten Teil steckt;
+      // der ganze Link enthaelt weiterhin beides (fuer Screenreader)
+      expect(catalogLink.textContent).toContain('B11');
+      expect(catalogLink.textContent).toContain('Programmierung 1');
+    });
+
     it('zeigt Semesterlabels und ECTS-Summe', () => {
       const { fixture } = setup();
       const text = fixture.nativeElement.textContent;

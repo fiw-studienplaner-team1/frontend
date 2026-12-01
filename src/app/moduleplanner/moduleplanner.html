@@ -97,9 +97,10 @@
                             <mat-list-item cdkDrag [cdkDragData]="{ enrollment: module, sourcePlanId: plan.id }">
                                 <!-- Modulname fuehrt zur Moduldetailseite; ?from=moduleplanner sagt der Detailseite, woher man kommt.
                                      TODO: "Zurueck"-Button und Breadcrumb auf der Moduldetailseite fuehren noch fest zu "Alle Module";
-                                     anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren. -->
+                                     anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren.
+                                     Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                                 <a matListItemTitle class="module-link"
-                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(module) }} {{ module.moduleName }}</a>
+                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(module) }} <span class="module-name">{{ module.moduleName }}</span></a>
                                 <span matListItemLine>{{ module.ects }} ECTS · {{ module.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
@@ -185,9 +186,10 @@
                         @let planned = plannedEnrollmentByModuleId().get(module.id);
                         <mat-list-item cdkDrag [cdkDragData]="module" [cdkDragDisabled]="!!planned"
                             [class.planned-module]="!!planned">
-                            <!-- Modulname fuehrt zur Moduldetailseite (Rueckweg siehe TODO bei den Semestermodulen oben) -->
+                            <!-- Modulname fuehrt zur Moduldetailseite (Rueckweg siehe TODO bei den Semestermodulen oben).
+                                 Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                             <a matListItemTitle class="module-link"
-                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'moduleplanner' }">{{ module.moduleNumber }} {{ module.name }}</a>
+                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'moduleplanner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
                             <span matListItemLine>{{ module.ects }} ECTS · {{ cycleLabel(module.cycle) }}@if (planned) {<span class="planned-label"> · eingeplant in {{ planned.plan.semesterLabel }}</span>}</span>
 
                             <!-- Nur der Button steht im @if: Ein @if mit mehreren Elementen wuerde Material nicht

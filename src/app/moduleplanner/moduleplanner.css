@@ -145,6 +145,18 @@ mat-card-title {
     text-decoration: underline;
 }
 
+/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
+   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
+   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
+.module-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Eingeplantes Modul im Katalog: Text ausgegraut (hat keinen Button) */
 .planned-module .module-link,
 .planned-module [matListItemLine] {
@@ -202,6 +214,16 @@ mat-card-subtitle + mat-card-title {
 }
 
 @media (min-width: 600px) {
+    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
+    .module-name {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+    }
+
     .moduleplanner-container {
         padding: 2rem;
         gap: 1.5rem;
