@@ -33,7 +33,7 @@ describe('EnrollButton', () => {
     fixture = TestBed.createComponent(EnrollButton);
     httpMock = TestBed.inject(HttpTestingController);
     fixture.componentRef.setInput('module', testModul);
-    fixture.componentRef.setInput('semesterplans', [testPlan]);
+    fixture.componentRef.setInput('semesterPlans', [testPlan]);
     fixture.detectChanges();
   });
 
@@ -44,7 +44,7 @@ describe('EnrollButton', () => {
   });
 
   it('ist deaktiviert, wenn es keine Semesterpläne gibt', () => {
-    fixture.componentRef.setInput('semesterplans', []);
+    fixture.componentRef.setInput('semesterPlans', []);
     fixture.detectChanges();
 
     expect(button().disabled).toBe(true);

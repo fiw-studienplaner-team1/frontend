@@ -19,40 +19,4 @@ export class ModulePrerequisitesApi {
   getAllPrerequisites(): Observable<PrerequisiteEdge[]> {
     return this.http.get<PrerequisiteEdge[]>(`${this.url}/prerequisites`);
   }
-
-  getPredecessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
-    const prerequisiteEdges: PrerequisiteEdge[] = [];
-    const modulesToCheck: number[] = [moduleId];
-
-    while (modulesToCheck.length > 0) {
-      const currentModuleId = modulesToCheck.shift()!;
-
-      for (const edge of allEdges) {
-        if (edge.successorModuleId === currentModuleId && !prerequisiteEdges.some((e) => e.id === edge.id)) {
-          prerequisiteEdges.push(edge);
-          modulesToCheck.push(edge.predecessorModuleId);
-        }
-      }
-    }
-
-    return prerequisiteEdges;
-  }
-
-  getSuccessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
-    const prerequisiteEdges: PrerequisiteEdge[] = [];
-    const modulesToCheck: number[] = [moduleId];
-
-    while (modulesToCheck.length > 0) {
-      const currentModuleId = modulesToCheck.shift()!;
-
-      for (const edge of allEdges) {
-        if (edge.predecessorModuleId === currentModuleId && !prerequisiteEdges.some((e) => e.id === edge.id)) {
-          prerequisiteEdges.push(edge);
-          modulesToCheck.push(edge.successorModuleId);
-        }
-      }
-    }
-
-    return prerequisiteEdges;
-  }
 }

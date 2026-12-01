@@ -31,7 +31,7 @@ export function buildLayout(data: GraphData, config: LayoutConfig): GraphLayout 
         x,
         y,
         centerX: x + nodeWidth / 2,
-    // TODO: auf dem Handy Kuerzel statt Modulnummer anzeigen, sobald es das Feld im Modell gibt
+        // TODO: auf dem Handy Kuerzel statt Modulnummer anzeigen, sobald es das Feld im Modell gibt
         label: getModuleNumber(data.modules, id),
         labelY: config.showNames ? y + 18 : y + config.nodeHeight / 2 + 5,
         nameLines: config.showNames ? buildNameLines(getModuleName(data.modules, id), y, nodeWidth) : [],
@@ -41,6 +41,8 @@ export function buildLayout(data: GraphData, config: LayoutConfig): GraphLayout 
     });
   }
 
+  // Jede Kante hat garantiert beide Knoten, weil computeLevels fuer jede Kante beide Modul-IDs aufnimmt.
+  // Wird das geaendert (z. B. Sammelknoten, siehe TODO), muss hier angepasst werden.
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const edges: GraphEdge[] = [...data.predecessorEdges, ...data.successorEdges].map((edge) => {
     const from = nodeById.get(edge.predecessorModuleId)!;
@@ -69,6 +71,7 @@ export function buildLayout(data: GraphData, config: LayoutConfig): GraphLayout 
   };
 }
 
+// Modul-Label = Modulnummer + Modulname, z. B. "B34 Datenbanken"
 export function formatModuleLabel(modules: Module[], id: number): string {
   return getModuleNumber(modules, id) + ' ' + getModuleName(modules, id);
 }

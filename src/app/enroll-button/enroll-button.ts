@@ -18,7 +18,7 @@ export class EnrollButton {
   private snackBar = inject(MatSnackBar);
 
   module = input.required<Module>();
-  semesterplans = input.required<Semesterplan[]>();
+  semesterPlans = input.required<Semesterplan[]>();
   enrolled = output<void>();
 
   // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)

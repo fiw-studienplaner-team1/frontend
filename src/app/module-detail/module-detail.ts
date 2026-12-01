@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ModulApi } from '../services/modul-api';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,8 +22,9 @@ export class ModuleDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private moduleApi = inject(ModulApi);
   private api = inject(SemesterplanApi);
+  private destroyRef = inject(DestroyRef);
 
-  semesterplans = signal<Semesterplan[]>([]);
+  semesterPlans = signal<Semesterplan[]>([]);
   status = signal<'loading' | 'error' | 'not-found' | 'ok'>('loading');
   module = signal<Module | null>(null);
 
@@ -33,10 +35,12 @@ export class ModuleDetail implements OnInit {
   ngOnInit(): void {
     // TODO: URL anpassen, sobald es die Felder gibt: StuPO-ID, Modulkuerzel und Modul-ID statt nur der Modul-ID.
     // Dabei auch ungueltige Werte abfangen (z. B. /module/abc -> Number() ergibt NaN -> Request auf /modules/NaN).
-    this.route.paramMap.subscribe((params) => {
-      this.loadModule(Number(params.get('id')));
-    });
-    this.loadPlans();
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.loadModule(Number(params.get('id')));
+      });
+    this.loadSemesterPlans();
   }
 
   private loadModule(id: number): void {
@@ -60,10 +64,10 @@ export class ModuleDetail implements OnInit {
     });
   }
 
-  loadPlans(): void {
+  private loadSemesterPlans(): void {
     this.api.getSemesterplan().subscribe({
       next: (data) => {
-        this.semesterplans.set(data);
+        this.semesterPlans.set(data);
       },
     });
 }

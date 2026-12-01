@@ -8,6 +8,7 @@ import { ModulApi } from '../../services/modul-api';
 import { PrerequisiteEdge } from '../../models/prerequisite';
 import { Module } from '../../models/module';
 import { buildLayout, formatModuleLabel } from './prerequisite-graph-layout';
+import { getPredecessorEdges, getSuccessorEdges } from './prerequisite-graph-builder';
 import { DESKTOP, GraphEdge, GraphLayout, MOBILE } from './prerequisite-graph.model';
 
 // TODO: durch zentrale Mobile-Erkennung ersetzen (MOBILE_QUERY, BreakpointObserver und isMobile), sobald wir eine festgelegt haben
@@ -46,12 +47,12 @@ export class ModulePrerequisites implements OnInit {
   // und nur die Kante vom aktuellen Modul anzeigen), statt alle Vorgaenger einzeln zu zeichnen.
   predecessorEdges = computed<PrerequisiteEdge[]>(() => {
     if (this.allPrerequisites().length === 0) return [];
-    return this.prerequisitesApi.getPredecessorEdges(this.allPrerequisites(), this.moduleId());
+    return getPredecessorEdges(this.allPrerequisites(), this.moduleId());
   });
 
   successorEdges = computed<PrerequisiteEdge[]>(() => {
     if (this.allPrerequisites().length === 0) return [];
-    return this.prerequisitesApi.getSuccessorEdges(this.allPrerequisites(), this.moduleId());
+    return getSuccessorEdges(this.allPrerequisites(), this.moduleId());
   });
 
   isLoading = computed(() => !this.isLoaded() && !this.hasLoadError());
