@@ -23,7 +23,7 @@ export class EnrollButton {
 
   // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)
   addModule(module: Module, plan: Semesterplan): void {
-    this.api.addEnrollModule(plan.id, module.id).subscribe ({
+    this.api.addEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         // TODO: statt module.id das Kuerzel anzeigen, sobald es das Feld im Modell gibt
         this.snackBar.open(`${module.id} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {

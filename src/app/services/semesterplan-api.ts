@@ -21,7 +21,7 @@ export class SemesterplanApi {
         return this.http.get<Module[]>(`${this.baseUrl}/modules`);
     }
     //TODO: Nach unserem Glossar besser addEnrollment() 
-    addEnrollModule(planId: number, moduleId: number): Observable<Enrollment> {
+    addEnrollment(planId: number, moduleId: number): Observable<Enrollment> {
         return this.http.post<Enrollment>(`${this.baseUrl}/semesterplans/${planId}/enrollments`, { moduleId });
     }
 

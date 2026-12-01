@@ -11,8 +11,8 @@ import { Module } from '../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatDialog } from '@angular/material/dialog'; // NEU
-import { ConfirmDialog } from '../confirm-dialog/confirm-dialog'; // NEU
+import { filter } from 'rxjs';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog'; 
 
 // Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
 // da es nur innerhalb dieser Komponente verwendet wird.
@@ -35,7 +35,7 @@ interface MovedEnrollment {
 export class Moduleplanner implements OnInit{
 private api = inject(SemesterplanApi);
 private snackBar = inject(MatSnackBar);
-private dialog = inject(MatDialog);
+private readonly confirmService = inject(ConfirmService);
 
 modules = signal<Module[]>([]);
 semesterplan = signal<Semesterplan[]>([]);
@@ -77,8 +77,8 @@ isPlanned(moduleId: number): boolean {
 }
 
 // Unterscheidet, ob beim ziehen ein Modul aus dem Katalog gezogen und neu 
-// eingeplant werden muss oder ob es sich um eine Belegung handelt, die nur neu
-// eingeplant werden muss.
+// eingeplant werden muss oder ob es sich um eine bereits bestehende Belegung handelt, 
+// die nur in einen anderen Plan verschoben werden muss.
 private isMovedEnrollment(data: Module | MovedEnrollment): data is MovedEnrollment {
   return !!data && 'enrollment' in data;
 }
@@ -95,12 +95,12 @@ drop(event: CdkDragDrop<Semesterplan, unknown, Module | MovedEnrollment>, plan: 
     this.moveEnrollment(data.enrollment, data.sourcePlanId, plan);
   } 
   else {
-    this.addModule(data, plan);
+    this.addEnrollment(data, plan);
   }
 }
 
-addModule(module: Module, plan: Semesterplan): void {
-  this.api.addEnrollModule(plan.id, module.id).subscribe ({
+addEnrollment(module: Module, plan: Semesterplan): void {
+  this.api.addEnrollment(plan.id, module.id).subscribe ({
     next: () => {
       this.snackBar.open(`${module.id} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
@@ -128,18 +128,14 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number, targetPlan: Semeste
 }
  
 confirmDelete(enrollment: Enrollment, plan: Semesterplan): void {
-  const dialogRef = this.dialog.open(ConfirmDialog, {
-    data: {
+  this.confirmService
+    .confirm({
       title: 'Modul entfernen',
       message: `Möchtest du ${enrollment.moduleName} wirklich aus ${plan.semesterLabel} entfernen?`,
       confirmText: 'Entfernen',
-    },
-  });
- 
-  dialogRef.afterClosed().subscribe(confirmed => {
-    if (!confirmed) return;
-    this.deleteEnrollment(enrollment, plan);
-  });
+    })
+    .pipe(filter(Boolean))
+    .subscribe(() => this.deleteEnrollment(enrollment, plan));
 }
  
 private deleteEnrollment(enrollment: Enrollment, plan: Semesterplan): void {

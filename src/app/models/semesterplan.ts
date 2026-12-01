@@ -1,8 +1,6 @@
 export interface Enrollment {
     id: number;
     semesterPlanId: number; 
-    //TODO ModulOffering hier nicht erforderlich
-    moduleOfferingId: number; 
     moduleId: number; 
     moduleName: string; 
     ects: number;
