@@ -1,10 +1,11 @@
 export type PrerequisiteMode = 'NOTWENDIG' | 'EMPFOHLEN';
 
-export interface Prerequisite {
+// Wird spater fuer die Semesterplanvalidierung gebraucht
+/* export interface Prerequisite {
   moduleId: number;
   moduleNumber: string;
   prerequisiteMode: PrerequisiteMode;
-}
+}*/
 
 export interface PrerequisiteEdge {
   predecessorModuleId: number;

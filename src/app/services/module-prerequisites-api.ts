@@ -8,13 +8,15 @@ export class ModulePrerequisitesApi {
   private http = inject(HttpClient);
   private url = 'http://localhost:8080';
 
-  getPredecessorsByModuleNumber(moduleNumber: string): Observable<Prerequisite[]> {
+  // Wird spater fuer die Semesterplanvalidierung gebraucht
+  /*getPredecessorsByModuleNumber(moduleNumber: string): Observable<Prerequisite[]> {
     return this.http.get<Prerequisite[]>(`${this.url}/predecessors/${moduleNumber}`);
-  }
+  }*/
 
-  getSuccessorsByModuleNumber(moduleNumber: string): Observable<Prerequisite[]> {
+  // Wird spater fuer die Semesterplanvalidierung gebraucht
+  /*getSuccessorsByModuleNumber(moduleNumber: string): Observable<Prerequisite[]> {
     return this.http.get<Prerequisite[]>(`${this.url}/successors/${moduleNumber}`);
-  }
+  }*/
 
   getAllPrerequisites(): Observable<PrerequisiteEdge[]> {
     return this.http.get<PrerequisiteEdge[]>(`${this.url}/prerequisites`);
