@@ -97,6 +97,7 @@ describe('Moduleplanner', () => {
   let confirmService: FakeConfirmService; 
 
   function setup(prepareApi?: (a: FakeApi) => void, prepareConfirm?: (c: FakeConfirmService) => void) {
+    localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     api = new FakeApi();
     snack = new FakeSnackBar();
     confirmService = new FakeConfirmService();
@@ -489,6 +490,50 @@ describe('Moduleplanner', () => {
 
       const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
       expect(buttons.every((b) => b.disabled)).toBe(true);
+    });
+  });
+
+  describe('Semestertyp', () => {
+    it('zeigt pro Semester einen Button zum Aendern des Typs mit beschreibendem aria-label', () => {
+      const { fixture } = setup();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-button'));
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].getAttribute('aria-label')).toBe('Semestertyp von Semester 1 ändern');
+    });
+
+    it('kennzeichnet ein Urlaubssemester mit Text und Hintergrund', () => {
+      const { fixture, component } = setup();
+
+      component.setSemesterPlanType(plaene[1], 'URLAUB');
+      fixture.detectChanges();
+
+      const typedCards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-urlaub'));
+      expect(typedCards.length).toBe(1);
+      expect(typedCards[0].textContent).toContain('Urlaubssemester');
+      expect(fixture.nativeElement.querySelectorAll('.semester-plan-type-ausland').length).toBe(0);
+    });
+
+    it('zeigt bei regulaeren Semestern keinen Typ-Text', () => {
+      const { fixture } = setup();
+      expect(fixture.nativeElement.querySelectorAll('.semester-plan-type-label').length).toBe(0);
+    });
+
+    it('laesst im Auslandssemester weiterhin Module einplanen', () => {
+      const { component } = setup();
+      component.setSemesterPlanType(plaene[1], 'AUSLAND');
+
+      component.addEnrollment(katalog[1], plaene[1]);
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+    });
+
+    it('entfernt den gespeicherten Typ, wenn das Semester entfernt wird', () => {
+      const { component } = setup();
+      component.setSemesterPlanType(plaene[1], 'AUSLAND');
+
+      component.confirmDeleteSemesterplan(plaene[1]);
+
+      expect(component.getSemesterPlanType(plaene[1])).toBe('REGULAER');
     });
   });
 

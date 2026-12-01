@@ -9,7 +9,8 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Enrollment, Semesterplan } from '../models/semesterplan';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, Semesterplan, SemesterPlanType } from '../models/semesterplan';
+import { SemesterPlanTypeStorage } from './semester-plan-type-storage';
 import { Module } from '../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -39,6 +40,7 @@ export class Moduleplanner implements OnInit{
 private api = inject(SemesterplanApi);
 private snackBar = inject(MatSnackBar);
 private readonly confirmService = inject(ConfirmService);
+private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
 semesterplan = signal<Semesterplan[]>([]);
@@ -78,6 +80,17 @@ private readonly winterStartMonth = 10; // Oktober
 // Bezeichnung des aktuellen Semesters, z. B. "WiSe 2026/27". Wird einmal beim Oeffnen berechnet
 // (Berechnung siehe getSemesterLabelByDate weiter unten).
 readonly currentSemesterLabel = this.getSemesterLabelByDate(new Date());
+
+// Semestertypen fuer das Auswahlmenue in der Semesterkachel und ihre Anzeigetexte
+readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
+readonly semesterPlanTypeLabel = SEMESTER_PLAN_TYPE_LABEL;
+
+// Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
+readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
+  REGULAER: '',
+  URLAUB: 'beach_access',
+  AUSLAND: 'flight',
+};
 
 // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
 getModuleNumber(enrollment: Enrollment): string {
@@ -266,6 +279,8 @@ private deleteSemesterplan(plan: Semesterplan): void {
       this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
+      // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
+      this.semesterPlanTypeStorage.removeSemesterPlanType(plan.id);
       this.loadPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
@@ -322,6 +337,15 @@ getSemesterLabelByDate(date: Date): string {
 
 isCurrentSemester(plan: Semesterplan): boolean {
   return plan.semesterLabel === this.currentSemesterLabel;
+}
+
+// Typ eines Semesterplans (regulaer, Urlaub, Ausland); gespeichert vorerst nur im Browser (siehe SemesterPlanTypeStorage)
+getSemesterPlanType(plan: Semesterplan): SemesterPlanType {
+  return this.semesterPlanTypeStorage.getSemesterPlanType(plan.id);
+}
+
+setSemesterPlanType(plan: Semesterplan, type: SemesterPlanType): void {
+  this.semesterPlanTypeStorage.setSemesterPlanType(plan.id, type);
 }
 
   ngOnInit(): void {

@@ -79,6 +79,45 @@ mat-card-title {
     color: var(--mat-sys-primary);
 }
 
+/* Urlaubs- und Auslandssemester: getoenter Hintergrund und farbiger Typ-Text.
+   Bewusst andere Farben als das Blau des aktuellen Semesters, damit beides gleichzeitig erkennbar bleibt.
+   Eigene Farben, weil das Theme (azure/blue) keinen warmen Ton hat; Text erfuellt den Kontrast 4,5:1.
+   TODO Design: Beim zentralen Design in das Theme uebernehmen. */
+.semester-plan-type-urlaub {
+    --mat-card-outlined-container-color: #fff4d6;
+    --semester-plan-type-text-color: #6b4500;
+}
+
+.semester-plan-type-ausland {
+    --mat-card-outlined-container-color: #ddf3ee;
+    --semester-plan-type-text-color: #00594c;
+}
+
+/* Icon, Typ und Trennpunkt bleiben zusammen in einer Zeile */
+.semester-plan-type-label {
+    color: var(--semester-plan-type-text-color);
+    white-space: nowrap;
+}
+
+/* Kachelkopf: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
+   (sonst werden auf dem Handy die Buttons aus der Kachel gedrueckt) */
+.semester-card-header > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.semester-ects {
+    flex-shrink: 0;
+}
+
+/* Icon so gross wie der Text und auf einer Linie damit */
+.semester-plan-type-icon {
+    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -0.15rem;
+}
+
 /* ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
    Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
 .semester-ects {
