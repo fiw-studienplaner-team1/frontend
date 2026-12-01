@@ -1,0 +1,167 @@
+/* TODO Design: Die Grafik ist noch nicht an unser Design angepasst. Alle Farben stehen gesammelt in :host
+   und koennen dort auf zentrale Variablen umgestellt werden (z. B. --graph-primary: var(--mat-sys-primary)).
+   Schriftgroessen sind noch fest und muessen ebenfalls angepasst werden. */
+
+:host {
+  --graph-primary: #1f3a5f;
+  --graph-on-primary: #ffffff;
+  --graph-necessary: #b8401c;
+  --graph-recommended: #8a94a6;
+  --graph-text: #4a5568;
+  --graph-text-muted: #6b7280;
+  --graph-node-background: #ffffff;
+  --graph-node-border: #b4bccb;
+  --graph-selection-background: #eef1f6;
+}
+
+.graph-scroll {
+  overflow-x: auto;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.edge {
+  fill: none;
+  transition: opacity 0.15s;
+}
+
+.edge.necessary {
+  stroke: var(--graph-necessary);
+  stroke-width: 2.2;
+}
+
+.edge.recommended {
+  stroke: var(--graph-recommended);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.edge.dimmed {
+  opacity: 0.1;
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.15s;
+}
+
+.node.dimmed {
+  opacity: 0.3;
+}
+
+.node rect {
+  fill: var(--graph-node-background);
+  stroke: var(--graph-node-border);
+  stroke-width: 1;
+}
+
+.node:hover rect,
+.node:focus-visible rect,
+.node.selected rect {
+  stroke: var(--graph-primary);
+  stroke-width: 2;
+}
+
+.node .number {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--graph-primary);
+}
+
+.node .name {
+  font-size: 10.5px;
+  fill: var(--graph-text);
+}
+
+.node.current rect {
+  fill: var(--graph-primary);
+  stroke: var(--graph-primary);
+}
+
+.node.current.selected rect {
+  stroke: var(--graph-necessary);
+}
+
+.node.current .number,
+.node.current .name {
+  fill: var(--graph-on-primary);
+}
+
+.graph.compact .number {
+  font-size: 13px;
+}
+
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--graph-selection-background);
+}
+
+.selection-name {
+  font-weight: 500;
+  color: var(--graph-primary);
+}
+
+.selection-link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--graph-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.selection-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: var(--graph-text-muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--graph-text);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.line {
+  display: inline-block;
+  width: 28px;
+}
+
+.line.necessary {
+  border-top: 2px solid var(--graph-necessary);
+}
+
+.line.recommended {
+  border-top: 2px dashed var(--graph-recommended);
+}
+
+.arrow-necessary {
+  stroke: var(--graph-necessary);
+}
+
+.arrow-recommended {
+  stroke: var(--graph-recommended);
+}

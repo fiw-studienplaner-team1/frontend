@@ -1,1 +1,9 @@
-
+/* Aussehen der Material-Karten global ueber die Variablen von Angular Material anpassen.
+   Ein Selektor wie "mat-card { ... }" greift hier nicht, weil Material die Karte ueber die
+   staerkere Klasse .mat-mdc-card stylt. */
+html {
+  --mat-card-elevated-container-shape: 1rem;
+  --mat-card-outlined-container-shape: 1rem;
+  --mat-card-filled-container-shape: 1rem;
+  --mat-card-title-text-size: 1.25rem;
+}
