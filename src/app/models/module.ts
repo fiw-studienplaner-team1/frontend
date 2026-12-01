@@ -37,6 +37,18 @@ export interface Module {
   recommendedSemester?: number;
 }
 
+export interface ModuleDescription {
+  learningContent: string[];
+  tools: string[];
+  practice: string[];
+  methodCompetence: string[];
+}
+
+export interface ModuleWithDetails {
+  module: Module;
+  moduleDescription: ModuleDescription;
+}
+
 // Kurzbezeichnung fuer Stellen mit wenig Platz (URL, Graph). 
 // Versucht Kuerzel, wenn das null ist, dann nimmt es moduleNumber
 export function getModuleShortLabel(module: Module): string {

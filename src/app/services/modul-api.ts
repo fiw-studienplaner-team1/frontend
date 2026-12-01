@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Module } from '../models/module';
+import { Module, ModuleWithDetails } from '../models/module';
 
 // TODO in den anderen APIs anpassen, alles zu @Service?
 @Service()
@@ -19,6 +19,10 @@ export class ModulApi {
 
   getModuleById(id: number): Observable<Module> {
   return this.http.get<Module>(`${this.url}/${id}`);
+  }
+
+  getModuleWithDetails(id: number): Observable<ModuleWithDetails> {
+    return this.http.get<ModuleWithDetails>(`${this.url}/${id}/details`);
   }
 
   getWorkloadPerSemester(ects: number): number {

@@ -1,9 +1,9 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ModulApi } from '../services/modul-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Module, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL } from '../models/module';
+import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL } from '../models/module';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterplanApi } from '../services/semesterplan-api';
@@ -27,10 +27,30 @@ export class ModuleDetail implements OnInit {
   semesterPlans = signal<Semesterplan[]>([]);
   status = signal<'loading' | 'error' | 'not-found' | 'ok'>('loading');
   module = signal<Module | null>(null);
+  moduleDescription = signal<ModuleDescription | null>(null);
 
   readonly typeLabel = MODULE_TYPE_LABEL;
   readonly cycleLabel = CYCLE_LABEL;
   readonly formLabel = MODULE_FORM_LABEL;
+
+  // Reihenfolge und Ueberschriften der Beschreibungsbereiche auf der Detailseite
+  private readonly descriptionSectionTitles: { key: keyof ModuleDescription; title: string }[] = [
+    { key: 'learningContent', title: 'Lerninhalte' },
+    { key: 'tools', title: 'Werkzeuge' },
+    { key: 'practice', title: 'Praxis' },
+    { key: 'methodCompetence', title: 'Methodenkompetenz' },
+  ];
+
+  // Nur Bereiche mit mindestens einem Eintrag, leere Bereiche werden ausgeblendet
+  descriptionSections = computed(() => {
+    const description = this.moduleDescription();
+    if (description === null) {
+      return [];
+    }
+    return this.descriptionSectionTitles
+      .map((section) => ({ title: section.title, items: description[section.key] }))
+      .filter((section) => section.items.length > 0);
+  });
 
   ngOnInit(): void {
     // TODO: URL anpassen, sobald es die Felder gibt: StuPO-ID, Modulkuerzel und Modul-ID statt nur der Modul-ID.
@@ -49,9 +69,10 @@ export class ModuleDetail implements OnInit {
     if (this.module() === null) {
       this.status.set('loading');
     }
-    this.moduleApi.getModuleById(id).subscribe({
-      next: (loadedModule) => {
-        this.module.set(loadedModule);
+    this.moduleApi.getModuleWithDetails(id).subscribe({
+      next: (loaded) => {
+        this.module.set(loaded.module);
+        this.moduleDescription.set(loaded.moduleDescription);
         this.status.set('ok');
       },
       error: (err: HttpErrorResponse) => {

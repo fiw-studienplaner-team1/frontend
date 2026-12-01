@@ -6,9 +6,9 @@ import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { ModuleDetail } from './module-detail';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
-import { Module } from '../models/module';
+import { Module, ModuleWithDetails } from '../models/module';
 
-const URL = 'http://localhost:8080/modules/1';
+const URL = 'http://localhost:8080/modules/1/details';
 
 const testModul: Module = {
   id: 1,
@@ -22,6 +22,11 @@ const testModul: Module = {
   cycle: 'WISE',
   moduleForm: 'SL',
 };
+
+const withDetails = (module: Module): ModuleWithDetails => ({
+  module,
+  moduleDescription: { learningContent: [], tools: [], practice: [], methodCompetence: [] },
+});
 
 describe('ModuleDetail', () => {
   let fixture: ComponentFixture<ModuleDetail>;
@@ -67,7 +72,7 @@ describe('ModuleDetail', () => {
   });
 
   it('zeigt Name, ECTS, SWS, Workload, Art und Turnus nach erfolgreichem Laden', () => {
-    httpMock.expectOne(URL).flush(testModul);
+    httpMock.expectOne(URL).flush(withDetails(testModul));
     fixture.detectChanges();
 
     expect(text()).toContain('Programmierung 1');
@@ -81,7 +86,7 @@ describe('ModuleDetail', () => {
   });
 
   it('zeigt Fallbacks, wenn moduleType und cycle null sind', () => {
-    httpMock.expectOne(URL).flush({ ...testModul, moduleType: null, cycle: null });
+    httpMock.expectOne(URL).flush(withDetails({ ...testModul, moduleType: null, cycle: null }));
     fixture.detectChanges();
 
     expect(text()).toContain('kein fester Turnus');
@@ -89,17 +94,63 @@ describe('ModuleDetail', () => {
   });
 
   it('zeigt die Modulform als ausgeschriebenen Text', () => {
-    httpMock.expectOne(URL).flush({ ...testModul, moduleForm: 'SL_PCÜ' });
+    httpMock.expectOne(URL).flush(withDetails({ ...testModul, moduleForm: 'SL_PCÜ' }));
     fixture.detectChanges();
 
     expect(text()).toContain('Seminaristischer Lehrvortrag und PC-Übung');
   });
 
   it('zeigt "k. A.", wenn moduleForm null ist', () => {
-    httpMock.expectOne(URL).flush({ ...testModul, moduleForm: null });
+    httpMock.expectOne(URL).flush(withDetails({ ...testModul, moduleForm: null }));
     fixture.detectChanges();
 
     expect(text()).toMatch(/Lehrformat\s*k\. A\./);
+  });
+
+  it('zeigt die Beschreibung mit Ueberschriften und Stichpunkten', () => {
+    httpMock.expectOne(URL).flush({
+      module: testModul,
+      moduleDescription: {
+        learningContent: ['Variablen und Datentypen', 'Kontrollstrukturen'],
+        tools: ['Java'],
+        practice: ['Programmieraufgaben'],
+        methodCompetence: ['Probleme strukturiert zerlegen'],
+      },
+    });
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const headings = Array.from(element.querySelectorAll('h3')).map((h) => h.textContent?.trim());
+    expect(headings).toEqual(['Lerninhalte', 'Werkzeuge', 'Praxis', 'Methodenkompetenz']);
+    expect(element.querySelectorAll('li').length).toBe(5);
+    expect(text()).toContain('Kontrollstrukturen');
+    expect(text()).not.toContain('Keine Beschreibung vorhanden');
+  });
+
+  it('blendet leere Bereiche der Beschreibung aus', () => {
+    httpMock.expectOne(URL).flush({
+      module: testModul,
+      moduleDescription: {
+        learningContent: ['Variablen und Datentypen'],
+        tools: [],
+        practice: [],
+        methodCompetence: ['Probleme strukturiert zerlegen'],
+      },
+    });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Lerninhalte');
+    expect(text()).toContain('Methodenkompetenz');
+    expect(text()).not.toContain('Werkzeuge');
+    expect(text()).not.toContain('Praxis');
+  });
+
+  it('zeigt einen Hinweis, wenn die Beschreibung komplett leer ist', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+    fixture.detectChanges();
+
+    expect(text()).toContain('Keine Beschreibung vorhanden.');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('h3').length).toBe(0);
   });
 
   it('zeigt "nicht gefunden", wenn das Backend 404 liefert', () => {
@@ -127,13 +178,13 @@ describe('ModuleDetail', () => {
   });
 
   it('lädt neu, wenn sich die ID in der URL ändert', () => {
-    httpMock.expectOne(URL).flush(testModul);
+    httpMock.expectOne(URL).flush(withDetails(testModul));
     fixture.detectChanges();
 
     paramMap.next(convertToParamMap({ id: '2' }));
     httpMock
-      .expectOne('http://localhost:8080/modules/2')
-      .flush({ ...testModul, id: 2, name: 'Programmierung 2', moduleNumber: 'B21' });
+      .expectOne('http://localhost:8080/modules/2/details')
+      .flush(withDetails({ ...testModul, id: 2, name: 'Programmierung 2', moduleNumber: 'B21' }));
     fixture.detectChanges();
 
     expect(text()).toContain('Programmierung 2');
@@ -141,7 +192,7 @@ describe('ModuleDetail', () => {
   });
 
   it('zeigt beim Wechsel zu einem anderen Modul keinen Ladehinweis, sondern bis zur Antwort das alte Modul', () => {
-    httpMock.expectOne(URL).flush(testModul);
+    httpMock.expectOne(URL).flush(withDetails(testModul));
     fixture.detectChanges();
 
     paramMap.next(convertToParamMap({ id: '2' }));
@@ -149,7 +200,7 @@ describe('ModuleDetail', () => {
 
     expect(text()).not.toContain('Modul wird geladen');
     expect(text()).toContain('Programmierung 1');
-    httpMock.expectOne('http://localhost:8080/modules/2').flush({ ...testModul, id: 2 });
+    httpMock.expectOne('http://localhost:8080/modules/2/details').flush(withDetails({ ...testModul, id: 2 }));
   });
 
   it('gibt den Workload pro Semester vom Service weiter', () => {
