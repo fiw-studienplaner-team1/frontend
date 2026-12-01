@@ -1,6 +1,6 @@
 export type ModuleType = 'PFLICHT' | 'WAHLPFLICHT';
 export type Cycle = 'WISE' | 'SOSE' | 'SONST';
-export type ModuleForm = 'SL' | 'PCÜ' | 'PÜ' | 'PS'
+export type ModuleForm = 'SL' | 'PCÜ' | 'PÜ' | 'PS' | 'SL_PCÜ' | 'SL_PÜ' | 'PRAKTIKUM' | 'BA';
 
 export const MODULE_TYPE_LABEL: Record<ModuleType, string> = {
   PFLICHT: 'Pflichtmodul',
@@ -17,17 +17,28 @@ export const MODULE_FORM_LABEL: Record<ModuleForm, string> = {
     SL: 'Seminaristischer Lehrvortrag',
     PS: 'Projekt(-Seminar)',
     PÜ: 'Praktische Übung',
-    PCÜ: 'PC-Übung'
+    PCÜ: 'PC-Übung',
+    SL_PCÜ: 'Seminaristischer Lehrvortrag und PC-Übung',
+    SL_PÜ: 'Seminaristischer Lehrvortrag und Praktische Übung',
+    PRAKTIKUM: 'Praktikum',
+    BA: 'Bachelorarbeit',
   }
 
 export interface Module {
   id: number; 
   name: string;
-  moduleNumber: string;  
+  moduleNumber: string;
+  shortName: string | null;
   ects: number;
   weeklyHours: number;
   moduleType: ModuleType | null;
   cycle: Cycle | null;
   moduleForm: ModuleForm | null;
   recommendedSemester?: number;
+}
+
+// Kurzbezeichnung fuer Stellen mit wenig Platz (URL, Graph). 
+// Versucht Kuerzel, wenn das null ist, dann nimmt es moduleNumber
+export function getModuleShortLabel(module: Module): string {
+  return module.shortName ?? module.moduleNumber;
 }

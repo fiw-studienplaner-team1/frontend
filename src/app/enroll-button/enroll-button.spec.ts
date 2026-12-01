@@ -9,6 +9,7 @@ const testModul: Module = {
   id: 1,
   name: 'Programmierung 1',
   moduleNumber: 'B11',
+  shortName: 'Prog1',
   recommendedSemester: 1,
   ects: 6,
   weeklyHours: 6,

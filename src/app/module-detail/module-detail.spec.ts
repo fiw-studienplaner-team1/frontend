@@ -14,6 +14,7 @@ const testModul: Module = {
   id: 1,
   name: 'Programmierung 1',
   moduleNumber: 'B11',
+  shortName: 'Prog1',
   recommendedSemester: 1,
   ects: 6,
   weeklyHours: 6,
@@ -85,6 +86,20 @@ describe('ModuleDetail', () => {
 
     expect(text()).toContain('kein fester Turnus');
     expect(text()).not.toContain('Pflichtmodul');
+  });
+
+  it('zeigt die Modulform als ausgeschriebenen Text', () => {
+    httpMock.expectOne(URL).flush({ ...testModul, moduleForm: 'SL_PCÜ' });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Seminaristischer Lehrvortrag und PC-Übung');
+  });
+
+  it('zeigt "k. A.", wenn moduleForm null ist', () => {
+    httpMock.expectOne(URL).flush({ ...testModul, moduleForm: null });
+    fixture.detectChanges();
+
+    expect(text()).toMatch(/Lehrformat\s*k\. A\./);
   });
 
   it('zeigt "nicht gefunden", wenn das Backend 404 liefert', () => {

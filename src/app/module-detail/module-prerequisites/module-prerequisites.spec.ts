@@ -14,6 +14,7 @@ function createModule(id: number, moduleNumber: string, name: string, recommende
   return {
     id,
     moduleNumber,
+    shortName: null,
     name,
     recommendedSemester,
     ects: 5,

@@ -20,7 +20,7 @@ describe('ModulApi', () => {
 
   it('ruft GET /modules auf und liefert die Module', () => {
     const testDaten: Module[] = [
-      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
     ];
     let ergebnis: Module[] = [];
 
