@@ -181,6 +181,16 @@ describe('ModuleDetail', () => {
     httpMock.expectNone(URL);
   });
 
+  it('zeigt "nicht gefunden" ohne Anfrage, wenn die ID in der URL keine gültige Zahl ist', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+
+    paramMap.next(convertToParamMap({ id: 'abc' }));
+    fixture.detectChanges();
+
+    httpMock.expectNone((request) => request.url.includes('NaN'));
+    expect(text()).toContain('konnte nicht gefunden werden');
+  });
+
   it('zeigt "nicht gefunden", wenn das Backend 404 liefert', () => {
     httpMock.expectOne(URL).flush('Not Found', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();

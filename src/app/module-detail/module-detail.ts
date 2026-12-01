@@ -55,8 +55,7 @@ export class ModuleDetail implements OnInit {
   });
 
   ngOnInit(): void {
-    // TODO: URL anpassen, sobald es die Felder gibt: StuPO-ID, Modulkuerzel und Modul-ID statt nur der Modul-ID.
-    // Dabei auch ungueltige Werte abfangen (z. B. /module/abc -> Number() ergibt NaN -> Request auf /modules/NaN).
+    // TODO: StuPO-ID in die URL aufnehmen, sobald es das Feld gibt (Modulnummer ist nur zusammen mit der StuPO eindeutig).
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -74,6 +73,11 @@ export class ModuleDetail implements OnInit {
   }
 
   private loadModule(id: number, slug: string | null): void {
+    // Ungueltige IDs (z. B. /module/abc ergibt NaN) gar nicht erst anfragen
+    if (!Number.isInteger(id) || id <= 0) {
+      this.status.set('not-found');
+      return;
+    }
     // Nur beim ersten Laden den Ladehinweis zeigen. Beim Wechsel zu einem anderen Modul bleibt die Seite stehen,
     // damit die Voraussetzungs-Grafik nicht neu aufgebaut wird und nicht alle Module und Kanten neu laedt.
     if (this.module() === null) {

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../models/module';
 import { Semesterplan } from '../models/semesterplan';
@@ -67,6 +68,15 @@ describe('EnrollButton', () => {
     anfrage.flush({});
 
     expect(bescheidBekommen).toBe(true);
+  });
+
+  it('nennt in der Bestätigung das Kürzel des Moduls', () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
   });
 
   it('sagt der Seite nicht Bescheid, wenn das Einplanen fehlschlägt', () => {

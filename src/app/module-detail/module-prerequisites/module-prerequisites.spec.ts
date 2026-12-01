@@ -277,6 +277,15 @@ describe('ModulePrerequisites', () => {
   });
 
   describe('Handy', () => {
+    it('zeigt im Kasten das Kürzel statt der Nummer, wenn es eins gibt', async () => {
+      const modules = MODULES.map((m) => (m.id === 1 ? { ...m, shortName: 'Prog1' } : m));
+      await setUp(3, { mobile: true, modules: of(modules) });
+
+      const labels = nodeElements().map((g) => g.querySelector('.number')?.textContent?.trim());
+      expect(labels).toContain('Prog1');
+      expect(labels).not.toContain('B11');
+    });
+
     it('zeigt im Kasten nur die Nummer', async () => {
       await setUp(3, { mobile: true });
 

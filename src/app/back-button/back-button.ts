@@ -6,8 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 // Fuehrt zur vorherigen Seite in der App, wie der Zurueck-Pfeil im Browser.
 // Wurde die Seite direkt geoeffnet (Lesezeichen, geteilter Link, neuer Tab), gibt es kein "vorher in der App",
 // dann geht es stattdessen auf fallbackUrl.
-// TODO:  
-// Soll ueberall in der Anwendung verwendet werden, wo es einen zurueck-Button gibt
+// TODO: Soll ueberall in der Anwendung verwendet werden, wo es einen zurueck-Button gibt
 @Component({
   selector: 'app-back-button',
   imports: [MatButtonModule],
