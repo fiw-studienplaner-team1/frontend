@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ModuleUebersicht } from './module-uebersicht';
 import { Module } from '../models/module';
 
@@ -35,6 +35,16 @@ describe('ModuleUebersicht', () => {
   it('zeigt während des Ladens einen Ladehinweis', () => {
     expect(text()).toContain('Module werden geladen');
     httpMock.expectOne(URL);
+  });
+
+  it('verlinkt jedes Modul mit id und lesbarem Teil aus Modulnummer und Name', () => {
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    httpMock.expectOne(URL).flush(testDaten);
+    fixture.detectChanges();
+
+    el().querySelectorAll('li')[2].click();
+
+    expect(navigateSpy.mock.calls[0][0].toString()).toBe('/module/3/b34-1-softwareentwicklungsprojekt');
   });
 
   it('zeigt alle Module nach erfolgreichem Laden', () => {

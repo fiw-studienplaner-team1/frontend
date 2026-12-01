@@ -54,3 +54,16 @@ export interface ModuleWithDetails {
 export function getModuleShortLabel(module: Module): string {
   return module.shortName ?? module.moduleNumber;
 }
+
+// Lesbarer URL-Teil aus Modulnummer und Name, z. B. "b34-softwareentwicklungsprojekt".
+// Nur zum Lesen: Geladen wird ueber die id, weil die Modulnummer nur zusammen mit der StuPO eindeutig ist.
+export function getModuleSlug(module: Module): string {
+  return `${module.moduleNumber} ${module.name}`
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}

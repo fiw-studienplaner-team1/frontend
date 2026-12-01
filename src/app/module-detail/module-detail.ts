@@ -1,9 +1,9 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModulApi } from '../services/modul-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL } from '../models/module';
+import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../models/module';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterplanApi } from '../services/semesterplan-api';
@@ -20,6 +20,7 @@ import { MatChipsModule } from '@angular/material/chips';
 })
 export class ModuleDetail implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private moduleApi = inject(ModulApi);
   private api = inject(SemesterplanApi);
   private destroyRef = inject(DestroyRef);
@@ -58,12 +59,20 @@ export class ModuleDetail implements OnInit {
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
-        this.loadModule(Number(params.get('id')));
+        const id = Number(params.get('id'));
+        const slug = params.get('slug');
+        const current = this.module();
+        if (current !== null && current.id === id) {
+          // Gleiches Modul, nur der lesbare Teil der URL hat sich geaendert: nicht neu laden
+          this.correctUrl(current, slug);
+        } else {
+          this.loadModule(id, slug);
+        }
       });
     this.loadSemesterPlans();
   }
 
-  private loadModule(id: number): void {
+  private loadModule(id: number, slug: string | null): void {
     // Nur beim ersten Laden den Ladehinweis zeigen. Beim Wechsel zu einem anderen Modul bleibt die Seite stehen,
     // damit die Voraussetzungs-Grafik nicht neu aufgebaut wird und nicht alle Module und Kanten neu laedt.
     if (this.module() === null) {
@@ -74,6 +83,7 @@ export class ModuleDetail implements OnInit {
         this.module.set(loaded.module);
         this.moduleDescription.set(loaded.moduleDescription);
         this.status.set('ok');
+        this.correctUrl(loaded.module, slug);
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404) {
@@ -83,6 +93,15 @@ export class ModuleDetail implements OnInit {
         }
       },
     });
+  }
+
+  // Fehlt der lesbare Teil der URL oder stimmt er nicht, wird er ersetzt.
+  // replaceUrl: Die falsche URL wird im Browser-Verlauf ueberschrieben, damit "Zurueck" nicht darauf springt.
+  private correctUrl(module: Module, slug: string | null): void {
+    const correctSlug = getModuleSlug(module);
+    if (slug !== correctSlug) {
+      this.router.navigate(['/module', module.id, correctSlug], { replaceUrl: true });
+    }
   }
 
   private loadSemesterPlans(): void {

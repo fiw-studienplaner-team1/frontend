@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { ModuleDetail } from './module-detail';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
@@ -32,6 +32,7 @@ describe('ModuleDetail', () => {
   let fixture: ComponentFixture<ModuleDetail>;
   let httpMock: HttpTestingController;
   let paramMap: BehaviorSubject<ParamMap>;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
@@ -55,6 +56,7 @@ describe('ModuleDetail', () => {
       });
     fixture = TestBed.createComponent(ModuleDetail);
     httpMock = TestBed.inject(HttpTestingController);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
     httpMock.expectOne('http://localhost:8080/semesterplans').flush([]);
   });
@@ -151,6 +153,32 @@ describe('ModuleDetail', () => {
 
     expect(text()).toContain('Keine Beschreibung vorhanden.');
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('h3').length).toBe(0);
+  });
+
+  it('ergaenzt den lesbaren Teil der URL, wenn er fehlt', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1'], { replaceUrl: true });
+  });
+
+  it('aendert die URL nicht und laedt nicht neu, wenn der lesbare Teil stimmt', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+    navigateSpy.mockClear();
+
+    paramMap.next(convertToParamMap({ id: '1', slug: 'b11-programmierung-1' }));
+
+    expect(navigateSpy).not.toHaveBeenCalled();
+    httpMock.expectNone(URL);
+  });
+
+  it('korrigiert einen falschen lesbaren Teil, ohne das Modul neu zu laden', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+    navigateSpy.mockClear();
+
+    paramMap.next(convertToParamMap({ id: '1', slug: 'quatsch' }));
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1'], { replaceUrl: true });
+    httpMock.expectNone(URL);
   });
 
   it('zeigt "nicht gefunden", wenn das Backend 404 liefert', () => {

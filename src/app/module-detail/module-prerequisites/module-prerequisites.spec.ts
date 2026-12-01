@@ -225,7 +225,7 @@ describe('ModulePrerequisites', () => {
 
       click(nodeByNumber('B11'));
 
-      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1']);
     });
 
     it('macht nichts beim Klick auf das aktuelle Modul', async () => {
@@ -263,7 +263,7 @@ describe('ModulePrerequisites', () => {
 
       press(nodeByNumber('B11'), 'Enter');
 
-      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1']);
     });
 
     it('öffnet das Modul mit der Leertaste, ohne die Seite zu scrollen', async () => {
@@ -271,7 +271,7 @@ describe('ModulePrerequisites', () => {
 
       const event = press(nodeByNumber('B11'), ' ');
 
-      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1']);
       expect(event.defaultPrevented).toBe(true);
     });
   });
@@ -299,7 +299,7 @@ describe('ModulePrerequisites', () => {
       click(nodeByNumber('B11'));
       click(element.querySelector('.selection-link')!);
 
-      expect(router.navigate).toHaveBeenCalledWith(['/module', 1]);
+      expect(router.navigate).toHaveBeenCalledWith(['/module', 1, 'b11-programmierung-1']);
     });
 
     it('hebt die Auswahl beim zweiten Antippen wieder auf', async () => {
