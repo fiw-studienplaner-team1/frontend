@@ -50,7 +50,8 @@ describe('ModulePrerequisitesApi', () => {
     });
   });
 
-  describe('HTTP-Aufrufe', () => {
+  // Wird spater fuer die Semesterplanvalidierung gebraucht (Methoden in der API sind auskommentiert)
+  /* describe('HTTP-Aufrufe', () => {
     it('getPredecessorsByModuleNumber ruft /predecessors/{moduleNumber} auf', () => {
       service.getPredecessorsByModuleNumber('B34').subscribe();
 
@@ -66,5 +67,5 @@ describe('ModulePrerequisitesApi', () => {
       expect(request.request.method).toBe('GET');
       request.flush([]);
     });
-  });
+  });*/
 });
