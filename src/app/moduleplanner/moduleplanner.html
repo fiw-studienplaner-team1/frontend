@@ -100,9 +100,12 @@
                         <mat-list>
                             @for (enrollment of plan.modules; track enrollment.id) {
                             <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan.id }">
-                                <!-- Modulname fuehrt zur Moduldetailseite;.
-                                     TODO: "Zurueck"-Button und Breadcrumb auf der Moduldetailseite fuehren noch fest zu "Alle Module";
-                                     anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren.
+                                <!-- Modulname fuehrt zur Moduldetailseite.
+                                     TODO: Der Zurueck-Button der Detailseite (BackButton in shared/back-button) fuehrt von hier aus
+                                      noch zu "Alle Module" statt zurueck zum Modulplaner. Grund: Der Link hat keinen lesbaren URL-Teil (Slug),
+                                      die Detailseite ergaenzt ihn per zweiter Navigation, danach erkennt BackButton die vorherige Seite nicht mehr.
+                                      Robuste Loesung fuer alle Seiten direkt im BackButton bauen (Vorlage: Lucijas BackButton),
+                                      statt nur hier die Links mit Slug zu bauen.
                                      Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                                 <a matListItemTitle class="module-link"
                                     [routerLink]="['/module', enrollment.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
