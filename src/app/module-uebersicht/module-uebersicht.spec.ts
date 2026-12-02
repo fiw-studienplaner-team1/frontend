@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ModuleUebersicht } from './module-uebersicht';
 import { Module } from '../models/module';
 
 const URL = 'http://localhost:8080/modules';
 
 const testDaten: Module[] = [
-  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
-  { id: 2, name: 'AWE-Modul 1', moduleNumber: 'B63', recommendedSemester: 6, ects: 2, weeklyHours: 2, moduleForm: null, moduleType: 'WAHLPFLICHT', cycle: null },
-  { id: 3, name: 'Softwareentwicklungsprojekt', moduleNumber: 'B34.1', recommendedSemester: 3, ects: 0, weeklyHours: 4, moduleForm: 'PS', moduleType: null, cycle: 'WISE' },
+  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+  { id: 2, name: 'AWE-Modul 1', moduleNumber: 'B63', shortName: null, recommendedSemester: 6, ects: 2, weeklyHours: 2, moduleForm: null, moduleType: 'WAHLPFLICHT', cycle: null },
+  { id: 3, name: 'Softwareentwicklungsprojekt', moduleNumber: 'B34.1', shortName: 'Projekt', recommendedSemester: 3, ects: 0, weeklyHours: 4, moduleForm: 'PS', moduleType: null, cycle: 'WISE' },
 ];
 
 describe('ModuleUebersicht', () => {
@@ -35,6 +35,16 @@ describe('ModuleUebersicht', () => {
   it('zeigt während des Ladens einen Ladehinweis', () => {
     expect(text()).toContain('Module werden geladen');
     httpMock.expectOne(URL);
+  });
+
+  it('verlinkt jedes Modul mit id und lesbarem Teil aus Modulnummer und Name', () => {
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    httpMock.expectOne(URL).flush(testDaten);
+    fixture.detectChanges();
+
+    el().querySelectorAll('li')[2].click();
+
+    expect(navigateSpy.mock.calls[0][0].toString()).toBe('/module/3/b34-1-softwareentwicklungsprojekt');
   });
 
   it('zeigt alle Module nach erfolgreichem Laden', () => {

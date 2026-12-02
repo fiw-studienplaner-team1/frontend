@@ -1,4 +1,4 @@
-import { Module } from '../../models/module';
+import { Module, getModuleShortLabel } from '../../models/module';
 import { GraphData, GraphEdge, GraphLayout, GraphNode, LayoutConfig, NameLine } from './prerequisite-graph.model';
 
 const CHAR_WIDTH = 5.6;
@@ -31,8 +31,8 @@ export function buildLayout(data: GraphData, config: LayoutConfig): GraphLayout 
         x,
         y,
         centerX: x + nodeWidth / 2,
-        // TODO: auf dem Handy Kuerzel statt Modulnummer anzeigen, sobald es das Feld im Modell gibt
-        label: getModuleNumber(data.modules, id),
+        // Auf dem Handy (ohne Namen) das Kuerzel, weil es mehr sagt als die Nummer; auf dem Desktop die Nummer ueber dem Namen
+        label: config.showNames ? getModuleNumber(data.modules, id) : getShortLabel(data.modules, id),
         labelY: config.showNames ? y + 18 : y + config.nodeHeight / 2 + 5,
         nameLines: config.showNames ? buildNameLines(getModuleName(data.modules, id), y, nodeWidth) : [],
         fullLabel: formatModuleLabel(data.modules, id),
@@ -149,6 +149,11 @@ function findModule(modules: Module[], id: number): Module | undefined {
 function getModuleNumber(modules: Module[], id: number): string {
   const module = findModule(modules, id);
   return module ? module.moduleNumber : '?';
+}
+
+function getShortLabel(modules: Module[], id: number): string {
+  const module = findModule(modules, id);
+  return module ? getModuleShortLabel(module) : '?';
 }
 
 function getModuleName(modules: Module[], id: number): string {

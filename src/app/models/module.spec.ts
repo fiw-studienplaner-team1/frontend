@@ -1,0 +1,40 @@
+import { getModuleShortLabel, getModuleSlug, Module } from './module';
+
+const testModul: Module = {
+  id: 1,
+  name: 'Programmierung 1',
+  moduleNumber: 'B11',
+  shortName: 'Prog1',
+  recommendedSemester: 1,
+  ects: 6,
+  weeklyHours: 6,
+  moduleType: 'PFLICHT',
+  cycle: 'WISE',
+  moduleForm: 'SL',
+};
+
+describe('getModuleShortLabel', () => {
+  it('liefert das Kuerzel, wenn es vorhanden ist', () => {
+    expect(getModuleShortLabel(testModul)).toBe('Prog1');
+  });
+
+  it('faellt auf die Modulnummer zurueck, wenn kein Kuerzel vorhanden ist', () => {
+    expect(getModuleShortLabel({ ...testModul, shortName: null })).toBe('B11');
+  });
+});
+
+describe('getModuleSlug', () => {
+  it('setzt Modulnummer und Name klein geschrieben mit Bindestrichen zusammen', () => {
+    expect(getModuleSlug(testModul)).toBe('b11-programmierung-1');
+  });
+
+  it('ersetzt Umlaute und fasst Sonderzeichen zu einem Bindestrich zusammen', () => {
+    expect(getModuleSlug({ ...testModul, moduleNumber: 'B42', name: 'Präsentation & Kommunikation' }))
+      .toBe('b42-praesentation-kommunikation');
+  });
+
+  it('wandelt den Punkt in der Modulnummer in einen Bindestrich um', () => {
+    expect(getModuleSlug({ ...testModul, moduleNumber: 'B34.1', name: 'Softwareentwicklungsprojekt' }))
+      .toBe('b34-1-softwareentwicklungsprojekt');
+  });
+});

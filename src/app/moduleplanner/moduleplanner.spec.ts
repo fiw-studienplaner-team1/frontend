@@ -9,9 +9,9 @@ import { Module } from '../models/module';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 
 const katalog: Module[] = [
-  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
-  { id: 2, name: 'Datenbanken', moduleNumber: 'B63', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' },
-  { id: 3, name: 'AWE-Modul', moduleNumber: 'B99', ects: 2, weeklyHours: 2, moduleType: null, cycle: null, moduleForm: null },
+  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
+  { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' },
+  { id: 3, name: 'AWE-Modul', moduleNumber: 'B99', shortName: null, ects: 2, weeklyHours: 2, moduleType: null, cycle: null, moduleForm: null },
 ];
 
 const plaene = [

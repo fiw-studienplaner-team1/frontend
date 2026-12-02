@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModulApi } from './modul-api';
-import { Module } from '../models/module';
+import { Module, ModuleWithDetails } from '../models/module';
 
 describe('ModulApi', () => {
   let api: ModulApi;
@@ -20,7 +20,7 @@ describe('ModulApi', () => {
 
   it('ruft GET /modules auf und liefert die Module', () => {
     const testDaten: Module[] = [
-      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
     ];
     let ergebnis: Module[] = [];
 
@@ -31,6 +31,27 @@ describe('ModulApi', () => {
     req.flush(testDaten);
 
     expect(ergebnis).toEqual(testDaten);
+  });
+
+  it('getModuleWithDetails ruft /modules/{id}/details auf und liefert Modul und Beschreibung', () => {
+    const details: ModuleWithDetails = {
+      module: { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+      moduleDescription: {
+        learningContent: ['Variablen und Datentypen', 'Kontrollstrukturen'],
+        tools: ['Java'],
+        practicalSkills: [],
+        methodologicalCompetence: ['Probleme strukturiert zerlegen'],
+      },
+    };
+    let ergebnis: ModuleWithDetails | undefined;
+
+    api.getModuleWithDetails(1).subscribe((d) => (ergebnis = d));
+
+    const anfrage = httpMock.expectOne('http://localhost:8080/modules/1/details');
+    expect(anfrage.request.method).toBe('GET');
+    anfrage.flush(details);
+
+    expect(ergebnis).toEqual(details);
   });
 
   it('berechnet den Workload pro Semester aus den ECTS', () => {

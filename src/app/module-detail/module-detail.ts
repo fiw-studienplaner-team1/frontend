@@ -1,14 +1,15 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModulApi } from '../services/modul-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Module, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL } from '../models/module';
+import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../models/module';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterplanApi } from '../services/semesterplan-api';
 import { Semesterplan } from '../models/semesterplan';
-import { EnrollButton } from '../enroll-button/enroll-button';
+import { EnrollButton } from '../shared/enroll-button/enroll-button';
+import { BackButton } from '../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 
@@ -16,10 +17,11 @@ import { MatChipsModule } from '@angular/material/chips';
   selector: 'app-module-detail',
   templateUrl: './module-detail.html',
   styleUrl: './module-detail.css',
-  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, RouterLink, MatButtonModule, MatChipsModule]
+  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, BackButton, RouterLink, MatButtonModule, MatChipsModule]
 })
 export class ModuleDetail implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private moduleApi = inject(ModulApi);
   private api = inject(SemesterplanApi);
   private destroyRef = inject(DestroyRef);
@@ -27,32 +29,66 @@ export class ModuleDetail implements OnInit {
   semesterPlans = signal<Semesterplan[]>([]);
   status = signal<'loading' | 'error' | 'not-found' | 'ok'>('loading');
   module = signal<Module | null>(null);
+  moduleDescription = signal<ModuleDescription | null>(null);
 
   readonly typeLabel = MODULE_TYPE_LABEL;
   readonly cycleLabel = CYCLE_LABEL;
   readonly formLabel = MODULE_FORM_LABEL;
 
+  // Reihenfolge und Ueberschriften der Beschreibungsbereiche auf der Detailseite
+  private readonly descriptionSectionTitles: { key: keyof ModuleDescription; title: string }[] = [
+    { key: 'learningContent', title: 'Lerninhalte' },
+    { key: 'tools', title: 'Werkzeuge' },
+    { key: 'practicalSkills', title: 'Praxis' },
+    { key: 'methodologicalCompetence', title: 'Methodenkompetenz' },
+  ];
+
+  // Nur Bereiche mit mindestens einem Eintrag, leere Bereiche werden ausgeblendet
+  descriptionSections = computed(() => {
+    const description = this.moduleDescription();
+    if (description === null) {
+      return [];
+    }
+    return this.descriptionSectionTitles
+      .map((section) => ({ title: section.title, items: description[section.key] }))
+      .filter((section) => section.items.length > 0);
+  });
+
   ngOnInit(): void {
-    // TODO: URL anpassen, sobald es die Felder gibt: StuPO-ID, Modulkuerzel und Modul-ID statt nur der Modul-ID.
-    // Dabei auch ungueltige Werte abfangen (z. B. /module/abc -> Number() ergibt NaN -> Request auf /modules/NaN).
+    // TODO: StuPO-ID in die URL aufnehmen, sobald es das Feld gibt (Modulnummer ist nur zusammen mit der StuPO eindeutig).
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
-        this.loadModule(Number(params.get('id')));
+        const id = Number(params.get('id'));
+        const slug = params.get('slug');
+        const current = this.module();
+        if (current !== null && current.id === id) {
+          // Gleiches Modul, nur der lesbare Teil der URL hat sich geaendert: nicht neu laden
+          this.correctUrl(current, slug);
+        } else {
+          this.loadModule(id, slug);
+        }
       });
     this.loadSemesterPlans();
   }
 
-  private loadModule(id: number): void {
+  private loadModule(id: number, slug: string | null): void {
+    // Ungueltige IDs (z. B. /module/abc ergibt NaN) gar nicht erst anfragen
+    if (!Number.isInteger(id) || id <= 0) {
+      this.status.set('not-found');
+      return;
+    }
     // Nur beim ersten Laden den Ladehinweis zeigen. Beim Wechsel zu einem anderen Modul bleibt die Seite stehen,
     // damit die Voraussetzungs-Grafik nicht neu aufgebaut wird und nicht alle Module und Kanten neu laedt.
     if (this.module() === null) {
       this.status.set('loading');
     }
-    this.moduleApi.getModuleById(id).subscribe({
-      next: (loadedModule) => {
-        this.module.set(loadedModule);
+    this.moduleApi.getModuleWithDetails(id).subscribe({
+      next: (loaded) => {
+        this.module.set(loaded.module);
+        this.moduleDescription.set(loaded.moduleDescription);
         this.status.set('ok');
+        this.correctUrl(loaded.module, slug);
       },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404) {
@@ -62,6 +98,15 @@ export class ModuleDetail implements OnInit {
         }
       },
     });
+  }
+
+  // Fehlt der lesbare Teil der URL oder stimmt er nicht, wird er ersetzt.
+  // replaceUrl: Die falsche URL wird im Browser-Verlauf ueberschrieben, damit "Zurueck" nicht darauf springt.
+  private correctUrl(module: Module, slug: string | null): void {
+    const correctSlug = getModuleSlug(module);
+    if (slug !== correctSlug) {
+      this.router.navigate(['/module', module.id, correctSlug], { replaceUrl: true });
+    }
   }
 
   private loadSemesterPlans(): void {

@@ -30,8 +30,8 @@
           </div>
 
           <div>
-            <a mat-stroked-button routerLink="/module">Zurück</a>
-            <app-enroll-button [module]="m" [semesterPlans]="semesterPlans()" />
+            <app-back-button />
+            <app-enroll-button [module]="m" [semesterPlans]="semesterPlans()" [showPlannerLink]="true" />
           </div>
         </mat-card-content>
       </mat-card>
@@ -76,8 +76,16 @@
               <mat-card-title>Beschreibung</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <!-- TODO: Beschreibung und Lernziele anzeigen, sobald sie im Modell sind -->
-              <h3>Lernziele</h3>
+              @for (section of descriptionSections(); track section.title) {
+                <h3>{{ section.title }}</h3>
+                <ul>
+                  @for (item of section.items; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              } @empty {
+                <p>Keine Beschreibung vorhanden.</p>
+              }
             </mat-card-content>
           </mat-card>
 
@@ -98,7 +106,7 @@
               <dl>
                 <dt>Modulnummer</dt>
                 <dd>{{ m.moduleNumber }}</dd>
-                <dt>Modulform</dt>
+                <dt>Lehrformat</dt>
                 <dd>{{ m.moduleForm ? formLabel[m.moduleForm] : 'k. A.' }}</dd>
                 <dt>Lehrende</dt>
                 <!-- TODO: Modulverantwortliche anzeigen, sobald sie im Modell sind -->

@@ -1,0 +1,133 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { EnrollButton } from './enroll-button';
+import { Module } from '../../models/module';
+import { Semesterplan } from '../../models/semesterplan';
+
+const testModul: Module = {
+  id: 1,
+  name: 'Programmierung 1',
+  moduleNumber: 'B11',
+  shortName: 'Prog1',
+  recommendedSemester: 1,
+  ects: 6,
+  weeklyHours: 6,
+  moduleType: 'PFLICHT',
+  cycle: 'WISE',
+  moduleForm: 'SL',
+};
+
+const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as Semesterplan;
+// Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
+const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as Semesterplan;
+
+describe('EnrollButton', () => {
+  let fixture: ComponentFixture<EnrollButton>;
+  let httpMock: HttpTestingController;
+
+  const button = () => (fixture.nativeElement as HTMLElement).querySelector('button') as HTMLButtonElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [EnrollButton],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    fixture = TestBed.createComponent(EnrollButton);
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('module', testModul);
+    fixture.componentRef.setInput('semesterPlans', [testPlan]);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('wird erstellt', () => {
+    expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('ist deaktiviert, wenn es keine Semesterpläne gibt', () => {
+    fixture.componentRef.setInput('semesterPlans', []);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+  });
+
+  it('ist aktiv, wenn es Semesterpläne gibt', () => {
+    expect(button().disabled).toBe(false);
+  });
+
+  it('bietet Lücken ohne Semesterplan nicht zur Auswahl an', () => {
+    fixture.componentRef.setInput('semesterPlans', [testLuecke, testPlan]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.availablePlans()).toEqual([testPlan]);
+  });
+
+  it('ist deaktiviert, wenn es nur Lücken ohne Semesterplan gibt', () => {
+    fixture.componentRef.setInput('semesterPlans', [testLuecke]);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+  });
+
+  it('plant das Modul im gewählten Semester ein und sagt der Seite Bescheid', () => {
+    let bescheidBekommen = false;
+    fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+
+    const anfrage = httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments');
+    expect(anfrage.request.method).toBe('POST');
+    expect(anfrage.request.body).toEqual({ moduleId: 1 });
+    anfrage.flush({});
+
+    expect(bescheidBekommen).toBe(true);
+  });
+
+  it('nennt in der Bestätigung das Kürzel des Moduls', () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
+  });
+
+  it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
+  });
+
+  it('bietet mit showPlannerLink "Zum Modulplaner" an und navigiert beim Klick dorthin', () => {
+    fixture.componentRef.setInput('showPlannerLink', true);
+    const fakeRef = { onAction: () => of(undefined) } as unknown as MatSnackBarRef<TextOnlySnackBar>;
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue(fakeRef);
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
+    expect(navigateSpy).toHaveBeenCalledWith(['/moduleplanner']);
+  });
+
+  it('sagt der Seite nicht Bescheid, wenn das Einplanen fehlschlägt', () => {
+    let bescheidBekommen = false;
+    fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock
+      .expectOne('http://localhost:8080/semesterplans/7/enrollments')
+      .flush('Fehler', { status: 500, statusText: 'Server Error' });
+
+    expect(bescheidBekommen).toBe(false);
+  });
+});

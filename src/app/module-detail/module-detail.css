@@ -38,6 +38,12 @@
   min-width: 0;
 }
 
+/* Schmale Bildschirme: Spalten stehen untereinander. Die rechte Spalte (Modulnummer, Lehrformat, Lehrende)
+   kommt nach vorne, damit sie nicht unter Beschreibung und Graph verschwindet. */
+.module-detail-column:last-child {
+  order: -1;
+}
+
 @media (min-width: 600px) {
   .module-detail-container {
     padding: 2rem;
@@ -68,5 +74,10 @@
 
   .module-detail-column {
     gap: 1.5rem;
+  }
+
+  /* Breite Bildschirme: Spalten nebeneinander, die Box steht wieder rechts */
+  .module-detail-column:last-child {
+    order: 0;
   }
 }
