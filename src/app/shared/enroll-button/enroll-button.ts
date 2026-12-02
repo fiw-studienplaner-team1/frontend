@@ -1,9 +1,10 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { SemesterplanApi } from '../services/semesterplan-api';
+import { SemesterplanApi } from '../../services/semesterplan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Module, getModuleShortLabel } from '../models/module';
-import { Semesterplan } from '../models/semesterplan';
+import { Module, getModuleShortLabel } from '../../models/module';
+import { Semesterplan } from '../../models/semesterplan';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 
@@ -16,10 +17,14 @@ import { MatMenuModule } from '@angular/material/menu';
 export class EnrollButton {
   private api = inject(SemesterplanApi);
   private snackBar = inject(MatSnackBar);
+  private router = inject(Router);
 
   module = input.required<Module>();
   semesterPlans = input.required<Semesterplan[]>();
   enrolled = output<void>();
+  // true: Die Bestaetigung bietet "Zum Modulplaner" an (z. B. auf der Detailseite).
+  // Standard false, weil der Link im Modulplaner selbst keinen Sinn ergibt.
+  showPlannerLink = input(false);
 
   // Nur echte Semesterplaene: Luecken (id null) aus GET /semesterplans kann man nicht befuellen.
   // Einen neuen Plan legt man im Modulplaner an.
@@ -29,9 +34,13 @@ export class EnrollButton {
   addModule(module: Module, plan: Semesterplan): void {
     this.api.addEnrollment(plan.id, module.id).subscribe ({
       next: () => {
-        this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
-         duration: 3000,
+        const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';
+        const snackBarRef = this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, action, {
+          duration: 3000,
         });
+        if (this.showPlannerLink()) {
+          snackBarRef.onAction().subscribe(() => this.router.navigate(['/moduleplanner']));
+        }
         this.enrolled.emit();
       },
       error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht eingeplant werden.'),

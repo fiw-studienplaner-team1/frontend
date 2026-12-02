@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
-import { Module } from '../models/module';
-import { Semesterplan } from '../models/semesterplan';
+import { Module } from '../../models/module';
+import { Semesterplan } from '../../models/semesterplan';
 
 const testModul: Module = {
   id: 1,
@@ -32,7 +34,7 @@ describe('EnrollButton', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [EnrollButton],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     fixture = TestBed.createComponent(EnrollButton);
     httpMock = TestBed.inject(HttpTestingController);
@@ -93,6 +95,28 @@ describe('EnrollButton', () => {
     httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
+  });
+
+  it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
+  });
+
+  it('bietet mit showPlannerLink "Zum Modulplaner" an und navigiert beim Klick dorthin', () => {
+    fixture.componentRef.setInput('showPlannerLink', true);
+    const fakeRef = { onAction: () => of(undefined) } as unknown as MatSnackBarRef<TextOnlySnackBar>;
+    const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue(fakeRef);
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    fixture.componentInstance.addModule(testModul, testPlan);
+    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+
+    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
+    expect(navigateSpy).toHaveBeenCalledWith(['/moduleplanner']);
   });
 
   it('sagt der Seite nicht Bescheid, wenn das Einplanen fehlschlägt', () => {

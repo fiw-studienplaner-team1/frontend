@@ -8,8 +8,8 @@ import { ModulePrerequisites } from './module-prerequisites/module-prerequisites
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterplanApi } from '../services/semesterplan-api';
 import { Semesterplan } from '../models/semesterplan';
-import { EnrollButton } from '../enroll-button/enroll-button';
-import { BackButton } from '../back-button/back-button';
+import { EnrollButton } from '../shared/enroll-button/enroll-button';
+import { BackButton } from '../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 
