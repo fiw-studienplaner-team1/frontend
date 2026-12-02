@@ -44,7 +44,6 @@ private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
 semesterplan = signal<SemesterPlan[]>([]);
-assignableSemesterplans = computed(() => this.semesterplan().filter(plan => plan.id !== null));
 status = signal<string>('laden');
 catalogStatus = signal<string>('laden');
 
