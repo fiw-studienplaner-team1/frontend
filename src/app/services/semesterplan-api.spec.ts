@@ -41,7 +41,7 @@ describe('SemesterplanApi', () => {
   describe('getModules', () => {
     it('sollte den Modulkatalog per GET laden', () => {
       const mockModules: Module[] = [
-        { id: 1, name: 'Testmodul', moduleNumber: 'B11', moduleType: 'PFLICHT', ects: 5, weeklyHours: 4, cycle: 'WISE', moduleForm: 'SL' },
+        { id: 1, name: 'Testmodul', moduleNumber: 'B11', shortName: null, moduleType: 'PFLICHT', ects: 5, weeklyHours: 4, cycle: 'WISE', moduleForm: 'SL' },
       ];
 
       service.getModules().subscribe(modules => {
