@@ -238,7 +238,7 @@ describe('Moduleplanner', () => {
   });
 
   describe('Einplanen', () => {
-    // ANGEPASST: war "component.addModule(...)" in allen drei Tests dieses Blocks
+    // ANGEPASST: war "component.addEnrollment(...)" in allen drei Tests dieses Blocks
     it('addEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
       const { component } = setup();
       const vorher = api.planLoads;
@@ -452,7 +452,7 @@ describe('Moduleplanner', () => {
 
       component.confirmDeleteSemesterplan(plaene[1]);
 
-      expect(dialog.opened.length).toBe(1);
+      expect(confirmService.confirmed.length).toBe(1);
       expect(api.deletePlanCalls).toEqual([200]);
       expect(snack.messages).toEqual(['Semester 2 wurde entfernt.']);
       expect(api.planLoads).toBe(vorher + 1);
@@ -467,7 +467,7 @@ describe('Moduleplanner', () => {
     it('oeffnet keinen Dialog fuer ein Semester, das nicht entfernt werden darf', () => {
       const { component } = setup();
       component.confirmDeleteSemesterplan(plaene[0]);
-      expect(dialog.opened.length).toBe(0);
+      expect(confirmService.confirmed.length).toBe(0);
       expect(api.deletePlanCalls).toEqual([]);
     });
 
@@ -489,7 +489,7 @@ describe('Moduleplanner', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'Unerwarteter Fehler im Server.' } }));
       });
-      component.addModule(katalog[1], plaene[1]);
+      component.addEnrollment(katalog[1], plaene[1]);
       expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
     });
 
@@ -505,7 +505,7 @@ describe('Moduleplanner', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Semesterplan nicht gefunden' } }));
       });
-      component.addModule(katalog[1], plaene[1]);
+      component.addEnrollment(katalog[1], plaene[1]);
       expect(snack.messages).toEqual(['Semesterplan nicht gefunden']);
     });
   });
