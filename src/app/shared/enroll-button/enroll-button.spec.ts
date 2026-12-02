@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../../models/module';
-import { Semesterplan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semesterplan';
 
 const testModul: Module = {
   id: 1,
@@ -21,9 +21,9 @@ const testModul: Module = {
   moduleForm: 'SL',
 };
 
-const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as Semesterplan;
+const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as SemesterPlan;
 // Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
-const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as Semesterplan;
+const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as SemesterPlan;
 
 describe('EnrollButton', () => {
   let fixture: ComponentFixture<EnrollButton>;

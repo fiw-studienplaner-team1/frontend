@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { SemesterplanApi } from '../../services/semesterplan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Module, getModuleShortLabel } from '../../models/module';
-import { Semesterplan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semesterplan';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,7 +20,7 @@ export class EnrollButton {
   private router = inject(Router);
 
   module = input.required<Module>();
-  semesterPlans = input.required<Semesterplan[]>();
+  semesterPlans = input.required<SemesterPlan[]>();
   enrolled = output<void>();
   // true: Die Bestaetigung bietet "Zum Modulplaner" an (z. B. auf der Detailseite).
   // Standard false, weil der Link im Modulplaner selbst keinen Sinn ergibt.
@@ -31,7 +31,8 @@ export class EnrollButton {
   availablePlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
   // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)
-  addModule(module: Module, plan: Semesterplan): void {
+  addModule(module: Module, plan: SemesterPlan): void {
+    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe availablePlans
     this.api.addEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';

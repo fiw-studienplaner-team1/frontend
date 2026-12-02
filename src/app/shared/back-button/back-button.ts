@@ -26,6 +26,11 @@ export class BackButton {
     }
   }
 
+  // TODO: Robuster machen, damit "Zurueck" von allen Seiten aus richtig funktioniert.
+  //  Angular merkt sich nur eine Navigation zurueck (previousNavigation der vorherigen Navigation ist immer null).
+  //  Fuehrt ein Link ohne lesbaren URL-Teil (Slug) auf die Detailseite (z. B. aus dem Modulplaner), ergaenzt die
+  //  Detailseite ihn per zweiter Navigation mit replaceUrl. Danach findet die Schleife unten keine vorherige Seite
+  //  mehr und es geht auf fallbackUrl ("Alle Module") statt zurueck zum Modulplaner.
   private hasPreviousPageInApp(): boolean {
     let navigation = this.router.lastSuccessfulNavigation();
     // Navigationen mit replaceUrl ersetzen nur den aktuellen Eintrag im Browser-Verlauf
