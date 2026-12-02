@@ -20,6 +20,8 @@ const testModul: Module = {
 };
 
 const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as Semesterplan;
+// Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
+const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as Semesterplan;
 
 describe('EnrollButton', () => {
   let fixture: ComponentFixture<EnrollButton>;
@@ -54,6 +56,20 @@ describe('EnrollButton', () => {
 
   it('ist aktiv, wenn es Semesterpläne gibt', () => {
     expect(button().disabled).toBe(false);
+  });
+
+  it('bietet Lücken ohne Semesterplan nicht zur Auswahl an', () => {
+    fixture.componentRef.setInput('semesterPlans', [testLuecke, testPlan]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.availablePlans()).toEqual([testPlan]);
+  });
+
+  it('ist deaktiviert, wenn es nur Lücken ohne Semesterplan gibt', () => {
+    fixture.componentRef.setInput('semesterPlans', [testLuecke]);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
   });
 
   it('plant das Modul im gewählten Semester ein und sagt der Seite Bescheid', () => {

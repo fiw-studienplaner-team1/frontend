@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { SemesterplanApi } from '../services/semesterplan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Module, getModuleShortLabel } from '../models/module';
@@ -20,6 +20,10 @@ export class EnrollButton {
   module = input.required<Module>();
   semesterPlans = input.required<Semesterplan[]>();
   enrolled = output<void>();
+
+  // Nur echte Semesterplaene: Luecken (id null) aus GET /semesterplans kann man nicht befuellen.
+  // Einen neuen Plan legt man im Modulplaner an.
+  availablePlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
   // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)
   addModule(module: Module, plan: Semesterplan): void {
