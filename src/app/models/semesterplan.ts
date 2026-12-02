@@ -16,8 +16,8 @@ export const SEMESTER_PLAN_TYPE_LABEL: Record<SemesterPlanType, string> = {
     AUSLAND: 'Auslandssemester',
 };
 
-export interface Semesterplan {
-    id: number;
+export interface SemesterPlan {
+    id: number | null; // null = Luecke (siehe GET /semesterplans)
     semesterId: number;
     semesterLabel: string;
     modules: Enrollment[];

@@ -3,7 +3,8 @@
    - Abstaende und Breakpoints (600px / 900px) an zentrale Werte anpassen.
    Das Layout (Grid, Spalten) darf hier bleiben.
    Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten. */
-
+/* TODO Wording: Im Refinement darauf achten, dass Klassennamen mit "semester" eigentlich den SemesterPlan meinen
+   (z. B. "semester-..." -> "semester-plan-..."). Semester hat noch kein DTO und wird im FE nur ueber semesterLabel angezeigt. */
 .moduleplanner-container {
     padding: 1rem;
     display: flex;
@@ -45,14 +46,14 @@ mat-card-title {
     color: var(--mat-sys-on-surface-variant);
 }
 
-/* Mobil: Semester und Modulkatalog untereinander */
+/* Mobil: SemesterPlan und Modulkatalog untereinander */
 .moduleplanner-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
 }
 
-/* Semesterkarten untereinander mit Abstand, damit sie nicht aneinanderkleben */
+/* SemesterPläne untereinander mit Abstand, damit sie nicht aneinanderkleben */
 .semester-range,
 .module-list-range {
     display: flex;
@@ -68,7 +69,7 @@ mat-card-title {
     gap: 1rem;
 }
 
-/* Aktuelles Semester: Rahmen und Obertitel "Aktuelles Semester" in der Primaerfarbe.
+/* Aktuelles SemesterPlan: Rahmen und Obertitel "Aktuelles Semester" in der Primaerfarbe.
    Rahmen ueber die Material-Variablen der Karte, statt border zu ueberschreiben. */
 .current-semester {
     --mat-card-outlined-outline-color: var(--mat-sys-primary);
@@ -79,7 +80,7 @@ mat-card-title {
     color: var(--mat-sys-primary);
 }
 
-/* Urlaubs- und Auslandssemester: getoenter Hintergrund und farbiger Typ-Text.
+/* Urlaubs- und AuslandssemesterPläne: getoenter Hintergrund und farbiger Typ-Text.
    Bewusst andere Farben als das Blau des aktuellen Semesters, damit beides gleichzeitig erkennbar bleibt.
    Eigene Farben, weil das Theme (azure/blue) keinen warmen Ton hat; Text erfuellt den Kontrast 4,5:1.
    TODO Design: Beim zentralen Design in das Theme uebernehmen. */
@@ -99,7 +100,7 @@ mat-card-title {
     white-space: nowrap;
 }
 
-/* Kachelkopf: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
+/* Kachelkopf von SemesterPlänen: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
    (sonst werden auf dem Handy die Buttons aus der Kachel gedrueckt) */
 .semester-card-header > :first-child {
     flex: 1;
@@ -118,7 +119,7 @@ mat-card-title {
     vertical-align: -0.15rem;
 }
 
-/* ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
+/* SemesterPlan - ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
    Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
 .semester-ects {
     display: flex;
@@ -157,7 +158,7 @@ mat-card-title {
     white-space: nowrap;
 }
 
-/* Eingeplantes Modul im Katalog: Text ausgegraut (hat keinen Button) */
+/* Eingeplantes Modul = Belegung im Katalog: Text ausgegraut (hat keinen Button) */
 .planned-module .module-link,
 .planned-module [matListItemLine] {
     opacity: 0.5;
@@ -180,7 +181,7 @@ mat-card-subtitle + mat-card-title {
     margin: 1rem 0 0.5rem;
 }
 
-/* Gestrichelte Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
+/* Gestrichelte SemesterPlan Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
    Nur der Rahmen ist gestrichelt, Rundung kommt wie bei allen Karten von mat-card. */
 .semester-placeholder {
     border-style: dashed;

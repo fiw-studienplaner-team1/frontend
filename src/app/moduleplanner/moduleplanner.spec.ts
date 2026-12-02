@@ -4,10 +4,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { Moduleplanner } from './moduleplanner';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Enrollment, Semesterplan } from '../models/semesterplan';
+import { Enrollment, SemesterPlan } from '../models/semesterplan';
 import { Module } from '../models/module';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { CdkDropList } from '@angular/cdk/drag-drop';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -22,11 +24,11 @@ const plaene = [
     modules: [{ id: 10, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 }],
   },
   { id: 200, semesterLabel: 'Semester 2', modules: [] },
-] as unknown as Semesterplan[];
+] as unknown as SemesterPlan[];
 
 class FakeApi {
   modules$: Observable<Module[]> = of(katalog);
-  plans$: Observable<Semesterplan[]> = of(plaene);
+  plans$: Observable<SemesterPlan[]> = of(plaene);
   enroll$: Observable<unknown> = of({});
   enrollCalls: [number, number][] = [];
   planLoads = 0;
@@ -37,7 +39,7 @@ class FakeApi {
   deleteCalls: [number, number][] = []; // [planId, enrollmentId]
 
   getModules() { return this.modules$; }
-  getSemesterplan() { this.planLoads++; return this.plans$; }
+  getSemesterPlans() { this.planLoads++; return this.plans$; }
 
   // ANGEPASST: war addEnrollModule
   addEnrollment(planId: number, moduleId: number) {
@@ -56,7 +58,7 @@ class FakeApi {
   }
 
   // Semester hinzufuegen / entfernen
-  addPlan$: Observable<Semesterplan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as Semesterplan);
+  addPlan$: Observable<SemesterPlan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as SemesterPlan);
   addPlanCalls = 0;
   deletePlan$: Observable<void> = of(undefined);
   deletePlanCalls: number[] = []; // [planId]
@@ -658,6 +660,58 @@ describe('Moduleplanner', () => {
       });
       component.addEnrollment(katalog[1], plaene[1]);
       expect(snack.messages).toEqual(['Semesterplan nicht gefunden']);
+    });
+  });
+
+  // Luecke = Semester in der Mitte, das im Backend geloescht wurde: GET /semesterplans liefert es mit id null
+  describe('Luecken (id null)', () => {
+    const gap = { id: null, semesterId: 2, semesterLabel: 'Semester 2', modules: [] } as unknown as SemesterPlan;
+    const plansWithGap = [plaene[0], gap, { id: 300, semesterLabel: 'Semester 3', modules: [] }] as unknown as SemesterPlan[];
+
+    function setupWithGap() {
+      return setup((a) => { a.plans$ = of(plansWithGap); });
+    }
+
+    it('zaehlt Luecken nicht zu den Semestern, in die man einplanen oder verschieben kann', () => {
+      const { component } = setupWithGap();
+      expect(component.assignableSemesterPlans().map((plan) => plan.id)).toEqual([100, 300]);
+    });
+
+    it('zeigt bei einer Luecke keinen Button zum Aendern des Semestertyps', () => {
+      const { fixture } = setupWithGap();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-button'));
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Semestertyp von Semester 1 ändern',
+        'Semestertyp von Semester 3 ändern',
+      ]);
+    });
+
+    it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
+      const { fixture } = setupWithGap();
+      const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList)).map((el) => el.injector.get(CdkDropList));
+      const gapDropList = dropLists.find((list) => list.data === gap);
+      expect(gapDropList?.disabled).toBe(true);
+      expect(dropLists.filter((list) => list.data !== gap && list.data !== undefined).every((list) => !list.disabled)).toBe(true);
+    });
+
+    it('speichert fuer eine Luecke keinen Semestertyp im Browser', () => {
+      const { component } = setupWithGap();
+
+      component.setSemesterPlanType(gap, 'URLAUB');
+
+      expect(localStorage.getItem('semesterPlanTypes')).toBeNull();
+      expect(component.getSemesterPlanType(gap)).toBe('REGULAER');
+    });
+
+    it('ruft fuer eine Luecke weder Einplanen noch Verschieben im Backend auf', () => {
+      const { component } = setupWithGap();
+      const enrollment = plaene[0].modules[0];
+
+      component.addEnrollment(katalog[1], gap);
+      component.moveEnrollment(enrollment, 100, gap);
+
+      expect(api.enrollCalls).toEqual([]);
+      expect(api.moveCalls).toEqual([]);
     });
   });
 });

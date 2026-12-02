@@ -7,7 +7,7 @@ import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Semesterplan } from '../models/semesterplan';
+import { SemesterPlan } from '../models/semesterplan';
 import { EnrollButton } from '../shared/enroll-button/enroll-button';
 import { BackButton } from '../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,7 +26,7 @@ export class ModuleDetail implements OnInit {
   private api = inject(SemesterplanApi);
   private destroyRef = inject(DestroyRef);
 
-  semesterPlans = signal<Semesterplan[]>([]);
+  semesterPlans = signal<SemesterPlan[]>([]);
   status = signal<'loading' | 'error' | 'not-found' | 'ok'>('loading');
   module = signal<Module | null>(null);
   moduleDescription = signal<ModuleDescription | null>(null);
@@ -110,7 +110,7 @@ export class ModuleDetail implements OnInit {
   }
 
   private loadSemesterPlans(): void {
-    this.api.getSemesterplan().subscribe({
+    this.api.getSemesterPlans().subscribe({
       next: (data) => {
         this.semesterPlans.set(data);
       },

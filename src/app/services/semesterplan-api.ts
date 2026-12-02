@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, Inject, inject } from "@angular/core";
 import { Observable } from "rxjs";
-import { Semesterplan } from "../models/semesterplan";
+import { SemesterPlan } from "../models/semesterplan";
 import { Module } from "../models/module";
 import { Enrollment } from "../models/semesterplan";
 
@@ -12,16 +12,15 @@ export class SemesterplanApi {
     private http = inject(HttpClient);
     private baseUrl = 'http://localhost:8080';
 
-    //TODO: Da Array, besser getSemesterplans()
     //in der API holt nur die Daten vom Backend
-    getSemesterplan(): Observable<Semesterplan[]> {
-        return this.http.get<Semesterplan[]>(`${this.baseUrl}/semesterplans`);
+    getSemesterPlans(): Observable<SemesterPlan[]> {
+        return this.http.get<SemesterPlan[]>(`${this.baseUrl}/semesterplans`);
     }
 
     // Legt einen leeren Semesterplan am Ende an: beim ersten Mal das aktuelle Semester,
     // danach das Semester nach dem letzten Plan (das berechnet das Backend).
-    addSemesterplan(): Observable<Semesterplan> {
-        return this.http.post<Semesterplan>(`${this.baseUrl}/semesterplans`, null);
+    addSemesterplan(): Observable<SemesterPlan> {
+        return this.http.post<SemesterPlan>(`${this.baseUrl}/semesterplans`, null);
     }
 
     // Entfernt einen Semesterplan. Das Backend antwortet mit 409, wenn noch Module eingeplant sind.

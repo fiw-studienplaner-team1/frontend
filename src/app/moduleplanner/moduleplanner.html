@@ -22,7 +22,8 @@
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
             } @else {
                 @for (plan of semesterplan(); track plan.id) {
-            <!-- Semestertyp (regulaer, Urlaub, Ausland): Urlaub und Ausland bekommen einen getoenten Hintergrund -->
+            <!-- Semestertyp (regulaer, Urlaub, Ausland): Urlaub und Ausland bekommen einen getoenten Hintergrund.
+                 Luecken (id null) nehmen keine Module per Drag-and-Drop an, das Backend wuerde mit 400 antworten. -->
             @let planType = getSemesterPlanType(plan);
             <mat-card appearance="outlined"
                 [class.current-semester]="isCurrentSemester(plan)"
@@ -30,6 +31,7 @@
                 [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
                 cdkDropList
                 [cdkDropListData]="plan"
+                [cdkDropListDisabled]="plan.id === null"
                 (cdkDropListDropped)="drop($event, plan)">
                 <div class="semester-card-header">
                     <div>
@@ -58,23 +60,26 @@
                             {{ getTotalEcts(plan) }}/30 ECTS                                  
                         </span>
                         <!-- Semestertyp aendern: Menue mit regulaer, Urlaub, Ausland; der gewaehlte Typ hat einen Haken.
-                             aria-label, weil der Button nur ein Icon zeigt. -->
-                        <button mat-icon-button class="semester-plan-type-button"
-                            [matMenuTriggerFor]="semesterPlanTypeMenu"
-                            matTooltip="Semestertyp ändern"
-                            [attr.aria-label]="'Semestertyp von ' + plan.semesterLabel + ' ändern'">
-                            <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
-                        </button>
-                        <mat-menu #semesterPlanTypeMenu="matMenu">
-                            @for (type of semesterPlanTypes; track type) {
-                                <button mat-menu-item role="menuitemradio"
-                                    [attr.aria-checked]="type === planType"
-                                    (click)="setSemesterPlanType(plan, type)">
-                                    <mat-icon fontSet="material-symbols-outlined">{{ type === planType ? 'check' : '' }}</mat-icon>
-                                    <span>{{ semesterPlanTypeLabel[type] }}</span>
-                                </button>
-                            }
-                        </mat-menu>
+                             aria-label, weil der Button nur ein Icon zeigt.
+                             Nicht bei Luecken (id null): Dort gibt es keinen Plan, an dem der Typ gespeichert werden kann. -->
+                        @if (plan.id !== null) {
+                            <button mat-icon-button class="semester-plan-type-button"
+                                [matMenuTriggerFor]="semesterPlanTypeMenu"
+                                matTooltip="Semestertyp ändern"
+                                [attr.aria-label]="'Semestertyp von ' + plan.semesterLabel + ' ändern'">
+                                <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
+                            </button>
+                            <mat-menu #semesterPlanTypeMenu="matMenu">
+                                @for (type of semesterPlanTypes; track type) {
+                                    <button mat-menu-item role="menuitemradio"
+                                        [attr.aria-checked]="type === planType"
+                                        (click)="setSemesterPlanType(plan, type)">
+                                        <mat-icon fontSet="material-symbols-outlined">{{ type === planType ? 'check' : '' }}</mat-icon>
+                                        <span>{{ semesterPlanTypeLabel[type] }}</span>
+                                    </button>
+                                }
+                            </mat-menu>
+                        }
                         <!-- Entfernen-Symbol: nur beim letzten, leeren Semester aktiv (siehe canDeleteSemesterplan).
                              Tooltip am span, weil ein deaktivierter Button selbst keinen Tooltip zeigt. -->
                         <span [matTooltip]="canDeleteSemesterplan(plan) ? 'Semester entfernen' : 'Nur das letzte, leere Semester kann entfernt werden'">
@@ -93,33 +98,33 @@
                         <p class="hint drop-hint">Noch keine Module geplant.</p>
                     } @else {
                         <mat-list>
-                            @for (module of plan.modules; track module.id) {
-                            <mat-list-item cdkDrag [cdkDragData]="{ enrollment: module, sourcePlanId: plan.id }">
-                                <!-- Modulname fuehrt zur Moduldetailseite; ?from=moduleplanner sagt der Detailseite, woher man kommt.
+                            @for (enrollment of plan.modules; track enrollment.id) {
+                            <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan.id }">
+                                <!-- Modulname fuehrt zur Moduldetailseite;.
                                      TODO: "Zurueck"-Button und Breadcrumb auf der Moduldetailseite fuehren noch fest zu "Alle Module";
                                      anpassen, sodass sie bei from=moduleplanner zum Modulplaner zurueckfuehren.
                                      Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                                 <a matListItemTitle class="module-link"
-                                    [routerLink]="['/module', module.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(module) }} <span class="module-name">{{ module.moduleName }}</span></a>
-                                <span matListItemLine>{{ module.ects }} ECTS · {{ module.weeklyHours }} SWS</span>
+                                    [routerLink]="['/module', enrollment.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
+                                <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
                                     <button mat-button
                                         [matMenuTriggerFor]="moveMenu"
-                                        [disabled]="semesterplan().length < 2">
+                                        [disabled]="assignableSemesterPlans().length < 2">
                                         Verschieben
                                     </button>
                                     <mat-menu #moveMenu="matMenu">
-                                        @for (targetPlan of semesterplan(); track targetPlan.id) {
+                                        @for (targetPlan of assignableSemesterPlans(); track targetPlan.id) {
                                             @if (targetPlan.id !== plan.id) {
-                                                <button mat-menu-item (click)="moveEnrollment(module, plan.id, targetPlan)">
+                                                <button mat-menu-item (click)="moveEnrollment(enrollment, plan.id, targetPlan)">
                                                     {{ targetPlan.semesterLabel }}
                                                 </button>
                                             }
                                         }
                                     </mat-menu>
  
-                                    <button mat-button (click)="confirmDelete(module, plan)">
+                                    <button mat-button (click)="confirmDelete(enrollment, plan)">
                                         Entfernen
                                     </button>
                                 </span>
@@ -197,12 +202,12 @@
                             @if (!planned) {
                                 <button mat-button matListItemMeta
                                     [matMenuTriggerFor]="semesterMenu"
-                                    [disabled]="semesterplan().length === 0">
+                                    [disabled]="assignableSemesterPlans().length === 0">
                                     Einplanen
                                 </button>
                             }
                             <mat-menu #semesterMenu="matMenu">
-                                @for (plan of semesterplan(); track plan.id) {
+                                @for (plan of assignableSemesterPlans(); track plan.id) {
                                     <button mat-menu-item (click)="addEnrollment(module, plan)">
                                     {{ plan.semesterLabel }}
                                     </button>

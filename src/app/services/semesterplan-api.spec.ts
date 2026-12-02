@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { SemesterplanApi } from './semesterplan-api';
-import { Semesterplan, Enrollment } from '../models/semesterplan';
+import { SemesterPlan, Enrollment } from '../models/semesterplan';
 import { Module } from '../models/module';
 
 describe('SemesterplanApi', () => {
@@ -22,13 +22,13 @@ describe('SemesterplanApi', () => {
     httpMock.verify();
   });
 
-  describe('getSemesterplan', () => {
+  describe('getSemesterPlans', () => {
     it('sollte alle Semesterpläne per GET laden', () => {
-      const mockPlans: Semesterplan[] = [
+      const mockPlans: SemesterPlan[] = [
         { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [] },
       ];
 
-      service.getSemesterplan().subscribe(plans => {
+      service.getSemesterPlans().subscribe(plans => {
         expect(plans).toEqual(mockPlans);
       });
 

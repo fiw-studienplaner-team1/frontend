@@ -9,7 +9,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, Semesterplan, SemesterPlanType } from '../models/semesterplan';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../models/semesterplan';
 import { SemesterPlanTypeStorage } from './semester-plan-type-storage';
 import { Module } from '../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
@@ -43,8 +43,8 @@ private readonly confirmService = inject(ConfirmService);
 private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
-semesterplan = signal<Semesterplan[]>([]);
-
+semesterplan = signal<SemesterPlan[]>([]);
+assignableSemesterplans = computed(() => this.semesterplan().filter(plan => plan.id !== null));
 status = signal<string>('laden');
 catalogStatus = signal<string>('laden');
 
@@ -69,6 +69,10 @@ plannedEnrollmentByModuleId = computed(() => new Map(
 // Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer.
 // TODO: Entfernen, sobald das Backend die Modulnummer in der Belegung mitliefert.
 moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
+
+// Nur echte Semesterplaene, ohne Luecken (id null): Ziele fuer "Einplanen" und "Verschieben".
+// Luecken entstehen nur, wenn im Backend ein Semester in der Mitte geloescht wird (siehe canDeleteSemesterplan).
+assignableSemesterPlans = computed(() => this.semesterplan().filter(plan => plan.id !== null));
 
 // Aktuelles Semester bewusst im Frontend berechnet: wird nur fuer die Anzeige gebraucht.
 // Vergleich ueber den Text: Format muss zu Semester.getSemesterLabel() im Backend passen
@@ -110,7 +114,7 @@ cycleLabel(cycle: Module['cycle']): string {
   return 'kein fester Turnus';
 }
 
-getTotalEcts(plan:Semesterplan): number {
+getTotalEcts(plan:SemesterPlan): number {
   return plan.modules.reduce((sum, module) => sum + module.ects, 0);
 }
 
@@ -133,7 +137,7 @@ private isMovedEnrollment(data: Module | MovedEnrollment): data is MovedEnrollme
  
 // ANGEPASST: gab es vorher schon nur fuer Module aus dem Katalog - ist jetzt um die
 // Verschieben-Logik fuer bereits eingeplante Module erweitert (siehe isMovedEnrollment).
-drop(event: CdkDragDrop<Semesterplan, unknown, Module | MovedEnrollment>, plan: Semesterplan): void {
+drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: SemesterPlan): void {
   if (event.previousContainer === event.container) return;
  
   const data = event.item.data;
@@ -147,7 +151,10 @@ drop(event: CdkDragDrop<Semesterplan, unknown, Module | MovedEnrollment>, plan: 
   }
 }
 
-addEnrollment(module: Module, plan: Semesterplan): void {
+// Luecken (id null) haben keinen echten Plan: Hier und in den Methoden darunter gibt es dann nichts zu tun.
+// Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
+addEnrollment(module: Module, plan: SemesterPlan): void {
+  if (plan.id === null) return;
   this.api.addEnrollment(plan.id, module.id).subscribe ({
     next: () => {
       this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
@@ -159,9 +166,10 @@ addEnrollment(module: Module, plan: Semesterplan): void {
   });
 }
 
-// Verschiebt eine bestehende Belegung in einen anderen Semesterplan,
+// Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,
 // sowohl per Drag-and-Drop (drop()) als auch ueber den "Verschieben"-Button im Template.
-moveEnrollment(enrollment: Enrollment, sourcePlanId: number, targetPlan: Semesterplan): void {
+moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: SemesterPlan): void {
+  if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe addEnrollment
   if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
  
   this.api.updateEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
@@ -176,7 +184,7 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number, targetPlan: Semeste
 }
  
 // TODO: Im Refinement anschauen: Name eindeutiger machen, da es auch confirmDeleteSemesterplan gibt (z. B. confirmDeleteEnrollment).
-confirmDelete(enrollment: Enrollment, plan: Semesterplan): void {
+confirmDelete(enrollment: Enrollment, plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Modul entfernen',
@@ -187,7 +195,8 @@ confirmDelete(enrollment: Enrollment, plan: Semesterplan): void {
     .subscribe(() => this.deleteEnrollment(enrollment, plan));
 }
  
-private deleteEnrollment(enrollment: Enrollment, plan: Semesterplan): void {
+private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
+  if (plan.id === null) return; // Luecke, siehe addEnrollment
   this.api.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', {
@@ -252,13 +261,13 @@ addSemesterplans(): void {
 // Praxis oder Ausland sollen spaeter als Status am Semesterplan abgebildet werden, nicht als Luecke.
 // TODO: Bei der Abbildung des Studienverlaufs entscheiden, ob Luecken gebraucht werden;
 //  sonst die Luecken-Logik im Backend entfernen.
-canDeleteSemesterplan(plan: Semesterplan): boolean {
+canDeleteSemesterplan(plan: SemesterPlan): boolean {
   const plans = this.semesterplan();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
   return isLast && plan.modules.length === 0;
 }
 
-confirmDeleteSemesterplan(plan: Semesterplan): void {
+confirmDeleteSemesterplan(plan: SemesterPlan): void {
   if (!this.canDeleteSemesterplan(plan)) return;
 
   this.confirmService
@@ -273,14 +282,16 @@ confirmDeleteSemesterplan(plan: Semesterplan): void {
 
 // TODO: Im Refinement anschauen: gleicher Name wie api.deleteSemesterplan; Namensschema Komponente vs. API
 //  einheitlich festlegen (vgl. deleteEnrollment und api.deleteEnrollmentById).
-private deleteSemesterplan(plan: Semesterplan): void {
-  this.api.deleteSemesterplan(plan.id).subscribe({
+private deleteSemesterplan(plan: SemesterPlan): void {
+  const planId = plan.id;
+  if (planId === null) return; // Luecke, siehe addEnrollment
+  this.api.deleteSemesterplan(planId).subscribe({
     next: () => {
       this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
       // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
-      this.semesterPlanTypeStorage.removeSemesterPlanType(plan.id);
+      this.semesterPlanTypeStorage.removeSemesterPlanType(planId);
       this.loadPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
@@ -310,10 +321,10 @@ loadModules(): void {
 }
 
 // TODO: Im Refinement anschauen: einheitlich benennen,
-// z. B. loadSemesterplans(), Signal semesterplans und api.getSemesterplans().
+// z. B. loadSemesterPlans() und Signal semesterPlans, passend zu api.getSemesterPlans().
 // (ebenso die Kurzform "Plan" in den Test-Fakes: planLoads, addPlanCalls, deletePlanCalls ...).
 loadPlans(): void {
-  this.api.getSemesterplan().subscribe ({
+  this.api.getSemesterPlans().subscribe ({
       next: (data) => {
         this.semesterplan.set(data);
         this.status.set('ok');
@@ -335,16 +346,18 @@ getSemesterLabelByDate(date: Date): string {
   return `WiSe ${winterStartYear}/${nextYearTwoDigits}`;
 }
 
-isCurrentSemester(plan: Semesterplan): boolean {
+isCurrentSemester(plan: SemesterPlan): boolean {
   return plan.semesterLabel === this.currentSemesterLabel;
 }
 
 // Typ eines Semesterplans (regulaer, Urlaub, Ausland); gespeichert vorerst nur im Browser (siehe SemesterPlanTypeStorage)
-getSemesterPlanType(plan: Semesterplan): SemesterPlanType {
+getSemesterPlanType(plan: SemesterPlan): SemesterPlanType {
+  if (plan.id === null) return 'REGULAER'; // Luecken haben keinen gespeicherten Typ
   return this.semesterPlanTypeStorage.getSemesterPlanType(plan.id);
 }
 
-setSemesterPlanType(plan: Semesterplan, type: SemesterPlanType): void {
+setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
+  if (plan.id === null) return; // Luecken haben keinen echten Plan, nichts zu speichern
   this.semesterPlanTypeStorage.setSemesterPlanType(plan.id, type);
 }
 
