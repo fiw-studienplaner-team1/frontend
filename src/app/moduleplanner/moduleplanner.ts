@@ -6,13 +6,24 @@ import {MatInputModule} from '@angular/material/input';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatMenuModule} from '@angular/material/menu';
 import { SemesterplanApi } from '../services/semesterplan-api';
-import { Semesterplan } from '../models/semesterplan';
+import { Enrollment, Semesterplan } from '../models/semesterplan';
 import { Module } from '../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
+import { filter } from 'rxjs';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog'; 
 
-
+// Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
+// da es nur innerhalb dieser Komponente verwendet wird.
+// Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
+// aus einem Semesterplan heraus) wird nicht nur die Belegung, sondern auch ihr
+// bisheriger Plan mitgeschickt - noetig, um per PUT zu verschieben statt per POST
+// neu einzuplanen.
+interface MovedEnrollment {
+  enrollment: Enrollment;
+  sourcePlanId: number;
+}
 
 @Component({
   imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, 
@@ -24,6 +35,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 export class Moduleplanner implements OnInit{
 private api = inject(SemesterplanApi);
 private snackBar = inject(MatSnackBar);
+private readonly confirmService = inject(ConfirmService);
 
 modules = signal<Module[]>([]);
 semesterplan = signal<Semesterplan[]>([]);
@@ -58,23 +70,37 @@ onSearch(event: Event): void {
   this.search.set((event.target as HTMLInputElement).value)
 }
 
-// Prueft, ob ein bestimmtes Modul bereits eingeplant ist (true/false),
-// z. B. um im Modulkatalog das Badge "Eingeplant" anzuzeigen
+// Prueft, ob ein bestimmtes Modul bereits eingeplant ist,
+// z.B. um im Modulkatalog "Eingeplant" anzuzeigen
 isPlanned(moduleId: number): boolean {
   return this.plannedModuleIds().has(moduleId);
 }
 
-drop(event: CdkDragDrop<Semesterplan, unknown, Module>, plan: Semesterplan): void {
+// Unterscheidet, ob beim ziehen ein Modul aus dem Katalog gezogen und neu 
+// eingeplant werden muss oder ob es sich um eine bereits bestehende Belegung handelt, 
+// die nur in einen anderen Plan verschoben werden muss.
+private isMovedEnrollment(data: Module | MovedEnrollment): data is MovedEnrollment {
+  return !!data && 'enrollment' in data;
+}
+ 
+// ANGEPASST: gab es vorher schon nur fuer Module aus dem Katalog - ist jetzt um die
+// Verschieben-Logik fuer bereits eingeplante Module erweitert (siehe isMovedEnrollment).
+drop(event: CdkDragDrop<Semesterplan, unknown, Module | MovedEnrollment>, plan: Semesterplan): void {
   if (event.previousContainer === event.container) return;
-
-  const module = event.item.data;
-  if(!module) return;
-
-  this.addModule(module, plan);
+ 
+  const data = event.item.data;
+  if (!data) return;
+ 
+  if (this.isMovedEnrollment(data)) {
+    this.moveEnrollment(data.enrollment, data.sourcePlanId, plan);
+  } 
+  else {
+    this.addEnrollment(data, plan);
+  }
 }
 
-addModule(module: Module, plan: Semesterplan): void {
-  this.api.addEnrollModule(plan.id, module.id).subscribe ({
+addEnrollment(module: Module, plan: Semesterplan): void {
+  this.api.addEnrollment(plan.id, module.id).subscribe ({
     next: () => {
       this.snackBar.open(`${module.id} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
@@ -82,6 +108,45 @@ addModule(module: Module, plan: Semesterplan): void {
       this.loadPlans();
     },
     error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht eingeplant werden.'),
+  });
+}
+
+// Verschiebt eine bestehende Belegung in einen anderen Semesterplan,
+// sowohl per Drag-and-Drop (drop()) als auch ueber den "Verschieben"-Button im Template.
+moveEnrollment(enrollment: Enrollment, sourcePlanId: number, targetPlan: Semesterplan): void {
+  if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
+ 
+  this.api.updateEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
+    next: () => {
+      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', {
+        duration: 3000,
+      });
+      this.loadPlans();
+    },
+    error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht verschoben werden.'),
+  });
+}
+ 
+confirmDelete(enrollment: Enrollment, plan: Semesterplan): void {
+  this.confirmService
+    .confirm({
+      title: 'Modul entfernen',
+      message: `Möchtest du ${enrollment.moduleName} wirklich aus ${plan.semesterLabel} entfernen?`,
+      confirmText: 'Entfernen',
+    })
+    .pipe(filter(Boolean))
+    .subscribe(() => this.deleteEnrollment(enrollment, plan));
+}
+ 
+private deleteEnrollment(enrollment: Enrollment, plan: Semesterplan): void {
+  this.api.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
+    next: () => {
+      this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', {
+        duration: 3000,
+      });
+      this.loadPlans();
+    },
+    error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht entfernt werden.'),
   });
 }
 

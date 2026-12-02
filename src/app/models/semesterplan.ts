@@ -1,7 +1,6 @@
 export interface Enrollment {
     id: number;
     semesterPlanId: number; 
-    moduleOfferingId: number; 
     moduleId: number; 
     moduleName: string; 
     ects: number;
