@@ -39,8 +39,8 @@ describe('ModulApi', () => {
       moduleDescription: {
         learningContent: ['Variablen und Datentypen', 'Kontrollstrukturen'],
         tools: ['Java'],
-        practice: [],
-        methodCompetence: ['Probleme strukturiert zerlegen'],
+        practicalSkills: [],
+        methodologicalCompetence: ['Probleme strukturiert zerlegen'],
       },
     };
     let ergebnis: ModuleWithDetails | undefined;

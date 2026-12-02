@@ -39,8 +39,8 @@ export class ModuleDetail implements OnInit {
   private readonly descriptionSectionTitles: { key: keyof ModuleDescription; title: string }[] = [
     { key: 'learningContent', title: 'Lerninhalte' },
     { key: 'tools', title: 'Werkzeuge' },
-    { key: 'practice', title: 'Praxis' },
-    { key: 'methodCompetence', title: 'Methodenkompetenz' },
+    { key: 'practicalSkills', title: 'Praxis' },
+    { key: 'methodologicalCompetence', title: 'Methodenkompetenz' },
   ];
 
   // Nur Bereiche mit mindestens einem Eintrag, leere Bereiche werden ausgeblendet

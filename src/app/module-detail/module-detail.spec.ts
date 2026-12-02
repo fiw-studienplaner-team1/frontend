@@ -25,7 +25,7 @@ const testModul: Module = {
 
 const withDetails = (module: Module): ModuleWithDetails => ({
   module,
-  moduleDescription: { learningContent: [], tools: [], practice: [], methodCompetence: [] },
+  moduleDescription: { learningContent: [], tools: [], practicalSkills: [], methodologicalCompetence: [] },
 });
 
 describe('ModuleDetail', () => {
@@ -115,8 +115,8 @@ describe('ModuleDetail', () => {
       moduleDescription: {
         learningContent: ['Variablen und Datentypen', 'Kontrollstrukturen'],
         tools: ['Java'],
-        practice: ['Programmieraufgaben'],
-        methodCompetence: ['Probleme strukturiert zerlegen'],
+        practicalSkills: ['Programmieraufgaben'],
+        methodologicalCompetence: ['Probleme strukturiert zerlegen'],
       },
     });
     fixture.detectChanges();
@@ -135,8 +135,8 @@ describe('ModuleDetail', () => {
       moduleDescription: {
         learningContent: ['Variablen und Datentypen'],
         tools: [],
-        practice: [],
-        methodCompetence: ['Probleme strukturiert zerlegen'],
+        practicalSkills: [],
+        methodologicalCompetence: ['Probleme strukturiert zerlegen'],
       },
     });
     fixture.detectChanges();

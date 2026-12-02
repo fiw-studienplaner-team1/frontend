@@ -40,8 +40,8 @@ export interface Module {
 export interface ModuleDescription {
   learningContent: string[];
   tools: string[];
-  practice: string[];
-  methodCompetence: string[];
+  practicalSkills: string[];
+  methodologicalCompetence: string[];
 }
 
 export interface ModuleWithDetails {
