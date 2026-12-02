@@ -210,18 +210,14 @@ canDeleteSemesterplan(plan: Semesterplan): boolean {
 confirmDeleteSemesterplan(plan: Semesterplan): void {
   if (!this.canDeleteSemesterplan(plan)) return;
 
-  const dialogRef = this.dialog.open(ConfirmDialog, {
-    data: {
+  this.confirmService
+    .confirm({
       title: 'Semester entfernen',
       message: `Möchtest du ${plan.semesterLabel} wirklich aus deinem Modulplan entfernen?`,
       confirmText: 'Entfernen',
-    },
-  });
-
-  dialogRef.afterClosed().subscribe(confirmed => {
-    if (!confirmed) return;
-    this.deleteSemesterplan(plan);
-  });
+    })
+    .pipe(filter(Boolean))
+    .subscribe(() => this.deleteSemesterplan(plan));
 }
 
 // TODO: Im Refinement anschauen: gleicher Name wie api.deleteSemesterplan; Namensschema Komponente vs. API
