@@ -1,0 +1,29 @@
+/* Kopfzeile: Logo links, Aktionen rechts */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #ccc; /* Platzhalterfarbe */
+}
+
+.header-brand {
+  display: none; /* Desktop: ausgeblendet */
+  font: var(--mat-sys-title-large);
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto; /* Aktionen bleiben auch ohne Logo rechts */
+}
+
+/* Mobil: Logo im Header anzeigen */
+@media (max-width: 599px) {
+  .header-brand {
+    display: block;
+  }
+}

@@ -1,0 +1,49 @@
+/* Desktop: Navbar links, Inhalt rechts daneben */
+:host {
+  display: flex;
+  min-height: 100vh;
+}
+
+app-navbar {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+}
+
+/* Rechte Spalte: Header oben, Seite darunter */
+.content {
+  flex: 1;
+  min-width: 0; /* verhindert, dass breiter Inhalt das Layout sprengt */
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+  padding: 1rem;
+}
+
+/* Mobil: Navbar fest am unteren Rand, Inhalt scrollt dahinter */
+@media (max-width: 599px) {
+  :host {
+    flex-direction: column;
+  }
+
+  app-navbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    height: auto;
+    z-index: 100;
+    background: Canvas;
+  }
+
+  /* Platz unten, damit der letzte Inhalt nicht hinter der Navbar liegt */
+  main {
+    padding-bottom: 6rem;
+  }
+}

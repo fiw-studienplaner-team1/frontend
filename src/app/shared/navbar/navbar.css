@@ -3,58 +3,79 @@
    Seitenabstaende wie bei den Seiten (Modulplaner, Moduldetail): mobil 1rem, ab 600px 2rem, ab 900px 3rem.
    Klassennamen bewusst nicht "navbar"/"nav", damit sie nicht mit Bootstrap-Klassen kollidieren. */
 
+/* Desktop: vertikale Seitenleiste am linken Rand */
 .main-menu {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 15rem;
+  height: 100%;
+  padding: 1.5rem 1rem;
+  border-right: 1px solid #ccc; /* Trennlinie zum Inhalt (Platzhalterfarbe) */
 }
 
 .menu-brand {
-    font: var(--mat-sys-title-large);
-    color: var(--mat-sys-primary);
+  text-decoration: none;
+  font: var(--mat-sys-title-large);
+  color: var(--mat-sys-primary);
 }
 
-/* Liste ohne Aufzaehlungspunkte, Links nebeneinander */
+/* Abschnittstitel ueber den Links */
+.menu-section {
+  margin: 1.5rem 0 0.5rem 0.75rem;
+}
+
 .menu-links {
-    display: flex;
-    gap: 1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+/* Jeder Eintrag: Icon links, Text rechts, mit Schatten */
 .menu-links a {
-    font: var(--mat-sys-label-large);
-    color: var(--mat-sys-on-surface-variant);
-    text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  color: inherit;
+  text-decoration: none;
 }
 
-.menu-links a:hover,
-.menu-links a:focus-visible {
-    text-decoration: underline;
-}
-
-/* Aktuelle Seite hervorheben */
+/* Aktuelle Seite: vorerst nur fett (Farbe kommt mit dem Design) */
 .menu-links a.active {
-    color: var(--mat-sys-primary);
+  font-weight: bold;
 }
 
-@media (min-width: 600px) {
-    .main-menu {
-        padding: 1rem 2rem;
-    }
+/* Mobil: Leiste unten, Icon ueber dem Text */
+@media (max-width: 599px) {
+  .main-menu {
+    flex-direction: row;
+    width: auto;
+    height: auto;
+    padding: 0.5rem;
+    border-right: none;
+    border-top: 1px solid #ccc;
+  }
 
-    .menu-links {
-        gap: 1.5rem;
-    }
-}
+  .menu-brand,
+  .menu-section {
+    display: none;
+  }
 
-@media (min-width: 900px) {
-    .main-menu {
-        padding: 1rem 3rem;
-    }
+  .menu-links {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-around;
+  }
+
+  .menu-links a {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+  }
 }

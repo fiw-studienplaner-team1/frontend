@@ -1,0 +1,24 @@
+/* Seite füllt den Bildschirm und zentriert den Inhalt */
+.auth-page {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Felder untereinander, Text linksbündig */
+form {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+/* Frage + Umschalt-Button unter dem Formular */
+.switch {
+  margin-top: 1rem;
+}

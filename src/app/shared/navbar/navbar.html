@@ -1,13 +1,26 @@
 <nav class="main-menu">
-  <!-- Name der App, links in der Leiste -->
-  <span class="menu-brand">planIT</span>
 
+  <span class="menu-brand">planIT-Logo</span>
+
+  <!-- Hauptnavigation: Icon + Text, aktiver Eintrag wird hervorgehoben -->
   <ul class="menu-links">
     <li>
-      <a routerLink="/module" routerLinkActive="active">Alle Module</a>
+      <a routerLink="/home" routerLinkActive="active">
+        <mat-icon>home</mat-icon>
+        <span>Übersicht</span>
+      </a>
     </li>
     <li>
-      <a routerLink="/module-planner" routerLinkActive="active">Modulplaner</a>
+      <a routerLink="/module-planner" routerLinkActive="active">
+        <mat-icon>calendar_today</mat-icon>
+        <span>Modulplaner</span>
+      </a>
+    </li>
+    <li>
+      <a routerLink="/module" routerLinkActive="active">
+        <mat-icon>list_alt</mat-icon>
+        <span>Alle Module</span>
+      </a>
     </li>
   </ul>
 </nav>
