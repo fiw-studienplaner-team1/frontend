@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../../models/module';
+import { API_URL } from '../../services/api.config';
 import { SemesterPlan } from '../../models/semester-plan';
 
 const testModul: Module = {
@@ -80,7 +81,7 @@ describe('EnrollButton', () => {
 
     fixture.componentInstance.addModule(testModul, testPlan);
 
-    const anfrage = httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments');
+    const anfrage = httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`);
     expect(anfrage.request.method).toBe('POST');
     expect(anfrage.request.body).toEqual({ moduleId: 1 });
     anfrage.flush({});
@@ -92,7 +93,7 @@ describe('EnrollButton', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
     fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
   });
@@ -101,7 +102,7 @@ describe('EnrollButton', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
     fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
   });
@@ -113,7 +114,7 @@ describe('EnrollButton', () => {
     const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
     expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
@@ -125,7 +126,7 @@ describe('EnrollButton', () => {
 
     fixture.componentInstance.addModule(testModul, testPlan);
     httpMock
-      .expectOne('http://localhost:8080/semesterplans/7/enrollments')
+      .expectOne(`${API_URL}/semesterplans/7/enrollments`)
       .flush('Fehler', { status: 500, statusText: 'Server Error' });
 
     expect(bescheidBekommen).toBe(false);

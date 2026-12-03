@@ -4,8 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { ModuleList } from './module-list';
 import { Module } from '../../models/module';
+import { API_URL } from '../../services/api.config';
 
-const URL = 'http://localhost:8080/modules';
+const URL = `${API_URL}/modules`;
 
 const testDaten: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },

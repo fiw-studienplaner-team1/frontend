@@ -315,7 +315,6 @@ loadModules(): void {
   });
 }
 
-// TODO: Kurzform "Plan" in den Test-Fakes einheitlich benennen (planLoads, addPlanCalls, deletePlanCalls ...).
 loadSemesterPlans(): void {
   this.api.getAllSemesterPlans().subscribe ({
       next: (data) => {

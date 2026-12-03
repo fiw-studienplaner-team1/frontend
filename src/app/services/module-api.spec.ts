@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModuleApi } from './module-api';
 import { Module, ModuleWithDetails } from '../models/module';
+import { API_URL } from './api.config';
 
 describe('ModuleApi', () => {
   let api: ModuleApi;
@@ -26,7 +27,7 @@ describe('ModuleApi', () => {
 
     api.getAllModules().subscribe((m) => (ergebnis = m));
 
-    const req = httpMock.expectOne('http://localhost:8080/modules');
+    const req = httpMock.expectOne(`${API_URL}/modules`);
     expect(req.request.method).toBe('GET');
     req.flush(testDaten);
 
@@ -47,7 +48,7 @@ describe('ModuleApi', () => {
 
     api.getModuleWithDetails(1).subscribe((d) => (ergebnis = d));
 
-    const anfrage = httpMock.expectOne('http://localhost:8080/modules/1/details');
+    const anfrage = httpMock.expectOne(`${API_URL}/modules/1/details`);
     expect(anfrage.request.method).toBe('GET');
     anfrage.flush(details);
 

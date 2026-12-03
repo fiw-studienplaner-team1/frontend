@@ -3,11 +3,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { SemesterPlanApi } from './semester-plan-api';
 import { SemesterPlan, Enrollment } from '../models/semester-plan';
+import { API_URL } from './api.config';
 
 describe('SemesterPlanApi', () => {
   let service: SemesterPlanApi;
   let httpMock: HttpTestingController;
-  const baseUrl = 'http://localhost:8080';
+  const baseUrl = API_URL;
 
   beforeEach(() => {
     TestBed.configureTestingModule({

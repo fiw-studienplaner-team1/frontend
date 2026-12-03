@@ -7,8 +7,9 @@ import { BehaviorSubject } from 'rxjs';
 import { ModuleDetail } from './module-detail';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { Module, ModuleWithDetails } from '../../models/module';
+import { API_URL } from '../../services/api.config';
 
-const URL = 'http://localhost:8080/modules/1/details';
+const URL = `${API_URL}/modules/1/details`;
 
 const testModul: Module = {
   id: 1,
@@ -58,7 +59,7 @@ describe('ModuleDetail', () => {
     httpMock = TestBed.inject(HttpTestingController);
     navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
-    httpMock.expectOne('http://localhost:8080/semesterplans').flush([]);
+    httpMock.expectOne(`${API_URL}/semesterplans`).flush([]);
   });
 
   afterEach(() => httpMock.verify());
@@ -221,7 +222,7 @@ describe('ModuleDetail', () => {
 
     paramMap.next(convertToParamMap({ id: '2' }));
     httpMock
-      .expectOne('http://localhost:8080/modules/2/details')
+      .expectOne(`${API_URL}/modules/2/details`)
       .flush(withDetails({ ...testModul, id: 2, name: 'Programmierung 2', moduleNumber: 'B21' }));
     fixture.detectChanges();
 
@@ -238,7 +239,7 @@ describe('ModuleDetail', () => {
 
     expect(text()).not.toContain('Modul wird geladen');
     expect(text()).toContain('Programmierung 1');
-    httpMock.expectOne('http://localhost:8080/modules/2/details').flush(withDetails({ ...testModul, id: 2 }));
+    httpMock.expectOne(`${API_URL}/modules/2/details`).flush(withDetails({ ...testModul, id: 2 }));
   });
 
   it('gibt den Workload pro Semester vom Service weiter', () => {

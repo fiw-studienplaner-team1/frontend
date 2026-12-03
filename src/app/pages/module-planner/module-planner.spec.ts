@@ -32,7 +32,7 @@ class FakeApi {
   plans$: Observable<SemesterPlan[]> = of(plaene);
   enroll$: Observable<unknown> = of({});
   enrollCalls: [number, number][] = [];
-  planLoads = 0;
+  semesterPlanLoads = 0;
 
   update$: Observable<unknown> = of({});
   delete$: Observable<void> = of(undefined);
@@ -40,7 +40,7 @@ class FakeApi {
   deleteCalls: [number, number][] = []; // [planId, enrollmentId]
 
   getAllModules() { return this.modules$; }
-  getAllSemesterPlans() { this.planLoads++; return this.plans$; }
+  getAllSemesterPlans() { this.semesterPlanLoads++; return this.plans$; }
 
   // ANGEPASST: war addEnrollModule
   createEnrollment(planId: number, moduleId: number) {
@@ -59,23 +59,23 @@ class FakeApi {
   }
 
   // Semester hinzufuegen / entfernen
-  addPlan$: Observable<SemesterPlan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as SemesterPlan);
-  addPlanCalls = 0;
-  deletePlan$: Observable<void> = of(undefined);
-  deletePlanCalls: number[] = []; // [planId]
+  createSemesterPlan$: Observable<SemesterPlan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as SemesterPlan);
+  createSemesterPlanCalls = 0;
+  deleteSemesterPlan$: Observable<void> = of(undefined);
+  deleteSemesterPlanCalls: number[] = []; // [planId]
 
-    addPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterPlans)
+    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterPlans)
 
   createSemesterPlan() {
-    this.addPlanCalls++;
-    if (this.addPlanCalls === this.addPlanFailsAtCall) {
+    this.createSemesterPlanCalls++;
+    if (this.createSemesterPlanCalls === this.createSemesterPlanFailsAtCall) {
       return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
     }
-    return this.addPlan$;
+    return this.createSemesterPlan$;
   }
   deleteSemesterPlanById(planId: number) {
-    this.deletePlanCalls.push(planId);
-    return this.deletePlan$;
+    this.deleteSemesterPlanCalls.push(planId);
+    return this.deleteSemesterPlan$;
   }
 }
 
@@ -260,14 +260,14 @@ describe('ModulePlanner', () => {
     // ANGEPASST: war "component.addEnrollment(...)" in allen drei Tests dieses Blocks
     it('addEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
       const { component } = setup();
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
       component.addEnrollment(katalog[1], plaene[1]);
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
       expect(snack.messages.length).toBe(1);
       expect(snack.messages[0]).toContain('Datenbanken');
       expect(snack.messages[0]).toContain('Semester 2');
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
     it('addEnrollment zeigt Backend-Fehlermeldung', () => {
@@ -326,14 +326,14 @@ describe('ModulePlanner', () => {
     it('moveEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
       const { component } = setup();
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
 
       component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
 
       expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
       expect(snack.messages.length).toBe(1);
       expect(snack.messages[0]).toContain('Semester 2');
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
     it('tut nichts, wenn Quell- und Zielplan identisch sind', () => {
@@ -419,19 +419,19 @@ describe('ModulePlanner', () => {
   describe('Semester hinzufuegen', () => {
     it('addSemesterPlan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
       const { component } = setup();
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
 
       component.addSemesterPlan();
 
-      expect(api.addPlanCalls).toBe(1);
+      expect(api.createSemesterPlanCalls).toBe(1);
       expect(snack.messages).toEqual(['Semester 3 wurde hinzugefügt.']);
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
       expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
     it('zeigt bei einem Fehler die Meldung und gibt den Button wieder frei', () => {
       const { component } = setup((a) => {
-        a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
+        a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
       });
 
       component.addSemesterPlan();
@@ -447,35 +447,35 @@ describe('ModulePlanner', () => {
 
         it('addSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
       const { component } = setup();
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
 
       component.addSemesterPlans();
 
-      expect(api.addPlanCalls).toBe(6);
+      expect(api.createSemesterPlanCalls).toBe(6);
       expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
       expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
     it('addSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
       // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
-      const { component } = setup((a) => { a.addPlan$ = NEVER; });
+      const { component } = setup((a) => { a.createSemesterPlan$ = NEVER; });
 
       component.addSemesterPlans();
 
-      expect(api.addPlanCalls).toBe(1);
+      expect(api.createSemesterPlanCalls).toBe(1);
       expect(component.isAddingSemesterPlan()).toBe(true);
     });
 
     it('addSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
-      const { component } = setup((a) => { a.addPlanFailsAtCall = 4; });
-      const vorher = api.planLoads;
+      const { component } = setup((a) => { a.createSemesterPlanFailsAtCall = 4; });
+      const vorher = api.semesterPlanLoads;
 
       component.addSemesterPlans();
 
-      expect(api.addPlanCalls).toBe(4);
+      expect(api.createSemesterPlanCalls).toBe(4);
       expect(snack.messages).toEqual(['Semester gibt es schon']);
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
       expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
@@ -486,13 +486,13 @@ describe('ModulePlanner', () => {
 
       button!.click();
 
-      expect(api.addPlanCalls).toBe(6);
+      expect(api.createSemesterPlanCalls).toBe(6);
     });
 
     it('sperrt die Buttons in der leeren Kachel, solange Semester angelegt werden', () => {
       const { fixture, component } = setup((a) => {
         a.plans$ = of([]);
-        a.addPlan$ = NEVER;
+        a.createSemesterPlan$ = NEVER;
       });
 
       component.addSemesterPlans();
@@ -590,45 +590,45 @@ describe('ModulePlanner', () => {
 
     it('aktiviert im Template nur das Entfernen-Symbol des letzten, leeren Semesters', () => {
       const { fixture } = setup();
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.delete-semesterplan'));
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.delete-semester-plan'));
       expect(buttons.map(b => b.disabled)).toEqual([true, false]);
     });
 
     it('entfernt nach Bestaetigung, zeigt Snackbar und laedt Plaene neu', () => {
       const { component } = setup();
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
 
       component.confirmDeleteSemesterPlan(plaene[1]);
 
       expect(confirmService.confirmed.length).toBe(1);
-      expect(api.deletePlanCalls).toEqual([200]);
+      expect(api.deleteSemesterPlanCalls).toEqual([200]);
       expect(snack.messages).toEqual(['Semester 2 wurde entfernt.']);
-      expect(api.planLoads).toBe(vorher + 1);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
     it('entfernt NICHT, wenn der Dialog abgebrochen wird', () => {
       const { component } = setup(undefined, (d) => { d.result$ = of(false); });
       component.confirmDeleteSemesterPlan(plaene[1]);
-      expect(api.deletePlanCalls).toEqual([]);
+      expect(api.deleteSemesterPlanCalls).toEqual([]);
     });
 
     it('oeffnet keinen Dialog fuer ein Semester, das nicht entfernt werden darf', () => {
       const { component } = setup();
       component.confirmDeleteSemesterPlan(plaene[0]);
       expect(confirmService.confirmed.length).toBe(0);
-      expect(api.deletePlanCalls).toEqual([]);
+      expect(api.deleteSemesterPlanCalls).toEqual([]);
     });
 
     it('zeigt bei einem Fehler (z. B. 409) die Meldung und laedt nicht neu', () => {
       const { component } = setup((a) => {
-        a.deletePlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester enthaelt Module' } }));
+        a.deleteSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester enthaelt Module' } }));
       });
-      const vorher = api.planLoads;
+      const vorher = api.semesterPlanLoads;
 
       component.confirmDeleteSemesterPlan(plaene[1]);
 
       expect(snack.messages).toEqual(['Semester enthaelt Module']);
-      expect(api.planLoads).toBe(vorher);
+      expect(api.semesterPlanLoads).toBe(vorher);
     });
   });
 
@@ -643,7 +643,7 @@ describe('ModulePlanner', () => {
 
     it('zeigt den eigenen Text, wenn das Backend nicht erreichbar ist (Status 0)', () => {
       const { component } = setup((a) => {
-        a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
+        a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
       });
       component.addSemesterPlan();
       expect(snack.messages).toEqual(['Semester konnte nicht hinzugefügt werden.']);
