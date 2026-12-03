@@ -1,6 +1,6 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
 import { Module, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../../models/module';
-import { ModulApi } from '../../services/modul-api';
+import { ModuleApi } from '../../services/module-api';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
   templateUrl: './module-list.html',
 })
 export class ModuleList implements OnInit {
-  private api = inject(ModulApi); 
+  private api = inject(ModuleApi); 
 
   status = signal<'loading' | 'error' | 'ok'>('loading');
   module = signal<Module[]>([]);
@@ -21,7 +21,7 @@ export class ModuleList implements OnInit {
   readonly slug = getModuleSlug;
 
   ngOnInit() {
-    this.api.getModule().subscribe({
+    this.api.getAllModules().subscribe({
       next: (daten) => {
         this.module.set(daten);
         this.status.set('ok');

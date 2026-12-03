@@ -4,7 +4,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Router } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
-import { ModulApi } from '../../../services/modul-api';
+import { ModuleApi } from '../../../services/module-api';
 import { PrerequisiteEdge } from '../../../models/prerequisite';
 import { Module, getModuleSlug } from '../../../models/module';
 import { buildLayout, formatModuleLabel } from './prerequisite-graph-layout';
@@ -21,7 +21,7 @@ const MOBILE_QUERY = '(max-width: 599.98px)';
 })
 export class ModulePrerequisites implements OnInit {
   private prerequisitesApi = inject(ModulePrerequisitesApi);
-  private moduleApi = inject(ModulApi);
+  private moduleApi = inject(ModuleApi);
   private router = inject(Router);
   private breakpointObserver = inject(BreakpointObserver);
 
@@ -73,7 +73,7 @@ export class ModulePrerequisites implements OnInit {
   ngOnInit(): void {
     // Beide zusammen laden: die Grafik braucht die Kanten und die Module (Nummer, Name, Semester)
     forkJoin({
-      modules: this.moduleApi.getModule(),
+      modules: this.moduleApi.getAllModules(),
       prerequisites: this.prerequisitesApi.getAllPrerequisites(),
     }).subscribe({
       next: ({ modules, prerequisites }) => {

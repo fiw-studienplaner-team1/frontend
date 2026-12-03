@@ -1,11 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { Service, signal } from '@angular/core';
 import { SEMESTER_PLAN_TYPE_LABEL, SemesterPlanType } from '../models/semesterplan';
 
 // Speichert den Typ eines Semesterplans (regulaer, Urlaub, Ausland) im Browser (localStorage).
 // Nur dieser Service kennt den Speicher; die Komponente fragt ihn ueber die Semesterplan-ID.
 // TODO: Entfernen, sobald das Backend den Typ am Semesterplan speichert, siehe Issue 207
 // Bis dahin gilt der Typ nur im selben Browser; Achtung, nach einem Backend-Neustart koennen sich Plan-IDs aendern.
-@Injectable({ providedIn: 'root' })
+@Service()
 export class SemesterPlanTypeStorage {
   private readonly storageKey = 'semesterPlanTypes';
 

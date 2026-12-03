@@ -1,49 +1,42 @@
 import { HttpClient } from "@angular/common/http";
-import { Injectable, Inject, inject } from "@angular/core";
+import { Service, inject } from "@angular/core";
 import { Observable } from "rxjs";
-import { SemesterPlan } from "../models/semesterplan";
-import { Module } from "../models/module";
-import { Enrollment } from "../models/semesterplan";
+import { Enrollment, SemesterPlan } from "../models/semesterplan";
+import { API_URL } from "./api.config";
 
-
-
-@Injectable({ providedIn: 'root' })
-export class SemesterplanApi {
+@Service()
+export class SemesterPlanApi {
     private http = inject(HttpClient);
-    private baseUrl = 'http://localhost:8080';
+    private baseUrl = API_URL;
 
     //in der API holt nur die Daten vom Backend
-    getSemesterPlans(): Observable<SemesterPlan[]> {
+    getAllSemesterPlans(): Observable<SemesterPlan[]> {
         return this.http.get<SemesterPlan[]>(`${this.baseUrl}/semesterplans`);
     }
 
     // Legt einen leeren Semesterplan am Ende an: beim ersten Mal das aktuelle Semester,
     // danach das Semester nach dem letzten Plan (das berechnet das Backend).
-    addSemesterplan(): Observable<SemesterPlan> {
+    createSemesterPlan(): Observable<SemesterPlan> {
         return this.http.post<SemesterPlan>(`${this.baseUrl}/semesterplans`, null);
     }
 
     // Entfernt einen Semesterplan. Das Backend antwortet mit 409, wenn noch Module eingeplant sind.
-    deleteSemesterplan(planId: number): Observable<void> {
+    deleteSemesterPlanById(planId: number): Observable<void> {
         return this.http.delete<void>(`${this.baseUrl}/semesterplans/${planId}`);
     }
 
-    // TODO: Im Refinement anschauen: doppelt zu ModulApi.getModule() (beide GET /modules); nur eine Methode behalten.
-    getModules(): Observable<Module[]> {
-        return this.http.get<Module[]>(`${this.baseUrl}/modules`);
-    }
-    //TODO: Nach unserem Glossar besser addEnrollment() 
-    addEnrollment(planId: number, moduleId: number): Observable<Enrollment> {
+    createEnrollment(planId: number, moduleId: number): Observable<Enrollment> {
         return this.http.post<Enrollment>(`${this.baseUrl}/semesterplans/${planId}/enrollments`, { moduleId });
     }
 
-    updateEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number): Observable<Enrollment> {
+    // Verschiebt eine Belegung in einen anderen Semesterplan
+    moveEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number): Observable<Enrollment> {
         return this.http.put<Enrollment>(
             `${this.baseUrl}/semesterplans/${sourcePlanId}/enrollments/${enrollmentId}/move`,
             { targetSemesterPlanId: targetPlanId },
         );
     }
- 
+
     deleteEnrollmentById(planId: number, enrollmentId: number): Observable<void> {
         return this.http.delete<void>(`${this.baseUrl}/semesterplans/${planId}/enrollments/${enrollmentId}`);
     }

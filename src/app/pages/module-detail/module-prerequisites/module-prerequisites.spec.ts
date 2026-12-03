@@ -6,7 +6,7 @@ import { Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePrerequisites } from './module-prerequisites';
 import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
-import { ModulApi } from '../../../services/modul-api';
+import { ModuleApi } from '../../../services/module-api';
 import { Module } from '../../../models/module';
 import { PrerequisiteEdge } from '../../../models/prerequisite';
 
@@ -61,7 +61,7 @@ describe('ModulePrerequisites', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Router, useValue: router },
-        { provide: ModulApi, useValue: { getModule: () => modules } },
+        { provide: ModuleApi, useValue: { getAllModules: () => modules } },
         {
           provide: BreakpointObserver,
           useValue: {

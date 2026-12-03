@@ -1,4 +1,4 @@
-import { Component, inject, Injectable } from '@angular/core';
+import { Component, inject, Service } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { map, Observable } from 'rxjs';
@@ -28,7 +28,7 @@ export class ConfirmDialog {
   data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ConfirmService {
   private readonly dialog = inject(MatDialog);
 

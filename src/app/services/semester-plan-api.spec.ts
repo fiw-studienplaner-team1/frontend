@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { SemesterplanApi } from './semesterplan-api';
+import { SemesterPlanApi } from './semester-plan-api';
 import { SemesterPlan, Enrollment } from '../models/semesterplan';
-import { Module } from '../models/module';
 
-describe('SemesterplanApi', () => {
-  let service: SemesterplanApi;
+describe('SemesterPlanApi', () => {
+  let service: SemesterPlanApi;
   let httpMock: HttpTestingController;
   const baseUrl = 'http://localhost:8080';
 
@@ -14,7 +13,7 @@ describe('SemesterplanApi', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    service = TestBed.inject(SemesterplanApi);
+    service = TestBed.inject(SemesterPlanApi);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -22,13 +21,13 @@ describe('SemesterplanApi', () => {
     httpMock.verify();
   });
 
-  describe('getSemesterPlans', () => {
+  describe('getAllSemesterPlans', () => {
     it('sollte alle Semesterpläne per GET laden', () => {
       const mockPlans: SemesterPlan[] = [
         { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [] },
       ];
 
-      service.getSemesterPlans().subscribe(plans => {
+      service.getAllSemesterPlans().subscribe(plans => {
         expect(plans).toEqual(mockPlans);
       });
 
@@ -38,30 +37,14 @@ describe('SemesterplanApi', () => {
     });
   });
 
-  describe('getModules', () => {
-    it('sollte den Modulkatalog per GET laden', () => {
-      const mockModules: Module[] = [
-        { id: 1, name: 'Testmodul', moduleNumber: 'B11', shortName: null, moduleType: 'PFLICHT', ects: 5, weeklyHours: 4, cycle: 'WISE', moduleForm: 'SL' },
-      ];
-
-      service.getModules().subscribe(modules => {
-        expect(modules).toEqual(mockModules);
-      });
-
-      const req = httpMock.expectOne(`${baseUrl}/modules`);
-      expect(req.request.method).toBe('GET');
-      req.flush(mockModules);
-    });
-  });
-
-  describe('addEnrollment', () => { // ANGEPASST: war addEnrollModule
+  describe('createEnrollment', () => {
     it('sollte ein Modul per POST in einen Semesterplan einplanen', () => {
       const mockEnrollment: Enrollment = {
         id: 42, semesterPlanId: 1, moduleId: 1, // ANGEPASST: moduleOfferingId entfernt, kein Teil des Interface mehr
         moduleName: 'Testmodul', ects: 5, weeklyHours: 4,
       };
 
-      service.addEnrollment(1, 1).subscribe(enrollment => { // ANGEPASST: war addEnrollModule
+      service.createEnrollment(1, 1).subscribe(enrollment => {
         expect(enrollment).toEqual(mockEnrollment);
       });
 
@@ -73,14 +56,14 @@ describe('SemesterplanApi', () => {
   });
 
   // NEU: Tests fuer die beiden neuen Endpunkte (Verschieben/Loeschen)
-  describe('updateEnrollment', () => {
+  describe('moveEnrollment', () => {
     it('sollte eine Belegung per PUT in einen anderen Semesterplan verschieben', () => {
       const mockEnrollment: Enrollment = {
         id: 42, semesterPlanId: 2, moduleId: 1, // ANGEPASST: moduleOfferingId entfernt
         moduleName: 'Testmodul', ects: 5, weeklyHours: 4,
       };
 
-      service.updateEnrollment(1, 42, 2).subscribe(enrollment => {
+      service.moveEnrollment(1, 42, 2).subscribe(enrollment => {
         expect(enrollment).toEqual(mockEnrollment);
       });
 

@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, Inject, inject, computed} from '@angular/core';
+import { Component, signal, OnInit, inject, computed} from '@angular/core';
 import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
 import {MatListModule} from '@angular/material/list';
@@ -8,7 +8,8 @@ import {MatMenuModule} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { SemesterplanApi } from '../../services/semesterplan-api';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semesterplan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 import { Module } from '../../models/module';
@@ -37,7 +38,8 @@ interface MovedEnrollment {
   templateUrl: './module-planner.html',
 })
 export class ModulePlanner implements OnInit{
-private api = inject(SemesterplanApi);
+private api = inject(SemesterPlanApi);
+private moduleApi = inject(ModuleApi);
 private snackBar = inject(MatSnackBar);
 private readonly confirmService = inject(ConfirmService);
 private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
@@ -154,7 +156,7 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
 // Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
 addEnrollment(module: Module, plan: SemesterPlan): void {
   if (plan.id === null) return;
-  this.api.addEnrollment(plan.id, module.id).subscribe ({
+  this.api.createEnrollment(plan.id, module.id).subscribe ({
     next: () => {
       this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
@@ -171,7 +173,7 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: 
   if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe addEnrollment
   if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
  
-  this.api.updateEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
+  this.api.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', {
         duration: 3000,
@@ -211,7 +213,7 @@ private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
 // ohne Plan das aktuelle Semester, sonst das Semester nach dem letzten Plan.
 addSemesterplan(): void {
   this.isAddingSemesterplan.set(true);
-  this.api.addSemesterplan().subscribe({
+  this.api.createSemesterPlan().subscribe({
     next: (newPlan) => {
       this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
         duration: 3000,
@@ -235,7 +237,7 @@ private readonly semesterplanCount = 6;
 addSemesterplans(): void {
   this.isAddingSemesterplan.set(true);
   range(0, this.semesterplanCount)
-    .pipe(concatMap(() => this.api.addSemesterplan()))
+    .pipe(concatMap(() => this.api.createSemesterPlan()))
     .subscribe({
       complete: () => {
         this.snackBar.open(`${this.semesterplanCount} Semester wurden hinzugefügt.`, 'OK', {
@@ -284,7 +286,7 @@ confirmDeleteSemesterplan(plan: SemesterPlan): void {
 private deleteSemesterplan(plan: SemesterPlan): void {
   const planId = plan.id;
   if (planId === null) return; // Luecke, siehe addEnrollment
-  this.api.deleteSemesterplan(planId).subscribe({
+  this.api.deleteSemesterPlanById(planId).subscribe({
     next: () => {
       this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
@@ -310,7 +312,7 @@ private showError(err: HttpErrorResponse, fallbackMessage: string): void {
 }
 
 loadModules(): void {
-  this.api.getModules().subscribe ({
+  this.moduleApi.getAllModules().subscribe ({
     next: (data) => {
       this.modules.set(data);
       this.catalogStatus.set('ok');
@@ -320,10 +322,10 @@ loadModules(): void {
 }
 
 // TODO: Im Refinement anschauen: einheitlich benennen,
-// z. B. loadSemesterPlans() und Signal semesterPlans, passend zu api.getSemesterPlans().
+// z. B. loadSemesterPlans() und Signal semesterPlans, passend zu api.getAllSemesterPlans().
 // (ebenso die Kurzform "Plan" in den Test-Fakes: planLoads, addPlanCalls, deletePlanCalls ...).
 loadPlans(): void {
-  this.api.getSemesterPlans().subscribe ({
+  this.api.getAllSemesterPlans().subscribe ({
       next: (data) => {
         this.semesterplan.set(data);
         this.status.set('ok');

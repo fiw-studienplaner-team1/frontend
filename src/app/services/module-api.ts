@@ -2,27 +2,27 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Module, ModuleWithDetails } from '../models/module';
+import { API_URL } from './api.config';
 
-// TODO in den anderen APIs anpassen, alles zu @Service?
 @Service()
-export class ModulApi {
+export class ModuleApi {
   private http = inject(HttpClient);
-  private url = 'http://localhost:8080/modules';
+  private baseUrl = `${API_URL}/modules`;
 
   //TODO: im Semester-Service mit reinnehemen, sobald die BE-Anbindung fuer Semester da ist
   private readonly HOURS_PER_ECTS: number = 30;
   private readonly LECTURE_WEEKS_PER_SEMESTER: number = 15;
 
-  getModule(): Observable<Module[]> {
-    return this.http.get<Module[]>(this.url);
+  getAllModules(): Observable<Module[]> {
+    return this.http.get<Module[]>(this.baseUrl);
   }
 
   getModuleById(id: number): Observable<Module> {
-  return this.http.get<Module>(`${this.url}/${id}`);
+    return this.http.get<Module>(`${this.baseUrl}/${id}`);
   }
 
   getModuleWithDetails(id: number): Observable<ModuleWithDetails> {
-    return this.http.get<ModuleWithDetails>(`${this.url}/${id}/details`);
+    return this.http.get<ModuleWithDetails>(`${this.baseUrl}/${id}/details`);
   }
 
   getWorkloadPerSemester(ects: number): number {
