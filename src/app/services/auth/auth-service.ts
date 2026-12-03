@@ -1,0 +1,152 @@
+import { Service, inject, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, tap } from 'rxjs';
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  username: string;
+  matriculationCycle: 'WISE' | 'SOSE';
+  matriculationYear: number;
+  email: string;
+  password: string;
+  passwordRepeat: string;
+}
+
+interface AuthResponse {
+  token: string;
+}
+
+// manual = Userin hat auf Logout geklickt, expired = Token abgelaufen, 30 Min inaktiv oder 401
+export type LogoutReason = 'manual' | 'expired';
+
+const INACTIVITY_LIMIT_MS = 30 * 60 * 1000; // 30 Minuten
+const CHECK_INTERVAL_MS = 30 * 1000;        // alle 30 Sekunden pruefen
+const ACTIVITY_THROTTLE_MS = 5 * 1000;      // Aktivitaet hoechstens alle 5 Sekunden speichern
+const ACTIVITY_EVENTS = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'];
+
+@Service()
+export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private baseUrl = 'http://localhost:8080/auth';
+
+  private token = signal<string | null>(null); // null = nicht eingeloggt, sonst JWT-Token
+
+  // fuer Header und Login-Seite: "Du wurdest abgemeldet" / "Deine Sitzung ist abgelaufen"
+  logoutReason = signal<LogoutReason | null>(null);
+
+  isAuthenticated = computed(() => this.token() !== null); // eingeloggt wenn token vorhanden
+
+  private checkTimer: ReturnType<typeof setInterval> | null = null;
+  private lastActivityWritten = 0;
+  private activityHandler = () => this.recordActivity(); 
+
+  constructor() {
+    // Beim Start/ reload: gespeicherte Sitzung nur uebernehmen, wenn sie noch gueltig ist
+    const savedToken = localStorage.getItem('token');
+    if (savedToken) {
+      this.token.set(savedToken);
+      if (this.hasValidSession()) {
+        this.startWatching();
+      }
+    }
+  }
+
+  login(request: LoginRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/login`, request)
+      .pipe(tap((response) => this.saveSession(response.token)));
+  }
+
+  register(request: RegisterRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.baseUrl}/register`, request)
+      .pipe(tap((response) => this.saveSession(response.token)));
+  }
+
+  // Logout: Token loeschen, Timer stoppen, LogoutReason setzen, Login-Seite aufrufen
+  logout(reason: LogoutReason = 'manual'): void {
+    this.stopWatching();
+    this.token.set(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('lastActivity');
+    this.logoutReason.set(reason);
+    this.router.navigate(['/login']);
+  }
+
+  getToken(): string | null {
+    return this.token();
+  }
+
+  // Fuer Guard und Timer: Token vorhanden, nicht abgelaufen (8 h), nicht 30 Min inaktiv?
+  // Ist eine Sitzung nicht mehr gueltig, wird hier automatisch ausgeloggt.
+  hasValidSession(): boolean {
+    const token = this.token();
+    if (!token) {
+      return false;
+    }
+    const expiry = this.getExpiry(token);
+    const lastActivity = Number(localStorage.getItem('lastActivity') ?? 0);
+    const tokenExpired = expiry === null || Date.now() >= expiry;
+    const inactive = Date.now() - lastActivity > INACTIVITY_LIMIT_MS;
+
+    if (tokenExpired || inactive) {
+      this.logout('expired');
+      return false;
+    }
+    return true;
+  }
+
+  private saveSession(token: string): void { // Token speichern, Timer starten, LogoutReason zuruecksetzen (Login, Register)
+    this.token.set(token);
+    this.logoutReason.set(null);
+    localStorage.setItem('token', token);
+    localStorage.setItem('lastActivity', String(Date.now()));
+    this.startWatching();
+  }
+
+  // ---------- Inaktivitaet ----------
+
+  private startWatching(): void { // Event-Listener fuer Aktivitaet registrieren, Timer starten
+    this.stopWatching();
+    ACTIVITY_EVENTS.forEach((event) =>
+      document.addEventListener(event, this.activityHandler, { passive: true })
+    );
+    this.checkTimer = setInterval(() => this.hasValidSession(), CHECK_INTERVAL_MS);
+  }
+
+  private stopWatching(): void { // Event-Listener fuer Aktivitaet entfernen, Timer stoppen
+    ACTIVITY_EVENTS.forEach((event) =>
+      document.removeEventListener(event, this.activityHandler)
+    );
+    if (this.checkTimer) {
+      clearInterval(this.checkTimer);
+      this.checkTimer = null;
+    }
+  }
+
+  private recordActivity(): void { // Aktivitaet speichern, aber nur alle 5 Sekunden, um localStorage nicht zu ueberlasten
+    const now = Date.now();
+    if (now - this.lastActivityWritten > ACTIVITY_THROTTLE_MS) {
+      this.lastActivityWritten = now;
+      localStorage.setItem('lastActivity', String(now));
+    }
+  }
+
+  // ---------- JWT ----------
+
+  // Ablaufzeit (in ms) aus dem Token lesen; der Payload ist base64url-kodiert
+  private getExpiry(token: string): number | null {
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(payload)).exp * 1000;
+    } catch {
+      return null;
+    }
+  }
+}

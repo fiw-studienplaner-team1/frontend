@@ -14,9 +14,18 @@ describe('Navbar', () => {
     fixture.detectChanges();
   });
 
-  it('enthält einen Link "Alle Module" auf /module', () => {
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
-    expect(link.textContent).toContain('Alle Module');
-    expect(link.getAttribute('href')).toBe('/module');
+  it('sollte die drei Hauptnavigationen mit ihren Routen anzeigen', () => {
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('a')
+    ) as HTMLAnchorElement[];
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/home',
+      '/moduleplanner',
+      '/module',
+    ]);
+    expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Übersicht');
+    expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Modulplaner');
+    expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Alle Module');
   });
 });

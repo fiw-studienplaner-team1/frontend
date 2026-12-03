@@ -1,0 +1,34 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Header } from './header';
+import { AuthService } from '../services/auth/auth-service';
+
+describe('Header', () => {
+  let component: Header;
+  let fixture: ComponentFixture<Header>;
+  const authMock = { logout: (_reason: 'manual' | 'expired') => undefined };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Header],
+      providers: [{ provide: AuthService, useValue: authMock }],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Header);
+    component = fixture.componentInstance;
+    authMock.logout = (_reason: 'manual' | 'expired') => undefined;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('sollte beim Abmelden den manuellen Logout ausloesen', () => {
+    let reason: 'manual' | 'expired' | undefined;
+    authMock.logout = (value) => { reason = value; };
+
+    component.logout();
+
+    expect(reason).toBe('manual');
+  });
+});
