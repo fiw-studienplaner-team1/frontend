@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { SemesterPlanApi } from './semester-plan-api';
-import { SemesterPlan, Enrollment } from '../models/semesterplan';
+import { SemesterPlan, Enrollment } from '../models/semester-plan';
 
 describe('SemesterPlanApi', () => {
   let service: SemesterPlanApi;

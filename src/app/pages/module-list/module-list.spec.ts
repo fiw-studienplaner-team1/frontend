@@ -73,7 +73,7 @@ describe('ModuleList', () => {
     fixture.detectChanges();
 
     const eintraege = el().querySelectorAll('li');
-    expect(eintraege[1].textContent).toContain('k.A');   // moduleForm null
+    expect(eintraege[1].textContent).toContain('k. A.');   // moduleForm null
     expect(eintraege[1].textContent).toContain('k. A.'); // cycle null
     expect(eintraege[2].textContent).toContain('k. A.'); // moduleType null
   });

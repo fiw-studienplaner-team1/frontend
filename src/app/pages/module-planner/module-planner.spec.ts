@@ -5,7 +5,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SemesterPlan } from '../../models/semesterplan';
+import { Enrollment, SemesterPlan } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { provideRouter } from '@angular/router';
@@ -64,7 +64,7 @@ class FakeApi {
   deletePlan$: Observable<void> = of(undefined);
   deletePlanCalls: number[] = []; // [planId]
 
-    addPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterplans)
+    addPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterPlans)
 
   createSemesterPlan() {
     this.addPlanCalls++;
@@ -131,10 +131,10 @@ describe('ModulePlanner', () => {
   describe('Laden', () => {
     it('setzt beide Status auf "ok" nach erfolgreichem Laden', () => {
       const { component } = setup();
-      expect(component.status()).toBe('ok');
+      expect(component.plansStatus()).toBe('ok');
       expect(component.catalogStatus()).toBe('ok');
       expect(component.modules().length).toBe(3);
-      expect(component.semesterplan().length).toBe(2);
+      expect(component.semesterPlans().length).toBe(2);
     });
 
     it('zeigt Ladehinweise, solange nichts geladen ist', () => {
@@ -150,8 +150,8 @@ describe('ModulePlanner', () => {
         a.plans$ = throwError(() => new Error('x'));
       });
       fixture.detectChanges();
-      expect(component.status()).toBe('fehler');
-      expect(component.catalogStatus()).toBe('fehler');
+      expect(component.plansStatus()).toBe('error');
+      expect(component.catalogStatus()).toBe('error');
       expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
     });
   });
@@ -211,14 +211,6 @@ describe('ModulePlanner', () => {
   });
 
   describe('Hilfsmethoden', () => {
-    it('cycleLabel liefert passende Texte', () => {
-      const { component } = setup();
-      expect(component.cycleLabel('WISE')).toBe('WiSe');
-      expect(component.cycleLabel('SOSE')).toBe('SoSe');
-      expect(component.cycleLabel('SONST')).toBe('kein fester Turnus');
-      expect(component.cycleLabel(null)).toBe('kein fester Turnus');
-    });
-
     it('getTotalEcts summiert die ECTS eines Plans', () => {
       const { component } = setup();
       expect(component.getTotalEcts(plaene[0])).toBe(6);
@@ -378,11 +370,11 @@ describe('ModulePlanner', () => {
 
   describe('Löschen', () => {
     // ANGEPASST: war "expect(dialog.opened.length).toBe(1);"
-    it('confirmDelete öffnet die Sicherheitsabfrage und löscht nach Bestätigung', () => {
+    it('confirmDeleteEnrollment öffnet die Sicherheitsabfrage und löscht nach Bestätigung', () => {
       const { component } = setup();
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
-      component.confirmDelete(enrollment, plaene[0]);
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
 
       expect(confirmService.confirmed.length).toBe(1);
       expect(api.deleteCalls).toEqual([[plaene[0].id, enrollment.id]]);
@@ -395,7 +387,7 @@ describe('ModulePlanner', () => {
       const { component } = setup(undefined, (c) => { c.result$ = of(false); });
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
-      component.confirmDelete(enrollment, plaene[0]);
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
 
       expect(api.deleteCalls.length).toBe(0);
       expect(snack.messages.length).toBe(0);
@@ -407,7 +399,7 @@ describe('ModulePlanner', () => {
       });
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
-      component.confirmDelete(enrollment, plaene[0]);
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
 
       expect(snack.messages).toEqual(['Nicht gefunden']);
     });
@@ -418,23 +410,23 @@ describe('ModulePlanner', () => {
       });
       const enrollment = plaene[0].modules[0] as unknown as Enrollment;
 
-      component.confirmDelete(enrollment, plaene[0]);
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
 
       expect(snack.messages).toEqual(['Modul konnte nicht entfernt werden.']);
     });
   });
 
   describe('Semester hinzufuegen', () => {
-    it('addSemesterplan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
+    it('addSemesterPlan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
       const { component } = setup();
       const vorher = api.planLoads;
 
-      component.addSemesterplan();
+      component.addSemesterPlan();
 
       expect(api.addPlanCalls).toBe(1);
       expect(snack.messages).toEqual(['Semester 3 wurde hinzugefügt.']);
       expect(api.planLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterplan()).toBe(false);
+      expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
     it('zeigt bei einem Fehler die Meldung und gibt den Button wieder frei', () => {
@@ -442,10 +434,10 @@ describe('ModulePlanner', () => {
         a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
       });
 
-      component.addSemesterplan();
+      component.addSemesterPlan();
 
       expect(snack.messages).toEqual(['Gibt es schon']);
-      expect(component.isAddingSemesterplan()).toBe(false);
+      expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
     it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
@@ -453,38 +445,38 @@ describe('ModulePlanner', () => {
       expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
     });
 
-        it('addSemesterplans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
+        it('addSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
       const { component } = setup();
       const vorher = api.planLoads;
 
-      component.addSemesterplans();
+      component.addSemesterPlans();
 
       expect(api.addPlanCalls).toBe(6);
       expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
       expect(api.planLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterplan()).toBe(false);
+      expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
-    it('addSemesterplans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
+    it('addSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
       // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
       const { component } = setup((a) => { a.addPlan$ = NEVER; });
 
-      component.addSemesterplans();
+      component.addSemesterPlans();
 
       expect(api.addPlanCalls).toBe(1);
-      expect(component.isAddingSemesterplan()).toBe(true);
+      expect(component.isAddingSemesterPlan()).toBe(true);
     });
 
-    it('addSemesterplans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
+    it('addSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
       const { component } = setup((a) => { a.addPlanFailsAtCall = 4; });
       const vorher = api.planLoads;
 
-      component.addSemesterplans();
+      component.addSemesterPlans();
 
       expect(api.addPlanCalls).toBe(4);
       expect(snack.messages).toEqual(['Semester gibt es schon']);
       expect(api.planLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterplan()).toBe(false);
+      expect(component.isAddingSemesterPlan()).toBe(false);
     });
 
     it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
@@ -503,7 +495,7 @@ describe('ModulePlanner', () => {
         a.addPlan$ = NEVER;
       });
 
-      component.addSemesterplans();
+      component.addSemesterPlans();
       fixture.detectChanges();
 
       const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
@@ -549,7 +541,7 @@ describe('ModulePlanner', () => {
       const { component } = setup();
       component.setSemesterPlanType(plaene[1], 'AUSLAND');
 
-      component.confirmDeleteSemesterplan(plaene[1]);
+      component.confirmDeleteSemesterPlan(plaene[1]);
 
       expect(component.getSemesterPlanType(plaene[1])).toBe('REGULAER');
     });
@@ -569,7 +561,7 @@ describe('ModulePlanner', () => {
 
     it('hebt nur das aktuelle Semester hervor und kennzeichnet es', () => {
       const { fixture, component } = setup();
-      component.semesterplan.set([
+      component.semesterPlans.set([
         { ...plaene[0], semesterLabel: 'SoSe 2000' }, // liegt in der Vergangenheit
         { ...plaene[1], semesterLabel: component.currentSemesterLabel },
       ]);
@@ -586,14 +578,14 @@ describe('ModulePlanner', () => {
   describe('Semester entfernen', () => {
     it('erlaubt das Entfernen nur beim letzten, leeren Semester', () => {
       const { component } = setup();
-      expect(component.canDeleteSemesterplan(plaene[0])).toBe(false); // nicht das letzte
-      expect(component.canDeleteSemesterplan(plaene[1])).toBe(true);  // letztes und leer
+      expect(component.canDeleteSemesterPlan(plaene[0])).toBe(false); // nicht das letzte
+      expect(component.canDeleteSemesterPlan(plaene[1])).toBe(true);  // letztes und leer
     });
 
     it('erlaubt das Entfernen nicht, wenn das letzte Semester Module enthaelt', () => {
       const nurEinPlan = [plaene[0]];
       const { component } = setup((a) => { a.plans$ = of(nurEinPlan); });
-      expect(component.canDeleteSemesterplan(plaene[0])).toBe(false);
+      expect(component.canDeleteSemesterPlan(plaene[0])).toBe(false);
     });
 
     it('aktiviert im Template nur das Entfernen-Symbol des letzten, leeren Semesters', () => {
@@ -606,7 +598,7 @@ describe('ModulePlanner', () => {
       const { component } = setup();
       const vorher = api.planLoads;
 
-      component.confirmDeleteSemesterplan(plaene[1]);
+      component.confirmDeleteSemesterPlan(plaene[1]);
 
       expect(confirmService.confirmed.length).toBe(1);
       expect(api.deletePlanCalls).toEqual([200]);
@@ -616,13 +608,13 @@ describe('ModulePlanner', () => {
 
     it('entfernt NICHT, wenn der Dialog abgebrochen wird', () => {
       const { component } = setup(undefined, (d) => { d.result$ = of(false); });
-      component.confirmDeleteSemesterplan(plaene[1]);
+      component.confirmDeleteSemesterPlan(plaene[1]);
       expect(api.deletePlanCalls).toEqual([]);
     });
 
     it('oeffnet keinen Dialog fuer ein Semester, das nicht entfernt werden darf', () => {
       const { component } = setup();
-      component.confirmDeleteSemesterplan(plaene[0]);
+      component.confirmDeleteSemesterPlan(plaene[0]);
       expect(confirmService.confirmed.length).toBe(0);
       expect(api.deletePlanCalls).toEqual([]);
     });
@@ -633,7 +625,7 @@ describe('ModulePlanner', () => {
       });
       const vorher = api.planLoads;
 
-      component.confirmDeleteSemesterplan(plaene[1]);
+      component.confirmDeleteSemesterPlan(plaene[1]);
 
       expect(snack.messages).toEqual(['Semester enthaelt Module']);
       expect(api.planLoads).toBe(vorher);
@@ -653,7 +645,7 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => {
         a.addPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
       });
-      component.addSemesterplan();
+      component.addSemesterPlan();
       expect(snack.messages).toEqual(['Semester konnte nicht hinzugefügt werden.']);
     });
 

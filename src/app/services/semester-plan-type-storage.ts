@@ -1,5 +1,5 @@
 import { Service, signal } from '@angular/core';
-import { SEMESTER_PLAN_TYPE_LABEL, SemesterPlanType } from '../models/semesterplan';
+import { SEMESTER_PLAN_TYPE_LABEL, SemesterPlanType } from '../models/semester-plan';
 
 // Speichert den Typ eines Semesterplans (regulaer, Urlaub, Ausland) im Browser (localStorage).
 // Nur dieser Service kennt den Speicher; die Komponente fragt ihn ueber die Semesterplan-ID.

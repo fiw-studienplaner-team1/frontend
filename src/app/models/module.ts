@@ -13,6 +13,13 @@ export const CYCLE_LABEL: Record<Cycle, string> = {
   SONST: 'Sonstiges',
 };
 
+// Kurzform des Turnus fuer Stellen mit wenig Platz (z. B. Modulkatalog im Planer)
+export const CYCLE_SHORT_LABEL: Record<Cycle, string> = {
+  WISE: 'WiSe',
+  SOSE: 'SoSe',
+  SONST: 'kein fester Turnus',
+};
+
 export const MODULE_FORM_LABEL: Record<ModuleForm, string> = {
     SL: 'Seminaristischer Lehrvortrag',
     PS: 'Projekt(-Seminar)',
