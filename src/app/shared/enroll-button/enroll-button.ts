@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { SemesterplanApi } from '../../services/semesterplan-api';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Module, getModuleShortLabel } from '../../models/module';
 import { SemesterPlan } from '../../models/semesterplan';
@@ -15,7 +15,7 @@ import { MatMenuModule } from '@angular/material/menu';
   templateUrl: './enroll-button.html',
 })
 export class EnrollButton {
-  private api = inject(SemesterplanApi);
+  private api = inject(SemesterPlanApi);
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
 
@@ -33,7 +33,7 @@ export class EnrollButton {
   // TODO: ModulePlanner soll diesen Button nutzen statt eigener addModule-Logik (module-planner.ts)
   addModule(module: Module, plan: SemesterPlan): void {
     if (plan.id === null) return; // Luecke: nicht befuellbar, siehe availablePlans
-    this.api.addEnrollment(plan.id, module.id).subscribe ({
+    this.api.createEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';
         const snackBarRef = this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, action, {

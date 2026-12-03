@@ -3,7 +3,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
-import { SemesterplanApi } from '../../services/semesterplan-api';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SemesterPlan } from '../../models/semesterplan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
@@ -38,16 +39,16 @@ class FakeApi {
   moveCalls: [number, number, number][] = []; // [sourcePlanId, enrollmentId, targetPlanId]
   deleteCalls: [number, number][] = []; // [planId, enrollmentId]
 
-  getModules() { return this.modules$; }
-  getSemesterPlans() { this.planLoads++; return this.plans$; }
+  getAllModules() { return this.modules$; }
+  getAllSemesterPlans() { this.planLoads++; return this.plans$; }
 
   // ANGEPASST: war addEnrollModule
-  addEnrollment(planId: number, moduleId: number) {
+  createEnrollment(planId: number, moduleId: number) {
     this.enrollCalls.push([planId, moduleId]);
     return this.enroll$;
   }
 
-  updateEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number) {
+  moveEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number) {
     this.moveCalls.push([sourcePlanId, enrollmentId, targetPlanId]);
     return this.update$;
   }
@@ -63,16 +64,16 @@ class FakeApi {
   deletePlan$: Observable<void> = of(undefined);
   deletePlanCalls: number[] = []; // [planId]
 
-    addPlanFailsAtCall?: number; // der n-te Aufruf von addSemesterplan schlaegt fehl (fuer addSemesterplans)
+    addPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterplans)
 
-  addSemesterplan() {
+  createSemesterPlan() {
     this.addPlanCalls++;
     if (this.addPlanCalls === this.addPlanFailsAtCall) {
       return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
     }
     return this.addPlan$;
   }
-  deleteSemesterplan(planId: number) {
+  deleteSemesterPlanById(planId: number) {
     this.deletePlanCalls.push(planId);
     return this.deletePlan$;
   }
@@ -108,7 +109,9 @@ describe('ModulePlanner', () => {
     TestBed.configureTestingModule({
       imports: [ModulePlanner],
       providers: [
-        { provide: SemesterplanApi, useValue: api },
+        { provide: SemesterPlanApi, useValue: api },
+        // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
+        { provide: ModuleApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
         // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router

@@ -1,18 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ModulApi } from './modul-api';
+import { ModuleApi } from './module-api';
 import { Module, ModuleWithDetails } from '../models/module';
 
-describe('ModulApi', () => {
-  let api: ModulApi;
+describe('ModuleApi', () => {
+  let api: ModuleApi;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    api = TestBed.inject(ModulApi);
+    api = TestBed.inject(ModuleApi);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -24,7 +24,7 @@ describe('ModulApi', () => {
     ];
     let ergebnis: Module[] = [];
 
-    api.getModule().subscribe((m) => (ergebnis = m));
+    api.getAllModules().subscribe((m) => (ergebnis = m));
 
     const req = httpMock.expectOne('http://localhost:8080/modules');
     expect(req.request.method).toBe('GET');
