@@ -1,5 +1,5 @@
-<div class="moduleplanner-container" cdkDropListGroup>
-    <div class="moduleplanner-header">
+<div class="module-planner-container" cdkDropListGroup>
+    <div class="module-planner-header">
         <h4>Studienverlauf</h4>
         <h2>
             Mein Modulplan
@@ -13,7 +13,7 @@
         <h6>Plane deinen nächsten Semester und behalte deine ECTS im Blick.</h6>
     </div>
 
-    <div class="moduleplanner-grid">
+    <div class="module-planner-grid">
 
         <div class="semester-range">
             @if (status() === 'laden') {
@@ -108,7 +108,7 @@
                                       statt nur hier die Links mit Slug zu bauen.
                                      Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                                 <a matListItemTitle class="module-link"
-                                    [routerLink]="['/module', enrollment.moduleId]" [queryParams]="{ from: 'moduleplanner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
+                                    [routerLink]="['/module', enrollment.moduleId]" [queryParams]="{ from: 'module-planner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
                                 <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
@@ -197,7 +197,7 @@
                             <!-- Modulname fuehrt zur Moduldetailseite (Rueckweg siehe TODO bei den Semestermodulen oben).
                                  Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                             <a matListItemTitle class="module-link"
-                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'moduleplanner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
+                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'module-planner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
                             <span matListItemLine>{{ module.ects }} ECTS · {{ cycleLabel(module.cycle) }}@if (planned) {<span class="planned-label"> · eingeplant in {{ planned.plan.semesterLabel }}</span>}</span>
 
                             <!-- Nur der Button steht im @if: Ein @if mit mehreren Elementen wuerde Material nicht

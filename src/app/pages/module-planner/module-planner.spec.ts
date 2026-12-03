@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, Observable, of, throwError } from 'rxjs';
-import { Moduleplanner } from './moduleplanner';
+import { ModulePlanner } from './module-planner';
 import { SemesterplanApi } from '../../services/semesterplan-api';
 import { Enrollment, SemesterPlan } from '../../models/semesterplan';
 import { Module } from '../../models/module';
@@ -93,7 +93,7 @@ class FakeConfirmService {
   }
 }
 
-describe('Moduleplanner', () => {
+describe('ModulePlanner', () => {
   let api: FakeApi;
   let snack: FakeSnackBar;
   let confirmService: FakeConfirmService; 
@@ -106,7 +106,7 @@ describe('Moduleplanner', () => {
     prepareApi?.(api);
     prepareConfirm?.(confirmService);
     TestBed.configureTestingModule({
-      imports: [Moduleplanner],
+      imports: [ModulePlanner],
       providers: [
         { provide: SemesterplanApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
@@ -115,7 +115,7 @@ describe('Moduleplanner', () => {
         provideRouter([]),
       ],
     });
-    const fixture = TestBed.createComponent(Moduleplanner);
+    const fixture = TestBed.createComponent(ModulePlanner);
     fixture.detectChanges(); // ngOnInit
     return { fixture, component: fixture.componentInstance };
   }

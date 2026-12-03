@@ -116,7 +116,7 @@ describe('EnrollButton', () => {
     httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
-    expect(navigateSpy).toHaveBeenCalledWith(['/moduleplanner']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 
   it('sagt der Seite nicht Bescheid, wenn das Einplanen fehlschlägt', () => {

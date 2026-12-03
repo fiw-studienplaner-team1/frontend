@@ -30,7 +30,7 @@ export class EnrollButton {
   // Einen neuen Plan legt man im Modulplaner an.
   availablePlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
-  // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)
+  // TODO: ModulePlanner soll diesen Button nutzen statt eigener addModule-Logik (module-planner.ts)
   addModule(module: Module, plan: SemesterPlan): void {
     if (plan.id === null) return; // Luecke: nicht befuellbar, siehe availablePlans
     this.api.addEnrollment(plan.id, module.id).subscribe ({
@@ -40,7 +40,7 @@ export class EnrollButton {
           duration: 3000,
         });
         if (this.showPlannerLink()) {
-          snackBarRef.onAction().subscribe(() => this.router.navigate(['/moduleplanner']));
+          snackBarRef.onAction().subscribe(() => this.router.navigate(['/module-planner']));
         }
         this.enrolled.emit();
       },
