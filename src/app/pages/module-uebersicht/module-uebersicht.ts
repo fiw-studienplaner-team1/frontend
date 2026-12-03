@@ -1,6 +1,6 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
-import { Module, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../models/module';
-import { ModulApi } from '../services/modul-api';
+import { Module, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../../models/module';
+import { ModulApi } from '../../services/modul-api';
 import { RouterLink } from '@angular/router';
 
 @Component({

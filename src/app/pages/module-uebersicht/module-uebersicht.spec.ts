@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ModuleUebersicht } from './module-uebersicht';
-import { Module } from '../models/module';
+import { Module } from '../../models/module';
 
 const URL = 'http://localhost:8080/modules';
 

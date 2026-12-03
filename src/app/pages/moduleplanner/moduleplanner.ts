@@ -8,15 +8,15 @@ import {MatMenuModule} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { SemesterplanApi } from '../services/semesterplan-api';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../models/semesterplan';
-import { SemesterPlanTypeStorage } from './semester-plan-type-storage';
-import { Module } from '../models/module';
+import { SemesterplanApi } from '../../services/semesterplan-api';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semesterplan';
+import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
+import { Module } from '../../models/module';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, filter, range } from 'rxjs';
-import { ConfirmService } from '../confirm-dialog/confirm-dialog';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 
 // Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
 // da es nur innerhalb dieser Komponente verwendet wird.

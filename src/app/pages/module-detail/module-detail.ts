@@ -1,15 +1,15 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ModulApi } from '../services/modul-api';
+import { ModulApi } from '../../services/modul-api';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../models/module';
+import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../../models/module';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
-import { SemesterplanApi } from '../services/semesterplan-api';
-import { SemesterPlan } from '../models/semesterplan';
-import { EnrollButton } from '../shared/enroll-button/enroll-button';
-import { BackButton } from '../shared/back-button/back-button';
+import { SemesterplanApi } from '../../services/semesterplan-api';
+import { SemesterPlan } from '../../models/semesterplan';
+import { EnrollButton } from '../../shared/enroll-button/enroll-button';
+import { BackButton } from '../../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 

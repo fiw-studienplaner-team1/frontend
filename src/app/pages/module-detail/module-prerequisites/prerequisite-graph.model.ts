@@ -1,5 +1,5 @@
-import { Module } from '../../models/module';
-import { PrerequisiteEdge } from '../../models/prerequisite';
+import { Module } from '../../../models/module';
+import { PrerequisiteEdge } from '../../../models/prerequisite';
 
 // Masse der Grafik fuer Desktop und Handy. Gehoeren nur zu dieser Grafik, weil die Positionen
 // im SVG in TypeScript berechnet werden und CSS-Media-Queries dort nicht greifen.
