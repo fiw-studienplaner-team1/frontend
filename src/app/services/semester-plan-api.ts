@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Service, inject } from "@angular/core";
 import { Observable } from "rxjs";
-import { Enrollment, SemesterPlan } from "../models/semesterplan";
+import { Enrollment, SemesterPlan } from "../models/semester-plan";
 import { API_URL } from "./api.config";
 
 @Service()

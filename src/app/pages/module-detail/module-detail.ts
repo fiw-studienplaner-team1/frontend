@@ -2,12 +2,13 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ModuleApi } from '../../services/module-api';
+import { LoadStatus } from '../../models/load-status';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Module, ModuleDescription, MODULE_TYPE_LABEL, CYCLE_LABEL, MODULE_FORM_LABEL, getModuleSlug } from '../../models/module';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
-import { SemesterPlan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semester-plan';
 import { EnrollButton } from '../../shared/enroll-button/enroll-button';
 import { BackButton } from '../../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,7 +28,7 @@ export class ModuleDetail implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   semesterPlans = signal<SemesterPlan[]>([]);
-  status = signal<'loading' | 'error' | 'not-found' | 'ok'>('loading');
+  status = signal<LoadStatus | 'not-found'>('loading');
   module = signal<Module | null>(null);
   moduleDescription = signal<ModuleDescription | null>(null);
 

@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Module, getModuleShortLabel } from '../../models/module';
-import { SemesterPlan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semester-plan';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,11 +28,11 @@ export class EnrollButton {
 
   // Nur echte Semesterplaene: Luecken (id null) aus GET /semesterplans kann man nicht befuellen.
   // Einen neuen Plan legt man im Modulplaner an.
-  availablePlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
+  assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
   // TODO: ModulePlanner soll diesen Button nutzen statt eigener addModule-Logik (module-planner.ts)
   addModule(module: Module, plan: SemesterPlan): void {
-    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe availablePlans
+    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe assignableSemesterPlans
     this.api.createEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';

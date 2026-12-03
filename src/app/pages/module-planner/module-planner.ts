@@ -10,9 +10,10 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semesterplan';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
-import { Module } from '../../models/module';
+import { CYCLE_SHORT_LABEL, Module } from '../../models/module';
+import { LoadStatus } from '../../models/load-status';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -45,25 +46,24 @@ private readonly confirmService = inject(ConfirmService);
 private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
-semesterplan = signal<SemesterPlan[]>([]);
-status = signal<string>('laden');
-catalogStatus = signal<string>('laden');
+semesterPlans = signal<SemesterPlan[]>([]);
+plansStatus = signal<LoadStatus>('loading');
+catalogStatus = signal<LoadStatus>('loading');
 
 search = signal<string>('');
 
 // true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
-isAddingSemesterplan = signal<boolean>(false);
+isAddingSemesterPlan = signal<boolean>(false);
 
 // Berechnet automatisch eine duplikatfreie Menge (Set) aller Modul-IDs,
 // die bereits in irgendeinem Semesterplan eingeplant sind
-plannedModuleIds = computed(() => new Set(this.semesterplan().flatMap(plan => plan.modules.map(m => m.moduleId))));
+plannedModuleIds = computed(() => new Set(this.semesterPlans().flatMap(plan => plan.modules.map(m => m.moduleId))));
 
 // Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
 // Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
-// TODO: Im Refinement anschauen: "planned" ist doppelt, jede Belegung ist eingeplant (z. B. enrollmentByModuleId).
-plannedEnrollmentByModuleId = computed(() => new Map(
-  this.semesterplan().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
+enrollmentByModuleId = computed(() => new Map(
+  this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
 ));
 
 // Ordnet jeder Modul-ID ihre Modulnummer (z. B. "B23") aus dem Modulkatalog zu.
@@ -72,8 +72,8 @@ plannedEnrollmentByModuleId = computed(() => new Map(
 moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
 
 // Nur echte Semesterplaene, ohne Luecken (id null): Ziele fuer "Einplanen" und "Verschieben".
-// Luecken entstehen nur, wenn im Backend ein Semester in der Mitte geloescht wird (siehe canDeleteSemesterplan).
-assignableSemesterPlans = computed(() => this.semesterplan().filter(plan => plan.id !== null));
+// Luecken entstehen nur, wenn im Backend ein Semester in der Mitte geloescht wird (siehe canDeleteSemesterPlan).
+assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => plan.id !== null));
 
 // Aktuelles Semester bewusst im Frontend berechnet: wird nur fuer die Anzeige gebraucht.
 // Vergleich ueber den Text: Format muss zu Semester.getSemesterLabel() im Backend passen
@@ -89,6 +89,9 @@ readonly currentSemesterLabel = this.getSemesterLabelByDate(new Date());
 // Semestertypen fuer das Auswahlmenue in der Semesterkachel und ihre Anzeigetexte
 readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
 readonly semesterPlanTypeLabel = SEMESTER_PLAN_TYPE_LABEL;
+
+// Kurzform des Turnus fuer den Modulkatalog ("WiSe" / "SoSe")
+readonly cycleShortLabel = CYCLE_SHORT_LABEL;
 
 // Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
 readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
@@ -108,12 +111,6 @@ const query = this.search().toLowerCase().trim();
 return this.modules().filter(m =>
 m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query));
 });
-
-cycleLabel(cycle: Module['cycle']): string {
-  if (cycle === 'WISE') return 'WiSe';
-  if (cycle === 'SOSE') return 'SoSe';
-  return 'kein fester Turnus';
-}
 
 getTotalEcts(plan:SemesterPlan): number {
   return plan.modules.reduce((sum, module) => sum + module.ects, 0);
@@ -161,7 +158,7 @@ addEnrollment(module: Module, plan: SemesterPlan): void {
       this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
       });
-      this.loadPlans();
+      this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht eingeplant werden.'),
   });
@@ -178,14 +175,13 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: 
       this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', {
         duration: 3000,
       });
-      this.loadPlans();
+      this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht verschoben werden.'),
   });
 }
  
-// TODO: Im Refinement anschauen: Name eindeutiger machen, da es auch confirmDeleteSemesterplan gibt (z. B. confirmDeleteEnrollment).
-confirmDelete(enrollment: Enrollment, plan: SemesterPlan): void {
+confirmDeleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Modul entfernen',
@@ -203,7 +199,7 @@ private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
       this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
-      this.loadPlans();
+      this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht entfernt werden.'),
   });
@@ -211,18 +207,18 @@ private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
 
 // Haengt ein leeres Semester am Ende an. Welches Semester das ist, entscheidet das Backend:
 // ohne Plan das aktuelle Semester, sonst das Semester nach dem letzten Plan.
-addSemesterplan(): void {
-  this.isAddingSemesterplan.set(true);
+addSemesterPlan(): void {
+  this.isAddingSemesterPlan.set(true);
   this.api.createSemesterPlan().subscribe({
     next: (newPlan) => {
       this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
         duration: 3000,
       });
-      this.isAddingSemesterplan.set(false);
-      this.loadPlans();
+      this.isAddingSemesterPlan.set(false);
+      this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => {
-      this.isAddingSemesterplan.set(false);
+      this.isAddingSemesterPlan.set(false);
       this.showError(err, 'Semester konnte nicht hinzugefügt werden.');
     },
   });
@@ -230,27 +226,27 @@ addSemesterplan(): void {
 
 // TODO: Entfernen, sobald das Backend mehrere Semester auf einmal anlegen kann (dann ein Aufruf statt 6).
 // TODO: Anzahl spaeter aus der Regelstudienzeit ableiten statt fest 6.
-private readonly semesterplanCount = 6;
+private readonly semesterPlanCount = 6;
 
 // Legt im leeren Modulplan mehrere Semester ab dem aktuellen Semester an.
 // Nacheinander statt parallel, sonst(409).
-addSemesterplans(): void {
-  this.isAddingSemesterplan.set(true);
-  range(0, this.semesterplanCount)
+addSemesterPlans(): void {
+  this.isAddingSemesterPlan.set(true);
+  range(0, this.semesterPlanCount)
     .pipe(concatMap(() => this.api.createSemesterPlan()))
     .subscribe({
       complete: () => {
-        this.snackBar.open(`${this.semesterplanCount} Semester wurden hinzugefügt.`, 'OK', {
+        this.snackBar.open(`${this.semesterPlanCount} Semester wurden hinzugefügt.`, 'OK', {
           duration: 3000,
         });
-        this.isAddingSemesterplan.set(false);
-        this.loadPlans();
+        this.isAddingSemesterPlan.set(false);
+        this.loadSemesterPlans();
       },
       error: (err: HttpErrorResponse) => {
-        this.isAddingSemesterplan.set(false);
+        this.isAddingSemesterPlan.set(false);
         this.showError(err, 'Nicht alle Semester konnten hinzugefügt werden.');
         // Bereits angelegte Semester trotzdem anzeigen
-        this.loadPlans();
+        this.loadSemesterPlans();
       },
     });
 }
@@ -262,14 +258,14 @@ addSemesterplans(): void {
 // Praxis oder Ausland sollen spaeter als Status am Semesterplan abgebildet werden, nicht als Luecke.
 // TODO: Bei der Abbildung des Studienverlaufs entscheiden, ob Luecken gebraucht werden;
 //  sonst die Luecken-Logik im Backend entfernen.
-canDeleteSemesterplan(plan: SemesterPlan): boolean {
-  const plans = this.semesterplan();
+canDeleteSemesterPlan(plan: SemesterPlan): boolean {
+  const plans = this.semesterPlans();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
   return isLast && plan.modules.length === 0;
 }
 
-confirmDeleteSemesterplan(plan: SemesterPlan): void {
-  if (!this.canDeleteSemesterplan(plan)) return;
+confirmDeleteSemesterPlan(plan: SemesterPlan): void {
+  if (!this.canDeleteSemesterPlan(plan)) return;
 
   this.confirmService
     .confirm({
@@ -278,12 +274,10 @@ confirmDeleteSemesterplan(plan: SemesterPlan): void {
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
-    .subscribe(() => this.deleteSemesterplan(plan));
+    .subscribe(() => this.deleteSemesterPlan(plan));
 }
 
-// TODO: Im Refinement anschauen: gleicher Name wie api.deleteSemesterplan; Namensschema Komponente vs. API
-//  einheitlich festlegen (vgl. deleteEnrollment und api.deleteEnrollmentById).
-private deleteSemesterplan(plan: SemesterPlan): void {
+private deleteSemesterPlan(plan: SemesterPlan): void {
   const planId = plan.id;
   if (planId === null) return; // Luecke, siehe addEnrollment
   this.api.deleteSemesterPlanById(planId).subscribe({
@@ -293,7 +287,7 @@ private deleteSemesterplan(plan: SemesterPlan): void {
       });
       // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
       this.semesterPlanTypeStorage.removeSemesterPlanType(planId);
-      this.loadPlans();
+      this.loadSemesterPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
     error: (err: HttpErrorResponse) => this.showError(err, 'Semester konnte nicht entfernt werden.'),
@@ -317,20 +311,18 @@ loadModules(): void {
       this.modules.set(data);
       this.catalogStatus.set('ok');
     },
-    error: ()=> this.catalogStatus.set('fehler')
+    error: ()=> this.catalogStatus.set('error')
   });
 }
 
-// TODO: Im Refinement anschauen: einheitlich benennen,
-// z. B. loadSemesterPlans() und Signal semesterPlans, passend zu api.getAllSemesterPlans().
-// (ebenso die Kurzform "Plan" in den Test-Fakes: planLoads, addPlanCalls, deletePlanCalls ...).
-loadPlans(): void {
+// TODO: Kurzform "Plan" in den Test-Fakes einheitlich benennen (planLoads, addPlanCalls, deletePlanCalls ...).
+loadSemesterPlans(): void {
   this.api.getAllSemesterPlans().subscribe ({
       next: (data) => {
-        this.semesterplan.set(data);
-        this.status.set('ok');
+        this.semesterPlans.set(data);
+        this.plansStatus.set('ok');
       },
-      error: ()=> this.status.set('fehler')
+      error: ()=> this.plansStatus.set('error')
     });
 }
 
@@ -364,6 +356,6 @@ setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
 
   ngOnInit(): void {
     this.loadModules();
-    this.loadPlans();
+    this.loadSemesterPlans();
   }
 }

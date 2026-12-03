@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../../models/module';
-import { SemesterPlan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semester-plan';
 
 const testModul: Module = {
   id: 1,
@@ -64,7 +64,7 @@ describe('EnrollButton', () => {
     fixture.componentRef.setInput('semesterPlans', [testLuecke, testPlan]);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.availablePlans()).toEqual([testPlan]);
+    expect(fixture.componentInstance.assignableSemesterPlans()).toEqual([testPlan]);
   });
 
   it('ist deaktiviert, wenn es nur Lücken ohne Semesterplan gibt', () => {
