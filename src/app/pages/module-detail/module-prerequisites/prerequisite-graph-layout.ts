@@ -1,4 +1,4 @@
-import { Module, getModuleShortLabel } from '../../models/module';
+import { Module, getModuleShortLabel } from '../../../models/module';
 import { GraphData, GraphEdge, GraphLayout, GraphNode, LayoutConfig, NameLine } from './prerequisite-graph.model';
 
 const CHAR_WIDTH = 5.6;

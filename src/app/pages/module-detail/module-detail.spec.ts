@@ -6,7 +6,7 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { BehaviorSubject } from 'rxjs';
 import { ModuleDetail } from './module-detail';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
-import { Module, ModuleWithDetails } from '../models/module';
+import { Module, ModuleWithDetails } from '../../models/module';
 
 const URL = 'http://localhost:8080/modules/1/details';
 

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Navbar } from './navbar/navbar';
+import { Navbar } from './shared/navbar/navbar';
 
 @Component({
   imports: [RouterOutlet, Navbar], //TODO ist nur temp hier solange navbar noch nicht auf einer profilseite ist

@@ -1,4 +1,4 @@
-import { PrerequisiteEdge } from '../../models/prerequisite';
+import { PrerequisiteEdge } from '../../../models/prerequisite';
 
 // Sucht aus allen Kanten die direkten und indirekten Vorgaenger bzw. Nachfolger eines Moduls heraus.
 // analog zu prerequisite-graph-layout.ts.

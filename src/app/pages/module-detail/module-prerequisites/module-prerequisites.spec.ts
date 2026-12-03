@@ -5,10 +5,10 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePrerequisites } from './module-prerequisites';
-import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
-import { ModulApi } from '../../services/modul-api';
-import { Module } from '../../models/module';
-import { PrerequisiteEdge } from '../../models/prerequisite';
+import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
+import { ModulApi } from '../../../services/modul-api';
+import { Module } from '../../../models/module';
+import { PrerequisiteEdge } from '../../../models/prerequisite';
 
 function createModule(id: number, moduleNumber: string, name: string, recommendedSemester: number): Module {
   return {

@@ -1,5 +1,5 @@
 import { getPredecessorEdges, getSuccessorEdges } from './prerequisite-graph-builder';
-import { PrerequisiteEdge } from '../../models/prerequisite';
+import { PrerequisiteEdge } from '../../../models/prerequisite';
 
 /*
  * Testdaten (eine Kante pro Zeile in module_prerequisites):
