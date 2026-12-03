@@ -32,11 +32,11 @@ interface MovedEnrollment {
 @Component({
   imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
     CdkDrag, CdkDropList, CdkDropListGroup],
-  selector: 'app-modulplaner',
-  styleUrl: './moduleplanner.css',
-  templateUrl: './moduleplanner.html',
+  selector: 'app-module-planner',
+  styleUrl: './module-planner.css',
+  templateUrl: './module-planner.html',
 })
-export class Moduleplanner implements OnInit{
+export class ModulePlanner implements OnInit{
 private api = inject(SemesterplanApi);
 private snackBar = inject(MatSnackBar);
 private readonly confirmService = inject(ConfirmService);

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { ModuleUebersicht } from './module-uebersicht';
+import { ModuleList } from './module-list';
 import { Module } from '../../models/module';
 
 const URL = 'http://localhost:8080/modules';
@@ -13,8 +13,8 @@ const testDaten: Module[] = [
   { id: 3, name: 'Softwareentwicklungsprojekt', moduleNumber: 'B34.1', shortName: 'Projekt', recommendedSemester: 3, ects: 0, weeklyHours: 4, moduleForm: 'PS', moduleType: null, cycle: 'WISE' },
 ];
 
-describe('ModuleUebersicht', () => {
-  let fixture: ComponentFixture<ModuleUebersicht>;
+describe('ModuleList', () => {
+  let fixture: ComponentFixture<ModuleList>;
   let httpMock: HttpTestingController;
 
   const el = () => fixture.nativeElement as HTMLElement;
@@ -22,10 +22,10 @@ describe('ModuleUebersicht', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ModuleUebersicht],
+      imports: [ModuleList],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
-    fixture = TestBed.createComponent(ModuleUebersicht);
+    fixture = TestBed.createComponent(ModuleList);
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });

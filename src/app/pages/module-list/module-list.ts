@@ -4,11 +4,11 @@ import { ModulApi } from '../../services/modul-api';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'app-module-uebersicht',
+  selector: 'app-module-list',
   imports: [RouterLink],
-  templateUrl: './module-uebersicht.html',
+  templateUrl: './module-list.html',
 })
-export class ModuleUebersicht implements OnInit {
+export class ModuleList implements OnInit {
   private api = inject(ModulApi); 
 
   status = signal<'loading' | 'error' | 'ok'>('loading');

@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { Observable, of } from 'rxjs';
 import { ConfirmDialog, ConfirmDialogData, ConfirmService } from './confirm-dialog';
 
-// Stil an das Projekt angelehnt (siehe moduleplanner.spec.ts): eigene Fake-Klassen
+// Stil an das Projekt angelehnt (siehe module-planner.spec.ts): eigene Fake-Klassen
 // statt vi.fn(), damit das Verhalten leicht nachvollziehbar bleibt.
 class FakeDialogRef {
   closedWith: unknown[] = [];

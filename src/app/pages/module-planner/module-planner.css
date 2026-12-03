@@ -5,7 +5,7 @@
    Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten. */
 /* TODO Wording: Im Refinement darauf achten, dass Klassennamen mit "semester" eigentlich den SemesterPlan meinen
    (z. B. "semester-..." -> "semester-plan-..."). Semester hat noch kein DTO und wird im FE nur ueber semesterLabel angezeigt. */
-.moduleplanner-container {
+.module-planner-container {
     padding: 1rem;
     display: flex;
     flex-direction: column;
@@ -20,7 +20,7 @@ mat-card-title {
     font-size: 1.25rem;
 }
 
-.moduleplanner-header {
+.module-planner-header {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -28,26 +28,26 @@ mat-card-title {
 
 /* Ueberschriften ohne Browser-Standardabstaende; Abstand kommt einheitlich ueber gap.
    Schriftgroessen aus dem Material-Theme statt der h4/h6-Standardgroessen. */
-.moduleplanner-header > * {
+.module-planner-header > * {
     margin: 0;
 }
 
-.moduleplanner-header h4 {
+.module-planner-header h4 {
     font: var(--mat-sys-label-large);
     color: var(--mat-sys-on-surface-variant);
 }
 
-.moduleplanner-header h2 {
+.module-planner-header h2 {
     font: var(--mat-sys-headline-small);
 }
 
-.moduleplanner-header h6 {
+.module-planner-header h6 {
     font: var(--mat-sys-body-medium);
     color: var(--mat-sys-on-surface-variant);
 }
 
 /* Mobil: SemesterPlan und Modulkatalog untereinander */
-.moduleplanner-grid {
+.module-planner-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
@@ -225,7 +225,7 @@ mat-card-subtitle + mat-card-title {
         white-space: normal;
     }
 
-    .moduleplanner-container {
+    .module-planner-container {
         padding: 2rem;
         gap: 1.5rem;
     }
@@ -236,11 +236,11 @@ mat-card-subtitle + mat-card-title {
 
 /* Desktop: Semester links (2/3), Modulkatalog rechts (1/3) */
 @media (min-width: 900px) {
-    .moduleplanner-container {
+    .module-planner-container {
         padding: 3rem;
     }
 
-    .moduleplanner-grid {
+    .module-planner-grid {
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
         gap: 1.5rem;
     }
