@@ -177,6 +177,22 @@ describe('ModulePlanner', () => {
       expect(catalogLink.textContent).toContain('Programmierung 1');
     });
 
+    it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
+      const { fixture } = setup();
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+
+      expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+      expect(catalogLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+    });
+
+    it('verlinkt eingeplante Module ohne Slug, solange der Modulkatalog noch laedt', () => {
+      const { fixture } = setup((a) => (a.modules$ = NEVER));
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+
+      expect(semesterLink.getAttribute('href')).toBe('/module/1?from=module-planner');
+    });
+
     it('zeigt Semesterlabels und ECTS-Summe', () => {
       const { fixture } = setup();
       const text = fixture.nativeElement.textContent;

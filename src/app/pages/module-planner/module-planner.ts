@@ -12,7 +12,7 @@ import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
-import { CYCLE_SHORT_LABEL, Module } from '../../models/module';
+import { CYCLE_SHORT_LABEL, Module, getModuleSlug } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -68,10 +68,11 @@ enrollmentByModuleId = computed(() => new Map(
   this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
 ));
 
-// Ordnet jeder Modul-ID ihre Modulnummer (z. B. "B23") aus dem Modulkatalog zu.
-// Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer.
-// TODO: Entfernen, sobald das Backend die Modulnummer in der Belegung mitliefert.
-moduleNumberById = computed(() => new Map(this.modules().map(m => [m.id, m.moduleNumber])));
+// Ordnet jeder Modul-ID ihr Modul aus dem Modulkatalog zu.
+// Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer
+// (gebraucht fuer die Anzeige und fuer den Slug im Link zur Detailseite).
+// TODO: Fuer die Modulnummer entfernen, sobald das Backend sie in der Belegung mitliefert.
+moduleById = computed(() => new Map(this.modules().map(m => [m.id, m])));
 
 // Nur echte Semesterplaene, ohne Luecken (id null): Ziele fuer "Einplanen" und "Verschieben".
 // Luecken entstehen nur, wenn im Backend ein Semester in der Mitte geloescht wird (siehe canDeleteSemesterPlan).
@@ -104,7 +105,16 @@ readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
 
 // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
 getModuleNumber(enrollment: Enrollment): string {
-  return this.moduleNumberById().get(enrollment.moduleId) ?? '';
+  return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';
+}
+
+// Link zur Moduldetailseite mit lesbarem URL-Teil (Slug), z. B. /module/1/b11-programmierung-1.
+// Mit Slug muss die Detailseite die URL nicht per zweiter Navigation korrigieren,
+// dadurch fuehrt "Zurueck" (BackButton) wieder zum Modulplaner.
+// Solange der Modulkatalog noch nicht geladen ist, fehlt der Slug; dann ergaenzt ihn die Detailseite.
+getModuleLink(moduleId: number): (string | number)[] {
+  const module = this.moduleById().get(moduleId);
+  return module ? ['/module', moduleId, getModuleSlug(module)] : ['/module', moduleId];
 }
 
 // Modulkatalog nach Kuerzel oder Name gefiltert
