@@ -22,3 +22,22 @@ export interface SemesterPlan {
     semesterLabel: string;
     modules: Enrollment[];
 }
+
+// Semesterbeginn als Monat (1 = Januar): Sommersemester ab April, Wintersemester ab Oktober
+const SUMMER_START_MONTH = 4;
+const WINTER_START_MONTH = 10;
+
+// Semesterbezeichnung zu einem Datum, z. B. "SoSe 2027" oder "WiSe 2026/27".
+// Gleiche Regel wie SemesterService.getOrCreateSemesterByDate im Backend. Das Format muss zu
+// Semester.getSemesterLabel() im Backend passen, sonst wird im Modulplaner kein Semester als aktuell erkannt.
+export function getSemesterLabelByDate(date: Date): string {
+  const month = date.getMonth() + 1; // getMonth zaehlt ab 0 (Januar = 0)
+  const year = date.getFullYear();
+  const isSummer = month >= SUMMER_START_MONTH && month < WINTER_START_MONTH;
+  if (isSummer) {
+    return `SoSe ${year}`;
+  }
+  const winterStartYear = month >= WINTER_START_MONTH ? year : year - 1;
+  const nextYearTwoDigits = String((winterStartYear + 1) % 100).padStart(2, '0');
+  return `WiSe ${winterStartYear}/${nextYearTwoDigits}`;
+}
