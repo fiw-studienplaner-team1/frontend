@@ -2,8 +2,6 @@ import { Component, signal, OnInit, inject, computed} from '@angular/core';
 import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
 import {MatListModule} from '@angular/material/list';
-import {MatInputModule} from '@angular/material/input';
-import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
@@ -12,7 +10,7 @@ import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
-import { CYCLE_SHORT_LABEL, Module, getModuleSlug } from '../../models/module';
+import { Module, getModuleSlug } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -20,6 +18,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, filter, range } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
+import { ModuleCatalog } from './module-catalog/module-catalog';
 
 // Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
 // da es nur innerhalb dieser Komponente verwendet wird.
@@ -33,8 +32,8 @@ interface MovedEnrollment {
 }
 
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
-    CdkDrag, CdkDropList, CdkDropListGroup],
+  imports: [MatCardModule, MatButtonModule, MatListModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
+    CdkDrag, CdkDropList, CdkDropListGroup, ModuleCatalog],
   selector: 'app-module-planner',
   styleUrl: './module-planner.css',
   templateUrl: './module-planner.html',
@@ -51,8 +50,6 @@ modules = signal<Module[]>([]);
 semesterPlans = signal<SemesterPlan[]>([]);
 plansStatus = signal<LoadStatus>('loading');
 catalogStatus = signal<LoadStatus>('loading');
-
-search = signal<string>('');
 
 // true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
@@ -87,9 +84,6 @@ readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
 readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
 readonly semesterPlanTypeLabel = SEMESTER_PLAN_TYPE_LABEL;
 
-// Kurzform des Turnus fuer den Modulkatalog ("WiSe" / "SoSe")
-readonly cycleShortLabel = CYCLE_SHORT_LABEL;
-
 // Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
 readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
   REGULAER: '',
@@ -111,19 +105,8 @@ getModuleLink(moduleId: number): (string | number)[] {
   return module ? ['/module', moduleId, getModuleSlug(module)] : ['/module', moduleId];
 }
 
-// Modulkatalog nach Kuerzel oder Name gefiltert
-filteredModules = computed(() => {
-const query = this.search().toLowerCase().trim();
-return this.modules().filter(m =>
-m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query));
-});
-
 getTotalEcts(plan:SemesterPlan): number {
   return plan.modules.reduce((sum, module) => sum + module.ects, 0);
-}
-
-onSearch(event: Event): void {
-  this.search.set((event.target as HTMLInputElement).value)
 }
 
 // Prueft, ob ein bestimmtes Modul bereits eingeplant ist,

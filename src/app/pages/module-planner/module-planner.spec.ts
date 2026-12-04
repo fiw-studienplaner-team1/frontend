@@ -10,7 +10,8 @@ import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { CdkDropList } from '@angular/cdk/drag-drop';
+import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { ModuleCatalog } from './module-catalog/module-catalog';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -240,35 +241,30 @@ describe('ModulePlanner', () => {
     });
   });
 
-  describe('Suche', () => {
-    it('zeigt ohne Suchbegriff alle Module', () => {
-      const { component } = setup();
-      expect(component.filteredModules().length).toBe(3);
+  // Die Suche testet module-catalog/module-catalog.spec.ts
+
+  describe('Modulkatalog', () => {
+    it('plant ein, wenn der Modulkatalog "Einplanen" meldet', () => {
+      const { fixture } = setup();
+      const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;
+
+      catalog.enroll.emit({ module: katalog[1], plan: plaene[1] });
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
     });
 
-    it('filtert nach Name (ohne Groß-/Kleinschreibung)', () => {
-      const { component } = setup();
-      component.search.set('  DATEN ');
-      expect(component.filteredModules().map((m) => m.id)).toEqual([2]);
-    });
+    // Drag-and-Drop vom Katalog in die Semester klappt nur, wenn alle Ablageflaechen in derselben
+    // cdkDropListGroup des Modulplaners liegen - auch die im Modulkatalog (eigene Komponente).
+    it('haengt die Ablageflaechen von Semestern und Katalog an dieselbe cdkDropListGroup', () => {
+      const { fixture } = setup();
+      const group = fixture.debugElement.query(By.directive(CdkDropListGroup)).injector.get(CdkDropListGroup);
+      const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList));
+      const catalogDropList = fixture.debugElement.query(By.css('app-module-catalog')).query(By.directive(CdkDropList));
 
-    it('filtert nach Modulnummer', () => {
-      const { component } = setup();
-      component.search.set('b11');
-      expect(component.filteredModules().map((m) => m.id)).toEqual([1]);
-    });
-
-    it('onSearch übernimmt den Eingabewert', () => {
-      const { component } = setup();
-      component.onSearch({ target: { value: 'abc' } } as unknown as Event);
-      expect(component.search()).toBe('abc');
-    });
-
-    it('zeigt Hinweis, wenn nichts gefunden wird', () => {
-      const { component, fixture } = setup();
-      component.search.set('gibtesnicht');
-      fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Keine Module gefunden');
+      expect(catalogDropList).toBeTruthy();
+      // CdkDropList sucht seine Gruppe bei den Elementen darueber (auf dem eigenen Element ist sie bewusst leer)
+      expect(dropLists.length).toBe(3); // 2 Semester + Katalog
+      expect(dropLists.every((el) => el.parent!.injector.get(CDK_DROP_LIST_GROUP, null) === group)).toBe(true);
     });
   });
 

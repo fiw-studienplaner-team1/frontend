@@ -158,12 +158,6 @@ mat-card-title {
     white-space: nowrap;
 }
 
-/* Eingeplantes Modul = Belegung im Katalog: Text ausgegraut (hat keinen Button) */
-.planned-module .module-link,
-.planned-module [matListItemLine] {
-    opacity: 0.5;
-}
-
 .hint {
     margin: 0;
     color: var(--mat-sys-on-surface-variant);
@@ -172,13 +166,6 @@ mat-card-title {
 /* Kleiner Abstand zwischen Obertitel ("Modulkatalog") und Titel darunter */
 mat-card-subtitle + mat-card-title {
     margin-top: 0.25rem;
-}
-
-/* Suchfeld mit Abstand zum Titel und zur Liste. Der leere Platz fuer Fehlermeldungen unter dem
-   Feld ist per subscriptSizing="dynamic" (im HTML) entfernt, deshalb hier ein fester Abstand. */
-.suchfeld {
-    width: 100%;
-    margin: 1rem 0 0.5rem;
 }
 
 /* Gestrichelte SemesterPlan Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
