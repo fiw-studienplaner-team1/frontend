@@ -100,15 +100,10 @@
                         <mat-list>
                             @for (enrollment of plan.modules; track enrollment.id) {
                             <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan.id }">
-                                <!-- Modulname fuehrt zur Moduldetailseite.
-                                     TODO: Der Zurueck-Button der Detailseite (BackButton in shared/back-button) fuehrt von hier aus
-                                      noch zu "Alle Module" statt zurueck zum Modulplaner. Grund: Der Link hat keinen lesbaren URL-Teil (Slug),
-                                      die Detailseite ergaenzt ihn per zweiter Navigation, danach erkennt BackButton die vorherige Seite nicht mehr.
-                                      Robuste Loesung fuer alle Seiten direkt im BackButton bauen (Vorlage: Lucijas BackButton),
-                                      statt nur hier die Links mit Slug zu bauen.
+                                <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink), damit "Zurueck" zum Modulplaner fuehrt.
                                      Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                                 <a matListItemTitle class="module-link"
-                                    [routerLink]="['/module', enrollment.moduleId]" [queryParams]="{ from: 'module-planner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
+                                    [routerLink]="getModuleLink(enrollment.moduleId)" [queryParams]="{ from: 'module-planner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
                                 <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
                                 
                                 <span matListItemMeta class="enrollment-actions">
@@ -194,10 +189,10 @@
                         @let planned = enrollmentByModuleId().get(module.id);
                         <mat-list-item cdkDrag [cdkDragData]="module" [cdkDragDisabled]="!!planned"
                             [class.planned-module]="!!planned">
-                            <!-- Modulname fuehrt zur Moduldetailseite (Rueckweg siehe TODO bei den Semestermodulen oben).
+                            <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink).
                                  Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                             <a matListItemTitle class="module-link"
-                                [routerLink]="['/module', module.id]" [queryParams]="{ from: 'module-planner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
+                                [routerLink]="getModuleLink(module.id)" [queryParams]="{ from: 'module-planner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
                             <span matListItemLine>{{ module.ects }} ECTS · {{ module.cycle ? cycleShortLabel[module.cycle] : 'kein fester Turnus' }}@if (planned) {<span class="planned-label"> · eingeplant in {{ planned.plan.semesterLabel }}</span>}</span>
 
                             <!-- Nur der Button steht im @if: Ein @if mit mehreren Elementen wuerde Material nicht
