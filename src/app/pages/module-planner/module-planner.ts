@@ -10,7 +10,7 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 import { CYCLE_SHORT_LABEL, Module, getModuleSlug } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
@@ -79,15 +79,9 @@ moduleById = computed(() => new Map(this.modules().map(m => [m.id, m])));
 assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => plan.id !== null));
 
 // Aktuelles Semester bewusst im Frontend berechnet: wird nur fuer die Anzeige gebraucht.
-// Vergleich ueber den Text: Format muss zu Semester.getSemesterLabel() im Backend passen
-// (z. B. "SoSe 2027", "WiSe 2026/27"), sonst wird kein Semester hervorgehoben.
-// Die Monatskonstanten muessen vor currentSemesterLabel stehen, da Felder von oben nach unten angelegt werden.
-private readonly summerStartMonth = 4;  // April
-private readonly winterStartMonth = 10; // Oktober
-
-// Bezeichnung des aktuellen Semesters, z. B. "WiSe 2026/27". Wird einmal beim Oeffnen berechnet
-// (Berechnung siehe getSemesterLabelByDate weiter unten).
-readonly currentSemesterLabel = this.getSemesterLabelByDate(new Date());
+// Vergleich ueber den Text (z. B. "WiSe 2026/27"), Regel siehe getSemesterLabelByDate in models/semester-plan.ts.
+// Wird einmal beim Oeffnen berechnet.
+readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
 
 // Semestertypen fuer das Auswahlmenue in der Semesterkachel und ihre Anzeigetexte
 readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
@@ -326,18 +320,6 @@ loadSemesterPlans(): void {
     });
 }
 
-// Semesterbezeichnung zu einem Datum, gleiche Regel wie SemesterService.getOrCreateSemesterByDate im Backend.
-getSemesterLabelByDate(date: Date): string {
-  const month = date.getMonth() + 1; // getMonth zaehlt ab 0 (Januar = 0)
-  const year = date.getFullYear();
-  const isSummer = month >= this.summerStartMonth && month < this.winterStartMonth;
-  if (isSummer) {
-    return `SoSe ${year}`;
-  }
-  const winterStartYear = month >= this.winterStartMonth ? year : year - 1;
-  const nextYearTwoDigits = String((winterStartYear + 1) % 100).padStart(2, '0');
-  return `WiSe ${winterStartYear}/${nextYearTwoDigits}`;
-}
 
 isCurrentSemester(plan: SemesterPlan): boolean {
   return plan.semesterLabel === this.currentSemesterLabel;
