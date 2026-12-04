@@ -241,13 +241,14 @@ describe('ModulePlanner', () => {
   // Die Suche testet module-catalog/module-catalog.spec.ts
 
   describe('Modulkatalog', () => {
-    it('plant ein, wenn der Modulkatalog "Einplanen" meldet', () => {
+    it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
       const { fixture } = setup();
       const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;
+      const vorher = api.semesterPlanLoads;
 
-      catalog.enroll.emit({ module: katalog[1], plan: plaene[1] });
+      catalog.enrolled.emit();
 
-      expect(api.enrollCalls).toEqual([[200, 2]]);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
     // Drag-and-Drop vom Katalog in die Semester klappt nur, wenn alle Ablageflaechen in derselben

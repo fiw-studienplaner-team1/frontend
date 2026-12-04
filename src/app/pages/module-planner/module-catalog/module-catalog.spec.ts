@@ -4,6 +4,19 @@ import { Module } from '../../../models/module';
 import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { ModuleCatalog } from './module-catalog';
+import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
+import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
+import { SemesterPlanApi } from '../../../services/semester-plan-api';
+
+// Der EnrollButton im Katalog plant selbst im Backend ein; der Fake merkt sich die Aufrufe
+class FakeSemesterPlanApi {
+  enrollCalls: [number, number][] = [];
+  createEnrollment(planId: number, moduleId: number) {
+    this.enrollCalls.push([planId, moduleId]);
+    return of({});
+  }
+}
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -19,13 +32,15 @@ const plaene = [
 describe('ModuleCatalog', () => {
   let fixture: ComponentFixture<ModuleCatalog>;
   let component: ModuleCatalog;
+  let api: FakeSemesterPlanApi;
 
   // Standard: Katalog geladen, Modul 1 ist in Semester 1 eingeplant
   function setup(options: { status?: LoadStatus; assignable?: SemesterPlan[] } = {}) {
+    api = new FakeSemesterPlanApi();
     TestBed.configureTestingModule({
       imports: [ModuleCatalog],
       // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: SemesterPlanApi, useValue: api }],
     });
     fixture = TestBed.createComponent(ModuleCatalog);
     component = fixture.componentInstance;
@@ -116,10 +131,19 @@ describe('ModuleCatalog', () => {
   });
 
   describe('Einplanen', () => {
-    it('meldet Modul und gewaehlten Semesterplan an den Modulplaner', () => {
+    const enrollButtons = () => fixture.debugElement.queryAll(By.directive(EnrollButton));
+
+    it('nutzt bei noch nicht eingeplanten Modulen den EnrollButton mit den Semesterplaenen', () => {
       setup();
-      const emitted: { module: Module; plan: SemesterPlan }[] = [];
-      component.enroll.subscribe((event) => emitted.push(event));
+      // Modul 1 ist eingeplant, deshalb nur bei Modul 2 und 3
+      expect(enrollButtons().map((el) => (el.componentInstance as EnrollButton).module().id)).toEqual([2, 3]);
+      expect((enrollButtons()[0].componentInstance as EnrollButton).semesterPlans()).toEqual(plaene);
+    });
+
+    it('meldet dem Modulplaner, wenn ueber den EnrollButton eingeplant wurde', () => {
+      setup();
+      let emitted = 0;
+      component.enrolled.subscribe(() => emitted++);
 
       // "Einplanen" bei Datenbanken oeffnen und Semester 2 waehlen
       (items()[1].querySelector('button') as HTMLButtonElement).click();
@@ -127,7 +151,8 @@ describe('ModuleCatalog', () => {
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
       menuItems.find((b) => b.textContent?.includes('Semester 2'))!.click();
 
-      expect(emitted).toEqual([{ module: katalog[1], plan: plaene[1] }]);
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+      expect(emitted).toBe(1);
     });
   });
 });

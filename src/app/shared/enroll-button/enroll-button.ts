@@ -32,7 +32,6 @@ export class EnrollButton {
   // Einen neuen Plan legt man im Modulplaner an.
   assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
-  // TODO: ModulePlanner soll diesen Button nutzen statt eigener addModule-Logik (module-planner.ts)
   addModule(module: Module, plan: SemesterPlan): void {
     if (plan.id === null) return; // Luecke: nicht befuellbar, siehe assignableSemesterPlans
     this.api.createEnrollment(plan.id, module.id).subscribe ({
