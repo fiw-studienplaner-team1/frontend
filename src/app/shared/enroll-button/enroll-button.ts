@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
+import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
 
 @Component({
   imports: [MatButtonModule, MatMenuModule],
@@ -17,6 +18,7 @@ import { MatMenuModule } from '@angular/material/menu';
 export class EnrollButton {
   private api = inject(SemesterPlanApi);
   private snackBar = inject(MatSnackBar);
+  private errorSnackbar = inject(ErrorSnackbar);
   private router = inject(Router);
 
   module = input.required<Module>();
@@ -44,13 +46,7 @@ export class EnrollButton {
         }
         this.enrolled.emit();
       },
-      error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht eingeplant werden.'),
+      error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht eingeplant werden.'),
     });
   }
-
-  private showError(err: HttpErrorResponse, fallback: string): void {
-    const message = err.error?.message ?? fallback;
-    this.snackBar.open(message, 'Schließen', { duration: 5000 });
-  }
-
 }
