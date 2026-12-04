@@ -2,7 +2,8 @@
    - Optik von Material-Komponenten (mat-card border-radius, mat-card-title font-size) gehoert ins globale Theme, nicht hierher.
    - Abstaende und Breakpoints (600px / 900px) an zentrale Werte anpassen.
    Das Layout (Grid, Spalten) darf hier bleiben.
-   Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten. */
+   Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten.
+   Styles der Semesterkachel und des Modulkatalogs stehen in semester-plan-card.css und module-catalog.css. */
 /* TODO Wording: Im Refinement darauf achten, dass Klassennamen mit "semester" eigentlich den SemesterPlan meinen
    (z. B. "semester-..." -> "semester-plan-..."). Semester hat noch kein DTO und wird im FE nur ueber semesterLabel angezeigt. */
 .module-planner-container {
@@ -12,12 +13,9 @@
     gap: 1rem;
 }
 
+/* Kopie aus semester-plan-card.css (hier fuer die gestrichelten Kacheln), spaeter in globale styles.css */
 mat-card {
     border-radius: 1rem;
-}
-
-mat-card-title {
-    font-size: 1.25rem;
 }
 
 .module-planner-header {
@@ -62,112 +60,6 @@ mat-card-title {
     min-width: 0;
 }
 
-.semester-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-}
-
-/* Aktuelles SemesterPlan: Rahmen und Obertitel "Aktuelles Semester" in der Primaerfarbe.
-   Rahmen ueber die Material-Variablen der Karte, statt border zu ueberschreiben. */
-.current-semester {
-    --mat-card-outlined-outline-color: var(--mat-sys-primary);
-    --mat-card-outlined-outline-width: 2px;
-}
-
-.current-semester-label {
-    color: var(--mat-sys-primary);
-}
-
-/* Urlaubs- und AuslandssemesterPläne: getoenter Hintergrund und farbiger Typ-Text.
-   Bewusst andere Farben als das Blau des aktuellen Semesters, damit beides gleichzeitig erkennbar bleibt.
-   Eigene Farben, weil das Theme (azure/blue) keinen warmen Ton hat; Text erfuellt den Kontrast 4,5:1.
-   TODO Design: Beim zentralen Design in das Theme uebernehmen. */
-.semester-plan-type-urlaub {
-    --mat-card-outlined-container-color: #fff4d6;
-    --semester-plan-type-text-color: #6b4500;
-}
-
-.semester-plan-type-ausland {
-    --mat-card-outlined-container-color: #ddf3ee;
-    --semester-plan-type-text-color: #00594c;
-}
-
-/* Icon, Typ und Trennpunkt bleiben zusammen in einer Zeile */
-.semester-plan-type-label {
-    color: var(--semester-plan-type-text-color);
-    white-space: nowrap;
-}
-
-/* Kachelkopf von SemesterPlänen: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
-   (sonst werden auf dem Handy die Buttons aus der Kachel gedrueckt) */
-.semester-card-header > :first-child {
-    flex: 1;
-    min-width: 0;
-}
-
-.semester-ects {
-    flex-shrink: 0;
-}
-
-/* Icon so gross wie der Text und auf einer Linie damit */
-.semester-plan-type-icon {
-    font-size: 1rem;
-    width: 1rem;
-    height: 1rem;
-    vertical-align: -0.15rem;
-}
-
-/* SemesterPlan - ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
-   Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
-.semester-ects {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.5rem 0 0;
-    white-space: nowrap;
-}
-
-/* Listeneintraege buendig mit Kartentitel und Suchfeld (Material rueckt sonst zusaetzlich 16px ein).
-   Doppelte Klasse noetig, weil Material selbst mit zwei Klassen (.mdc-list-item--with-trailing-meta.mdc-list-item) setzt. */
-.mat-mdc-list-item.mdc-list-item {
-    padding-inline: 0;
-}
-
-/* Modulname als Link: sieht aus wie normaler Text, Unterstreichung erst beim Hovern/Fokus */
-.module-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.module-link:hover,
-.module-link:focus-visible {
-    text-decoration: underline;
-}
-
-/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
-   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
-   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
-.module-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.hint {
-    margin: 0;
-    color: var(--mat-sys-on-surface-variant);
-}
-
-/* Kleiner Abstand zwischen Obertitel ("Modulkatalog") und Titel darunter */
-mat-card-subtitle + mat-card-title {
-    margin-top: 0.25rem;
-}
-
 /* Gestrichelte SemesterPlan Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
    Nur der Rahmen ist gestrichelt, Rundung kommt wie bei allen Karten von mat-card. */
 .semester-placeholder {
@@ -202,16 +94,6 @@ mat-card-subtitle + mat-card-title {
 }
 
 @media (min-width: 600px) {
-    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
-    .module-name {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        white-space: normal;
-    }
-
     .module-planner-container {
         padding: 2rem;
         gap: 1.5rem;

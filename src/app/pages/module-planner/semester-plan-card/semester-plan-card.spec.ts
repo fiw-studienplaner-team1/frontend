@@ -1,0 +1,155 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Module } from '../../../models/module';
+import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
+import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
+import { SemesterPlanCard } from './semester-plan-card';
+
+const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' };
+const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' };
+
+const belegungen: Enrollment[] = [
+  { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 },
+  { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4 },
+];
+const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'Semester 1', modules: belegungen };
+const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [] };
+const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'Semester 3', modules: [] };
+
+describe('SemesterPlanCard', () => {
+  let fixture: ComponentFixture<SemesterPlanCard>;
+  let component: SemesterPlanCard;
+
+  function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; canDelete?: boolean } = {}) {
+    localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
+    TestBed.configureTestingModule({
+      imports: [SemesterPlanCard],
+      // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
+      providers: [provideRouter([])],
+    });
+    fixture = TestBed.createComponent(SemesterPlanCard);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('plan', plan);
+    fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2]);
+    fixture.componentRef.setInput('moduleById', options.moduleById ?? new Map([[1, prog1], [2, db]]));
+    fixture.componentRef.setInput('isCurrentSemester', options.isCurrentSemester ?? false);
+    fixture.componentRef.setInput('canDelete', options.canDelete ?? false);
+    fixture.detectChanges();
+  }
+
+  const element = () => fixture.nativeElement as HTMLElement;
+  const buttonWithText = (text: string) =>
+    Array.from(element().querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
+
+  describe('Anzeige', () => {
+    it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
+      setup();
+      expect(element().textContent).toContain('Semester 1');
+      expect(element().textContent).toContain('2 Module');
+      expect(element().textContent).toContain('11/30 ECTS');
+      expect(component.totalEcts()).toBe(11);
+    });
+
+    it('zeigt bei einem leeren Semester den Hinweis und 0 ECTS', () => {
+      setup(semester2);
+      expect(element().textContent).toContain('Noch keine Module geplant.');
+      expect(element().textContent).toContain('0/30 ECTS');
+    });
+
+    it('zeigt die Modulnummer aus dem Modulkatalog und verlinkt mit Slug', () => {
+      setup();
+      const link = element().querySelector('.module-link') as HTMLElement;
+      expect(link.textContent).toContain('B11 Programmierung 1');
+      expect(link.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+    });
+
+    it('verlinkt ohne Slug und ohne Modulnummer, solange der Modulkatalog noch laedt', () => {
+      setup(semester1, { moduleById: new Map() });
+      const link = element().querySelector('.module-link') as HTMLElement;
+      expect(component.getModuleNumber(belegungen[0])).toBe('');
+      expect(link.getAttribute('href')).toBe('/module/1?from=module-planner');
+    });
+
+    it('hebt das aktuelle Semester hervor', () => {
+      setup(semester1, { isCurrentSemester: true });
+      expect(element().querySelector('mat-card')!.classList).toContain('current-semester');
+      expect(element().textContent).toContain('Aktuelles Semester');
+    });
+  });
+
+  describe('Semestertyp', () => {
+    it('zeigt einen Button mit beschreibendem aria-label', () => {
+      setup();
+      const button = element().querySelector('.semester-plan-type-button') as HTMLElement;
+      expect(button.getAttribute('aria-label')).toBe('Semestertyp von Semester 1 ändern');
+    });
+
+    it('speichert den gewaehlten Typ und kennzeichnet die Kachel', () => {
+      setup();
+
+      component.setSemesterPlanType('URLAUB');
+      fixture.detectChanges();
+
+      expect(TestBed.inject(SemesterPlanTypeStorage).getSemesterPlanType(100)).toBe('URLAUB');
+      expect(element().querySelector('mat-card')!.classList).toContain('semester-plan-type-urlaub');
+      expect(element().querySelector('.semester-plan-type-label')!.textContent).toContain('Urlaubssemester');
+    });
+
+    it('zeigt bei einer Luecke keinen Button und speichert keinen Typ', () => {
+      setup(luecke);
+
+      component.setSemesterPlanType('URLAUB');
+
+      expect(element().querySelector('.semester-plan-type-button')).toBeNull();
+      expect(localStorage.getItem('semesterPlanTypes')).toBeNull();
+      expect(component.semesterPlanType()).toBe('REGULAER');
+    });
+  });
+
+  describe('Aktionen', () => {
+    it('meldet "Entfernen" einer Belegung an den Modulplaner', () => {
+      setup();
+      const emitted: Enrollment[] = [];
+      component.deleteEnrollment.subscribe((e) => emitted.push(e));
+
+      buttonWithText('Entfernen').click();
+
+      expect(emitted).toEqual([belegungen[0]]);
+    });
+
+    it('meldet "Verschieben" mit dem gewaehlten Zielsemester an den Modulplaner', () => {
+      setup();
+      const emitted: { enrollment: Enrollment; targetPlan: SemesterPlan }[] = [];
+      component.moveEnrollment.subscribe((e) => emitted.push(e));
+
+      buttonWithText('Verschieben').click();
+      fixture.detectChanges();
+      const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
+      // Das eigene Semester steht nicht im Menue
+      expect(menuItems.map((b) => b.textContent?.trim())).toEqual(['Semester 2']);
+      menuItems[0].click();
+
+      expect(emitted).toEqual([{ enrollment: belegungen[0], targetPlan: semester2 }]);
+    });
+
+    it('sperrt das Entfernen des Semesters, wenn es nicht erlaubt ist', () => {
+      setup(semester2, { canDelete: false });
+      expect((element().querySelector('.delete-semester-plan') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('meldet "Semester entfernen" an den Modulplaner, wenn es erlaubt ist', () => {
+      setup(semester2, { canDelete: true });
+      let emitted = 0;
+      component.deleteSemesterPlan.subscribe(() => emitted++);
+
+      (element().querySelector('.delete-semester-plan') as HTMLButtonElement).click();
+
+      expect(emitted).toBe(1);
+    });
+
+    it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
+      setup(luecke);
+      expect(element().querySelector('mat-card')!.classList).toContain('cdk-drop-list-disabled');
+    });
+  });
+});

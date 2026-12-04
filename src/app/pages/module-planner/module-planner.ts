@@ -1,39 +1,29 @@
 import { Component, signal, OnInit, inject, computed} from '@angular/core';
 import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
-import {MatListModule} from '@angular/material/list';
-import {MatMenuModule} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
+import { Enrollment, SemesterPlan, getSemesterLabelByDate } from '../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
-import { Module, getModuleSlug } from '../../models/module';
+import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
-import {CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
+import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, filter, range } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleCatalog } from './module-catalog/module-catalog';
+import { MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 
-// Hinweis: Lokales,komponenten-internes Hilfsinterface. Muss nicht nach /models,
-// da es nur innerhalb dieser Komponente verwendet wird.
-// Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
-// aus einem Semesterplan heraus) wird nicht nur die Belegung, sondern auch ihr
-// bisheriger Plan mitgeschickt - noetig, um per PUT zu verschieben statt per POST
-// neu einzuplanen.
-interface MovedEnrollment {
-  enrollment: Enrollment;
-  sourcePlanId: number;
-}
-
+// Seite Modulplaner: Semesterkacheln (SemesterPlanCard) links, Modulkatalog (ModuleCatalog) rechts.
+// Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
+// Aktionen per Output. So laedt nach jeder Aenderung eine Stelle neu, und alle Teile zeigen denselben Stand.
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
-    CdkDrag, CdkDropList, CdkDropListGroup, ModuleCatalog],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
+    CdkDropListGroup, ModuleCatalog, SemesterPlanCard],
   selector: 'app-module-planner',
   styleUrl: './module-planner.css',
   templateUrl: './module-planner.html',
@@ -79,35 +69,6 @@ assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => pla
 // Vergleich ueber den Text (z. B. "WiSe 2026/27"), Regel siehe getSemesterLabelByDate in models/semester-plan.ts.
 // Wird einmal beim Oeffnen berechnet.
 readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
-
-// Semestertypen fuer das Auswahlmenue in der Semesterkachel und ihre Anzeigetexte
-readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
-readonly semesterPlanTypeLabel = SEMESTER_PLAN_TYPE_LABEL;
-
-// Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
-readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
-  REGULAER: '',
-  URLAUB: 'beach_access',
-  AUSLAND: 'flight',
-};
-
-// Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
-getModuleNumber(enrollment: Enrollment): string {
-  return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';
-}
-
-// Link zur Moduldetailseite mit lesbarem URL-Teil (Slug), z. B. /module/1/b11-programmierung-1.
-// Mit Slug muss die Detailseite die URL nicht per zweiter Navigation korrigieren,
-// dadurch fuehrt "Zurueck" (BackButton) wieder zum Modulplaner.
-// Solange der Modulkatalog noch nicht geladen ist, fehlt der Slug; dann ergaenzt ihn die Detailseite.
-getModuleLink(moduleId: number): (string | number)[] {
-  const module = this.moduleById().get(moduleId);
-  return module ? ['/module', moduleId, getModuleSlug(module)] : ['/module', moduleId];
-}
-
-getTotalEcts(plan:SemesterPlan): number {
-  return plan.modules.reduce((sum, module) => sum + module.ects, 0);
-}
 
 // Prueft, ob ein bestimmtes Modul bereits eingeplant ist,
 // z.B. um im Modulkatalog "Eingeplant" anzuzeigen
@@ -303,20 +264,8 @@ loadSemesterPlans(): void {
     });
 }
 
-
 isCurrentSemester(plan: SemesterPlan): boolean {
   return plan.semesterLabel === this.currentSemesterLabel;
-}
-
-// Typ eines Semesterplans (regulaer, Urlaub, Ausland); gespeichert vorerst nur im Browser (siehe SemesterPlanTypeStorage)
-getSemesterPlanType(plan: SemesterPlan): SemesterPlanType {
-  if (plan.id === null) return 'REGULAER'; // Luecken haben keinen gespeicherten Typ
-  return this.semesterPlanTypeStorage.getSemesterPlanType(plan.id);
-}
-
-setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
-  if (plan.id === null) return; // Luecken haben keinen echten Plan, nichts zu speichern
-  this.semesterPlanTypeStorage.setSemesterPlanType(plan.id, type);
 }
 
   ngOnInit(): void {
