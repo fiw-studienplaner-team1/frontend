@@ -12,6 +12,8 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { ModuleCatalog } from './module-catalog/module-catalog';
+import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
+import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
@@ -159,10 +161,9 @@ describe('ModulePlanner', () => {
 
   describe('Anzeige', () => {
     it('zeigt bei eingeplanten Modulen die Modulnummer aus dem Katalog statt der internen ID', () => {
-      const { component, fixture } = setup();
+      const { fixture } = setup();
       const eingeplant = fixture.nativeElement.querySelector('.semester-range .module-link').textContent;
       expect(eingeplant).toContain('B11 Programmierung 1');
-      expect(component.getModuleNumber(plaene[0].modules[0])).toBe('B11');
     });
 
     it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
@@ -227,13 +228,9 @@ describe('ModulePlanner', () => {
     });
   });
 
+  // Hilfsmethoden der Semesterkachel (ECTS-Summe, Modulnummer, Semestertyp) testet
+  // semester-plan-card/semester-plan-card.spec.ts
   describe('Hilfsmethoden', () => {
-    it('getTotalEcts summiert die ECTS eines Plans', () => {
-      const { component } = setup();
-      expect(component.getTotalEcts(plaene[0])).toBe(6);
-      expect(component.getTotalEcts(plaene[1])).toBe(0);
-    });
-
     it('isPlanned erkennt eingeplante Module', () => {
       const { component } = setup();
       expect(component.isPlanned(1)).toBe(true);
@@ -265,6 +262,36 @@ describe('ModulePlanner', () => {
       // CdkDropList sucht seine Gruppe bei den Elementen darueber (auf dem eigenen Element ist sie bewusst leer)
       expect(dropLists.length).toBe(3); // 2 Semester + Katalog
       expect(dropLists.every((el) => el.parent!.injector.get(CDK_DROP_LIST_GROUP, null) === group)).toBe(true);
+    });
+  });
+
+  describe('Semesterkachel', () => {
+    const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
+
+    it('verschiebt, wenn eine Semesterkachel "Verschieben" meldet', () => {
+      const { fixture } = setup();
+      const enrollment = plaene[0].modules[0];
+
+      cards(fixture)[0].moveEnrollment.emit({ enrollment, targetPlan: plaene[1] });
+
+      expect(api.moveCalls).toEqual([[100, 10, 200]]);
+    });
+
+    it('fragt nach und entfernt, wenn eine Semesterkachel "Entfernen" meldet', () => {
+      const { fixture } = setup();
+
+      cards(fixture)[0].deleteEnrollment.emit(plaene[0].modules[0]);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteCalls).toEqual([[100, 10]]);
+    });
+
+    it('gibt jeder Kachel mit, ob sie das aktuelle Semester ist und ob sie entfernt werden darf', () => {
+      const { fixture } = setup();
+      // Semester 2 ist das letzte und leer, Semester 1 hat ein Modul
+      expect(cards(fixture).map((card) => card.canDelete())).toEqual([false, true]);
+      expect(cards(fixture).map((card) => card.isCurrentSemester())).toEqual([false, false]);
     });
   });
 
@@ -524,9 +551,9 @@ describe('ModulePlanner', () => {
     });
 
     it('kennzeichnet ein Urlaubssemester mit Text und Hintergrund', () => {
-      const { fixture, component } = setup();
+      const { fixture } = setup();
 
-      component.setSemesterPlanType(plaene[1], 'URLAUB');
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'URLAUB');
       fixture.detectChanges();
 
       const typedCards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-urlaub'));
@@ -542,7 +569,7 @@ describe('ModulePlanner', () => {
 
     it('laesst im Auslandssemester weiterhin Module einplanen', () => {
       const { component } = setup();
-      component.setSemesterPlanType(plaene[1], 'AUSLAND');
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
 
       component.addEnrollment(katalog[1], plaene[1]);
 
@@ -551,11 +578,11 @@ describe('ModulePlanner', () => {
 
     it('entfernt den gespeicherten Typ, wenn das Semester entfernt wird', () => {
       const { component } = setup();
-      component.setSemesterPlanType(plaene[1], 'AUSLAND');
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
 
       component.confirmDeleteSemesterPlan(plaene[1]);
 
-      expect(component.getSemesterPlanType(plaene[1])).toBe('REGULAER');
+      expect(TestBed.inject(SemesterPlanTypeStorage).getSemesterPlanType(200)).toBe('REGULAER');
     });
   });
 
@@ -691,14 +718,7 @@ describe('ModulePlanner', () => {
       expect(dropLists.filter((list) => list.data !== gap && list.data !== undefined).every((list) => !list.disabled)).toBe(true);
     });
 
-    it('speichert fuer eine Luecke keinen Semestertyp im Browser', () => {
-      const { component } = setupWithGap();
-
-      component.setSemesterPlanType(gap, 'URLAUB');
-
-      expect(localStorage.getItem('semesterPlanTypes')).toBeNull();
-      expect(component.getSemesterPlanType(gap)).toBe('REGULAER');
-    });
+    // Dass fuer eine Luecke kein Semestertyp gespeichert wird, testet semester-plan-card.spec.ts
 
     it('ruft fuer eine Luecke weder Einplanen noch Verschieben im Backend auf', () => {
       const { component } = setupWithGap();
