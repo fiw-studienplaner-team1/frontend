@@ -5,19 +5,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatMenuModule } from '@angular/material/menu';
 import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { CYCLE_SHORT_LABEL, Module, getModuleSlug } from '../../../models/module';
 import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
+import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 
 // Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
-// in ein Semester ziehen oder ueber "Einplanen" einplanen.
-// Zeigt nur an: Das Einplanen selbst (Backend-Aufruf, Neuladen) macht der Modulplaner (Output enroll).
+// in ein Semester ziehen oder ueber "Einplanen" (EnrollButton) einplanen.
+// Drag-and-Drop meldet der Modulplaner selbst ans Backend. "Einplanen" ruft das Backend im EnrollButton auf,
+// danach meldet der Katalog per Output enrolled, damit der Modulplaner neu laedt.
 @Component({
   selector: 'app-module-catalog',
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, MatMenuModule, RouterLink,
-    CdkDrag, CdkDropList],
+  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, RouterLink,
+    CdkDrag, CdkDropList, EnrollButton],
   templateUrl: './module-catalog.html',
   styleUrl: './module-catalog.css',
 })
@@ -29,7 +30,8 @@ export class ModuleCatalog {
   // Semesterplaene, in die man ueber "Einplanen" einplanen kann (ohne Luecken)
   assignableSemesterPlans = input.required<SemesterPlan[]>();
 
-  enroll = output<{ module: Module; plan: SemesterPlan }>();
+  // Ein Modul wurde ueber "Einplanen" eingeplant: Modulplaner laedt die Semesterplaene neu
+  enrolled = output<void>();
 
   search = signal<string>('');
 

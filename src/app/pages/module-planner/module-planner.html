@@ -70,7 +70,7 @@
                 [status]="catalogStatus()"
                 [enrollmentByModuleId]="enrollmentByModuleId()"
                 [assignableSemesterPlans]="assignableSemesterPlans()"
-                (enroll)="addEnrollment($event.module, $event.plan)" />
+                (enrolled)="loadSemesterPlans()" />
         </div>
         
     </div>

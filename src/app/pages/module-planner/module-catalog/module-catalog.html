@@ -29,22 +29,15 @@
                     [routerLink]="getModuleLink(module)" [queryParams]="{ from: 'module-planner' }">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
                 <span matListItemLine>{{ module.ects }} ECTS · {{ module.cycle ? cycleShortLabel[module.cycle] : 'kein fester Turnus' }}@if (planned) {<span class="planned-label"> · eingeplant in {{ planned.plan.semesterLabel }}</span>}</span>
 
-                <!-- Nur der Button steht im @if: Ein @if mit mehreren Elementen wuerde Material nicht
-                     in den rechten Platz (matListItemMeta) einsortieren, der Button waere dann unsichtbar. -->
+                <!-- "Einplanen" mit Semesterauswahl, wie auf der Detailseite (EnrollButton plant selbst im Backend ein).
+                     Nur ein Element im @if: Bei mehreren wuerde Material es nicht in den rechten Platz (matListItemMeta)
+                     einsortieren, der Button waere dann unsichtbar. -->
                 @if (!planned) {
-                    <button mat-button matListItemMeta
-                        [matMenuTriggerFor]="semesterMenu"
-                        [disabled]="assignableSemesterPlans().length === 0">
-                        Einplanen
-                    </button>
+                    <app-enroll-button matListItemMeta
+                        [module]="module"
+                        [semesterPlans]="assignableSemesterPlans()"
+                        (enrolled)="enrolled.emit()" />
                 }
-                <mat-menu #semesterMenu="matMenu">
-                    @for (plan of assignableSemesterPlans(); track plan.id) {
-                        <button mat-menu-item (click)="enroll.emit({ module, plan })">
-                        {{ plan.semesterLabel }}
-                        </button>
-                    }
-                </mat-menu>
             </mat-list-item>
             } @empty {
                 <p class="hint">Keine Module gefunden.</p>
