@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModulePrerequisitesApi } from './module-prerequisites-api';
 import { PrerequisiteEdge } from '../models/prerequisite';
+import { API_URL } from './api.config';
 
 /*
  * Testdaten (eine Kante pro Zeile in module_prerequisites):
@@ -42,7 +43,7 @@ describe('ModulePrerequisitesApi', () => {
       let result: PrerequisiteEdge[] = [];
       service.getAllPrerequisites().subscribe((data) => (result = data));
 
-      const request = httpTesting.expectOne('http://localhost:8080/prerequisites');
+      const request = httpTesting.expectOne(`${API_URL}/prerequisites`);
       expect(request.request.method).toBe('GET');
       request.flush(ALL_PREREQUISITES);
 
@@ -55,7 +56,7 @@ describe('ModulePrerequisitesApi', () => {
     it('getPredecessorsByModuleNumber ruft /predecessors/{moduleNumber} auf', () => {
       service.getPredecessorsByModuleNumber('B34').subscribe();
 
-      const request = httpTesting.expectOne('http://localhost:8080/predecessors/B34');
+      const request = httpTesting.expectOne(`${API_URL}/predecessors/B34`);
       expect(request.request.method).toBe('GET');
       request.flush([]);
     });
@@ -63,7 +64,7 @@ describe('ModulePrerequisitesApi', () => {
     it('getSuccessorsByModuleNumber ruft /successors/{moduleNumber} auf', () => {
       service.getSuccessorsByModuleNumber('B11').subscribe();
 
-      const request = httpTesting.expectOne('http://localhost:8080/successors/B11');
+      const request = httpTesting.expectOne(`${API_URL}/successors/B11`);
       expect(request.request.method).toBe('GET');
       request.flush([]);
     });

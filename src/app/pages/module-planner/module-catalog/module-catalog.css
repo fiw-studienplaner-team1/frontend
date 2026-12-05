@@ -1,0 +1,74 @@
+/* Kopie aus module-planner.css (dort fuer die Semesterkacheln gebraucht), spaeter in globale styles.css.
+   Angular wendet die Styles einer Komponente nur auf ihr eigenes Template an, deshalb hier noch einmal. */
+mat-card {
+    border-radius: 1rem;
+}
+
+mat-card-title {
+    font-size: 1.25rem;
+}
+
+/* Kleiner Abstand zwischen Obertitel ("Modulkatalog") und Titel darunter */
+mat-card-subtitle + mat-card-title {
+    margin-top: 0.25rem;
+}
+
+/* Listeneintraege buendig mit Kartentitel und Suchfeld (Material rueckt sonst zusaetzlich 16px ein).
+   Doppelte Klasse noetig, weil Material selbst mit zwei Klassen (.mdc-list-item--with-trailing-meta.mdc-list-item) setzt. */
+.mat-mdc-list-item.mdc-list-item {
+    padding-inline: 0;
+}
+
+/* Modulname als Link: sieht aus wie normaler Text, Unterstreichung erst beim Hovern/Fokus */
+.module-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.module-link:hover,
+.module-link:focus-visible {
+    text-decoration: underline;
+}
+
+/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
+   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
+   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
+.module-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.hint {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+@media (min-width: 600px) {
+    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
+    .module-name {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        white-space: normal;
+    }
+}
+/* Ende der Kopie */
+
+/* Eingeplantes Modul = Belegung im Katalog: Text ausgegraut (hat keinen Button) */
+.planned-module .module-link,
+.planned-module [matListItemLine] {
+    opacity: 0.5;
+}
+
+/* Suchfeld mit Abstand zum Titel und zur Liste. Der leere Platz fuer Fehlermeldungen unter dem
+   Feld ist per subscriptSizing="dynamic" (im HTML) entfernt, deshalb hier ein fester Abstand. */
+.suchfeld {
+    width: 100%;
+    margin: 1rem 0 0.5rem;
+}

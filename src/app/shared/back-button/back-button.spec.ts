@@ -66,11 +66,11 @@ describe('BackButton', () => {
   });
 
   it('nutzt eine eigene fallbackUrl, wenn sie gesetzt ist', () => {
-    fixture.componentRef.setInput('fallbackUrl', '/moduleplanner');
+    fixture.componentRef.setInput('fallbackUrl', '/module-planner');
     lastSuccessfulNavigation.set(navigation(null));
 
     click();
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/moduleplanner');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/module-planner');
   });
 });

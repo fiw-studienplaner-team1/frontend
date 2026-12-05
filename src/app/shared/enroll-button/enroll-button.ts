@@ -1,12 +1,13 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { SemesterplanApi } from '../../services/semesterplan-api';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Module, getModuleShortLabel } from '../../models/module';
-import { SemesterPlan } from '../../models/semesterplan';
+import { SemesterPlan } from '../../models/semester-plan';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
+import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
 
 @Component({
   imports: [MatButtonModule, MatMenuModule],
@@ -15,9 +16,10 @@ import { MatMenuModule } from '@angular/material/menu';
   templateUrl: './enroll-button.html',
 })
 export class EnrollButton {
-  private api = inject(SemesterplanApi);
-  private snackBar = inject(MatSnackBar);
-  private router = inject(Router);
+  private readonly semesterPlanApi = inject(SemesterPlanApi);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly errorSnackbar = inject(ErrorSnackbar);
+  private readonly router = inject(Router);
 
   module = input.required<Module>();
   semesterPlans = input.required<SemesterPlan[]>();
@@ -28,29 +30,22 @@ export class EnrollButton {
 
   // Nur echte Semesterplaene: Luecken (id null) aus GET /semesterplans kann man nicht befuellen.
   // Einen neuen Plan legt man im Modulplaner an.
-  availablePlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
+  assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
-  // TODO: Moduleplanner soll diesen Button nutzen statt eigener addModule-Logik (moduleplanner.ts)
-  addModule(module: Module, plan: SemesterPlan): void {
-    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe availablePlans
-    this.api.addEnrollment(plan.id, module.id).subscribe ({
+  createEnrollment(module: Module, plan: SemesterPlan): void {
+    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe assignableSemesterPlans
+    this.semesterPlanApi.createEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';
         const snackBarRef = this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, action, {
           duration: 3000,
         });
         if (this.showPlannerLink()) {
-          snackBarRef.onAction().subscribe(() => this.router.navigate(['/moduleplanner']));
+          snackBarRef.onAction().subscribe(() => this.router.navigate(['/module-planner']));
         }
         this.enrolled.emit();
       },
-      error: (err: HttpErrorResponse) => this.showError(err, 'Modul konnte nicht eingeplant werden.'),
+      error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht eingeplant werden.'),
     });
   }
-
-  private showError(err: HttpErrorResponse, fallback: string): void {
-    const message = err.error?.message ?? fallback;
-    this.snackBar.open(message, 'Schließen', { duration: 5000 });
-  }
-
 }

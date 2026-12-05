@@ -1,4 +1,4 @@
-import { getModuleShortLabel, getModuleSlug, Module } from './module';
+import { CYCLE_SHORT_LABEL, getModuleShortLabel, getModuleSlug, Module } from './module';
 
 const testModul: Module = {
   id: 1,
@@ -36,5 +36,14 @@ describe('getModuleSlug', () => {
   it('wandelt den Punkt in der Modulnummer in einen Bindestrich um', () => {
     expect(getModuleSlug({ ...testModul, moduleNumber: 'B34.1', name: 'Softwareentwicklungsprojekt' }))
       .toBe('b34-1-softwareentwicklungsprojekt');
+  });
+});
+
+// Ersetzt den frueheren Test zu ModulePlanner.cycleLabel()
+describe('CYCLE_SHORT_LABEL', () => {
+  it('liefert die Kurzform des Turnus', () => {
+    expect(CYCLE_SHORT_LABEL.WISE).toBe('WiSe');
+    expect(CYCLE_SHORT_LABEL.SOSE).toBe('SoSe');
+    expect(CYCLE_SHORT_LABEL.SONST).toBe('kein fester Turnus');
   });
 });

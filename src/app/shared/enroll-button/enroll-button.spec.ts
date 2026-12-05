@@ -6,7 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../../models/module';
-import { SemesterPlan } from '../../models/semesterplan';
+import { API_URL } from '../../services/api.config';
+import { SemesterPlan } from '../../models/semester-plan';
 
 const testModul: Module = {
   id: 1,
@@ -64,7 +65,7 @@ describe('EnrollButton', () => {
     fixture.componentRef.setInput('semesterPlans', [testLuecke, testPlan]);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.availablePlans()).toEqual([testPlan]);
+    expect(fixture.componentInstance.assignableSemesterPlans()).toEqual([testPlan]);
   });
 
   it('ist deaktiviert, wenn es nur Lücken ohne Semesterplan gibt', () => {
@@ -78,9 +79,9 @@ describe('EnrollButton', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
 
-    const anfrage = httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments');
+    const anfrage = httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`);
     expect(anfrage.request.method).toBe('POST');
     expect(anfrage.request.body).toEqual({ moduleId: 1 });
     anfrage.flush({});
@@ -91,8 +92,8 @@ describe('EnrollButton', () => {
   it('nennt in der Bestätigung das Kürzel des Moduls', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
-    fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
   });
@@ -100,8 +101,8 @@ describe('EnrollButton', () => {
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
-    fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
   });
@@ -112,20 +113,20 @@ describe('EnrollButton', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue(fakeRef);
     const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    fixture.componentInstance.addModule(testModul, testPlan);
-    httpMock.expectOne('http://localhost:8080/semesterplans/7/enrollments').flush({});
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
-    expect(navigateSpy).toHaveBeenCalledWith(['/moduleplanner']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 
   it('sagt der Seite nicht Bescheid, wenn das Einplanen fehlschlägt', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock
-      .expectOne('http://localhost:8080/semesterplans/7/enrollments')
+      .expectOne(`${API_URL}/semesterplans/7/enrollments`)
       .flush('Fehler', { status: 500, statusText: 'Server Error' });
 
     expect(bescheidBekommen).toBe(false);

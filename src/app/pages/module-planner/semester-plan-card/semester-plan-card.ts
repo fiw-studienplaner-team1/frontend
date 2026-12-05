@@ -1,0 +1,90 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { Module, getModuleSlug } from '../../../models/module';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
+import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
+
+// Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
+// Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
+// aus einem Semesterplan heraus) wird nicht nur die Belegung, sondern auch ihr
+// bisheriger Plan mitgeschickt - noetig, um per PUT zu verschieben statt per POST
+// neu einzuplanen.
+export interface MovedEnrollment {
+  enrollment: Enrollment;
+  sourcePlanId: number;
+}
+
+// Eine Semesterkachel im Modulplaner: Semester mit ECTS, Semestertyp, Entfernen-Button und den eingeplanten Modulen.
+// Zeigt nur an: Einplanen, Verschieben und Entfernen (Backend-Aufruf, Neuladen) macht der Modulplaner (Outputs).
+// Nur der Semestertyp wird hier gespeichert, weil er vorerst nur im Browser liegt (siehe SemesterPlanTypeStorage).
+@Component({
+  selector: 'app-semester-plan-card',
+  imports: [MatCardModule, MatButtonModule, MatListModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
+    CdkDrag, CdkDropList],
+  templateUrl: './semester-plan-card.html',
+  styleUrl: './semester-plan-card.css',
+})
+export class SemesterPlanCard {
+  private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+
+  plan = input.required<SemesterPlan>();
+  // Ziele fuer "Verschieben" (ohne Luecken)
+  assignableSemesterPlans = input.required<SemesterPlan[]>();
+  // Module aus dem Modulkatalog nach ID, fuer Modulnummer und Slug der Belegungen; leer, solange der Katalog laedt
+  moduleById = input.required<ReadonlyMap<number, Module>>();
+  isCurrentSemester = input(false);
+  // Nur das letzte, leere Semester darf entfernt werden (Regel siehe canDeleteSemesterPlan im Modulplaner)
+  canDelete = input(false);
+
+  dropped = output<CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>>();
+  moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
+  deleteEnrollment = output<Enrollment>();
+  deleteSemesterPlan = output<void>();
+
+  // Semestertypen fuer das Auswahlmenue und ihre Anzeigetexte
+  readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
+  readonly semesterPlanTypeLabel = SEMESTER_PLAN_TYPE_LABEL;
+
+  // Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
+  readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
+    REGULAER: '',
+    URLAUB: 'beach_access',
+    AUSLAND: 'flight',
+  };
+
+  totalEcts = computed(() => this.plan().modules.reduce((sum, enrollment) => sum + enrollment.ects, 0));
+
+  // Typ des Semesterplans (regulaer, Urlaub, Ausland); gespeichert vorerst nur im Browser (siehe SemesterPlanTypeStorage)
+  semesterPlanType = computed<SemesterPlanType>(() => {
+    const planId = this.plan().id;
+    if (planId === null) return 'REGULAER'; // Luecken haben keinen gespeicherten Typ
+    return this.semesterPlanTypeStorage.getSemesterPlanType(planId);
+  });
+
+  setSemesterPlanType(type: SemesterPlanType): void {
+    const planId = this.plan().id;
+    if (planId === null) return; // Luecken haben keinen echten Plan, nichts zu speichern
+    this.semesterPlanTypeStorage.setSemesterPlanType(planId, type);
+  }
+
+  // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
+  getModuleNumber(enrollment: Enrollment): string {
+    return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';
+  }
+
+  // Link zur Moduldetailseite mit lesbarem URL-Teil (Slug), z. B. /module/1/b11-programmierung-1.
+  // Mit Slug muss die Detailseite die URL nicht per zweiter Navigation korrigieren,
+  // dadurch fuehrt "Zurueck" (BackButton) wieder zum Modulplaner.
+  // Solange der Modulkatalog noch nicht geladen ist, fehlt der Slug; dann ergaenzt ihn die Detailseite.
+  getModuleLink(moduleId: number): (string | number)[] {
+    const module = this.moduleById().get(moduleId);
+    return module ? ['/module', moduleId, getModuleSlug(module)] : ['/module', moduleId];
+  }
+}

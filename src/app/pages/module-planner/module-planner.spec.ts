@@ -1,0 +1,735 @@
+import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { HttpErrorResponse } from '@angular/common/http';
+import { NEVER, Observable, of, throwError } from 'rxjs';
+import { ModulePlanner } from './module-planner';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ModuleApi } from '../../services/module-api';
+import { Enrollment, SemesterPlan } from '../../models/semester-plan';
+import { Module } from '../../models/module';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { ModuleCatalog } from './module-catalog/module-catalog';
+import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
+import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
+
+const katalog: Module[] = [
+  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
+  { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' },
+  { id: 3, name: 'AWE-Modul', moduleNumber: 'B99', shortName: null, ects: 2, weeklyHours: 2, moduleType: null, cycle: null, moduleForm: null },
+];
+
+const plaene = [
+  {
+    id: 100,
+    semesterLabel: 'Semester 1',
+    modules: [{ id: 10, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 }],
+  },
+  { id: 200, semesterLabel: 'Semester 2', modules: [] },
+] as unknown as SemesterPlan[];
+
+class FakeApi {
+  modules$: Observable<Module[]> = of(katalog);
+  plans$: Observable<SemesterPlan[]> = of(plaene);
+  enroll$: Observable<unknown> = of({});
+  enrollCalls: [number, number][] = [];
+  semesterPlanLoads = 0;
+
+  update$: Observable<unknown> = of({});
+  delete$: Observable<void> = of(undefined);
+  moveCalls: [number, number, number][] = []; // [sourcePlanId, enrollmentId, targetPlanId]
+  deleteCalls: [number, number][] = []; // [planId, enrollmentId]
+
+  getAllModules() { return this.modules$; }
+  getAllSemesterPlans() { this.semesterPlanLoads++; return this.plans$; }
+
+  // ANGEPASST: war addEnrollModule
+  createEnrollment(planId: number, moduleId: number) {
+    this.enrollCalls.push([planId, moduleId]);
+    return this.enroll$;
+  }
+
+  moveEnrollment(sourcePlanId: number, enrollmentId: number, targetPlanId: number) {
+    this.moveCalls.push([sourcePlanId, enrollmentId, targetPlanId]);
+    return this.update$;
+  }
+
+  deleteEnrollmentById(planId: number, enrollmentId: number) {
+    this.deleteCalls.push([planId, enrollmentId]);
+    return this.delete$;
+  }
+
+  // Semester hinzufuegen / entfernen
+  createSemesterPlan$: Observable<SemesterPlan> = of({ id: 300, semesterLabel: 'Semester 3', modules: [] } as unknown as SemesterPlan);
+  createSemesterPlanCalls = 0;
+  deleteSemesterPlan$: Observable<void> = of(undefined);
+  deleteSemesterPlanCalls: number[] = []; // [planId]
+
+    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer createSemesterPlans)
+
+  createSemesterPlan() {
+    this.createSemesterPlanCalls++;
+    if (this.createSemesterPlanCalls === this.createSemesterPlanFailsAtCall) {
+      return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
+    }
+    return this.createSemesterPlan$;
+  }
+  deleteSemesterPlanById(planId: number) {
+    this.deleteSemesterPlanCalls.push(planId);
+    return this.deleteSemesterPlan$;
+  }
+}
+
+class FakeSnackBar {
+  messages: string[] = [];
+  open(message: string) { this.messages.push(message); }
+}
+
+class FakeConfirmService {
+  result$: Observable<boolean> = of(true);
+  confirmed: unknown[] = [];
+
+  confirm(data: unknown) {
+    this.confirmed.push(data);
+    return this.result$;
+  }
+}
+
+describe('ModulePlanner', () => {
+  let api: FakeApi;
+  let snack: FakeSnackBar;
+  let confirmService: FakeConfirmService; 
+
+  function setup(prepareApi?: (a: FakeApi) => void, prepareConfirm?: (c: FakeConfirmService) => void) {
+    localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
+    api = new FakeApi();
+    snack = new FakeSnackBar();
+    confirmService = new FakeConfirmService();
+    prepareApi?.(api);
+    prepareConfirm?.(confirmService);
+    TestBed.configureTestingModule({
+      imports: [ModulePlanner],
+      providers: [
+        { provide: SemesterPlanApi, useValue: api },
+        // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
+        { provide: ModuleApi, useValue: api },
+        { provide: MatSnackBar, useValue: snack },
+        { provide: ConfirmService, useValue: confirmService },
+        // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
+        provideRouter([]),
+      ],
+    });
+    const fixture = TestBed.createComponent(ModulePlanner);
+    fixture.detectChanges(); // ngOnInit
+    return { fixture, component: fixture.componentInstance };
+  }
+
+  it('should create', () => {
+    const { component } = setup();
+    expect(component).toBeTruthy();
+  });
+
+  describe('Laden', () => {
+    it('setzt beide Status auf "ok" nach erfolgreichem Laden', () => {
+      const { component } = setup();
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(component.modulesLoadStatus()).toBe('ok');
+      expect(component.modules().length).toBe(3);
+      expect(component.semesterPlans().length).toBe(2);
+    });
+
+    it('zeigt Ladehinweise, solange nichts geladen ist', () => {
+      const { fixture } = setup((a) => { a.modules$ = NEVER; a.plans$ = NEVER; });
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Semesterpläne werden geladen');
+      expect(text).toContain('Modulkatalog wird geladen');
+    });
+
+    it('setzt Status auf "fehler", wenn die Anfragen scheitern', () => {
+      const { component, fixture } = setup((a) => {
+        a.modules$ = throwError(() => new Error('x'));
+        a.plans$ = throwError(() => new Error('x'));
+      });
+      fixture.detectChanges();
+      expect(component.semesterPlansLoadStatus()).toBe('error');
+      expect(component.modulesLoadStatus()).toBe('error');
+      expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
+    });
+  });
+
+  describe('Anzeige', () => {
+    it('zeigt bei eingeplanten Modulen die Modulnummer aus dem Katalog statt der internen ID', () => {
+      const { fixture } = setup();
+      const eingeplant = fixture.nativeElement.querySelector('.semester-plan-range .module-link').textContent;
+      expect(eingeplant).toContain('B11 Programmierung 1');
+    });
+
+    it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
+      const { fixture } = setup();
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
+      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+
+      expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
+      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
+      // toBe oben stellt sicher, dass die Nummer nicht im versteckten Teil steckt;
+      // der ganze Link enthaelt weiterhin beides (fuer Screenreader)
+      expect(catalogLink.textContent).toContain('B11');
+      expect(catalogLink.textContent).toContain('Programmierung 1');
+    });
+
+    it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
+      const { fixture } = setup();
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
+      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+
+      expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+      expect(catalogLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+    });
+
+    it('verlinkt eingeplante Module ohne Slug, solange der Modulkatalog noch laedt', () => {
+      const { fixture } = setup((a) => (a.modules$ = NEVER));
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
+
+      expect(semesterLink.getAttribute('href')).toBe('/module/1?from=module-planner');
+    });
+
+    it('zeigt Semesterlabels und ECTS-Summe', () => {
+      const { fixture } = setup();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Semester 1');
+      expect(text).toContain('6/30 ECTS');
+      expect(text).toContain('0/30 ECTS');
+    });
+
+    it('zeigt Drop-Hinweis bei leerem Semester', () => {
+      const { fixture } = setup();
+      expect(fixture.nativeElement.textContent).toContain('Noch keine Module geplant.');
+    });
+
+    it('zeigt "eingeplant" nur bei bereits eingeplanten Modulen', () => {
+      const { fixture } = setup();
+      const labels = fixture.nativeElement.querySelectorAll('.planned-label');
+      expect(labels.length).toBe(1);
+      expect(labels[0].textContent).toContain('eingeplant in Semester 1');
+    });
+
+    it('graut eingeplante Module im Katalog aus und zeigt bei ihnen keinen Button', () => {
+      const { fixture } = setup();
+      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range mat-list-item'));
+      const planned = items.filter(item => item.classList.contains('planned-module'));
+      const open = items.filter(item => !item.classList.contains('planned-module'));
+
+      expect(planned.length).toBe(1);
+      expect(planned[0].textContent).toContain('Programmierung 1');
+      expect(planned[0].querySelector('button')).toBeNull();
+      expect(open.every(item => item.querySelector('button')?.textContent?.includes('Einplanen'))).toBe(true);
+    });
+  });
+
+  // Hilfsmethoden der Semesterkachel (ECTS-Summe, Modulnummer, Semestertyp) testet
+  // semester-plan-card/semester-plan-card.spec.ts
+  describe('Hilfsmethoden', () => {
+    it('isPlanned erkennt eingeplante Module', () => {
+      const { component } = setup();
+      expect(component.isPlanned(1)).toBe(true);
+      expect(component.isPlanned(2)).toBe(false);
+    });
+  });
+
+  // Die Suche testet module-catalog/module-catalog.spec.ts
+
+  describe('Modulkatalog', () => {
+    it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
+      const { fixture } = setup();
+      const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;
+      const vorher = api.semesterPlanLoads;
+
+      catalog.enrolled.emit();
+
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    // Drag-and-Drop vom Katalog in die Semester klappt nur, wenn alle Ablageflaechen in derselben
+    // cdkDropListGroup des Modulplaners liegen - auch die im Modulkatalog (eigene Komponente).
+    it('haengt die Ablageflaechen von Semestern und Katalog an dieselbe cdkDropListGroup', () => {
+      const { fixture } = setup();
+      const group = fixture.debugElement.query(By.directive(CdkDropListGroup)).injector.get(CdkDropListGroup);
+      const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList));
+      const catalogDropList = fixture.debugElement.query(By.css('app-module-catalog')).query(By.directive(CdkDropList));
+
+      expect(catalogDropList).toBeTruthy();
+      // CdkDropList sucht seine Gruppe bei den Elementen darueber (auf dem eigenen Element ist sie bewusst leer)
+      expect(dropLists.length).toBe(3); // 2 Semester + Katalog
+      expect(dropLists.every((el) => el.parent!.injector.get(CDK_DROP_LIST_GROUP, null) === group)).toBe(true);
+    });
+  });
+
+  describe('Semesterkachel', () => {
+    const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
+
+    it('verschiebt, wenn eine Semesterkachel "Verschieben" meldet', () => {
+      const { fixture } = setup();
+      const enrollment = plaene[0].modules[0];
+
+      cards(fixture)[0].moveEnrollment.emit({ enrollment, targetPlan: plaene[1] });
+
+      expect(api.moveCalls).toEqual([[100, 10, 200]]);
+    });
+
+    it('fragt nach und entfernt, wenn eine Semesterkachel "Entfernen" meldet', () => {
+      const { fixture } = setup();
+
+      cards(fixture)[0].deleteEnrollment.emit(plaene[0].modules[0]);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteCalls).toEqual([[100, 10]]);
+    });
+
+    it('gibt jeder Kachel mit, ob sie das aktuelle Semester ist und ob sie entfernt werden darf', () => {
+      const { fixture } = setup();
+      // Semester 2 ist das letzte und leer, Semester 1 hat ein Modul
+      expect(cards(fixture).map((card) => card.canDelete())).toEqual([false, true]);
+      expect(cards(fixture).map((card) => card.isCurrentSemester())).toEqual([false, false]);
+    });
+  });
+
+  describe('Einplanen', () => {
+    // ANGEPASST: war "component.createEnrollment(...)" in allen drei Tests dieses Blocks
+    it('createEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+      component.createEnrollment(katalog[1], plaene[1]);
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+      expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain('Datenbanken');
+      expect(snack.messages[0]).toContain('Semester 2');
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('createEnrollment zeigt Backend-Fehlermeldung', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Schon eingeplant' } }));
+      });
+      component.createEnrollment(katalog[0], plaene[1]);
+      expect(snack.messages).toEqual(['Schon eingeplant']);
+    });
+
+    it('createEnrollment nutzt Fallback-Meldung ohne Backend-Text', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
+      });
+      component.createEnrollment(katalog[0], plaene[1]);
+      expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
+    });
+  });
+
+  describe('Drag & Drop', () => {
+    it('ignoriert Drop im selben Container', () => {
+      const { component } = setup();
+      const container = {};
+      component.drop({ previousContainer: container, container, item: { data: katalog[0] } } as any, plaene[0]);
+      expect(api.enrollCalls.length).toBe(0);
+    });
+
+    it('plant das Modul bei Drop in anderen Container ein', () => {
+      const { component } = setup();
+      component.drop({ previousContainer: {}, container: {}, item: { data: katalog[1] } } as any, plaene[1]);
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+    });
+
+    it('ignoriert Drop ohne Moduldaten', () => {
+      const { component } = setup();
+      component.drop({ previousContainer: {}, container: {}, item: { data: undefined } } as any, plaene[1]);
+      expect(api.enrollCalls.length).toBe(0);
+    });
+
+    it('verschiebt eine bereits eingeplante Belegung bei Drop in einen anderen Plan', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.drop({
+        previousContainer: {},
+        container: {},
+        item: { data: { enrollment, sourcePlanId: plaene[0].id } },
+      } as any, plaene[1]);
+
+      expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
+      expect(api.enrollCalls.length).toBe(0); // createEnrollment wurde NICHT aufgerufen
+    });
+  });
+
+  describe('Verschieben', () => {
+    it('moveEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+      const vorher = api.semesterPlanLoads;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+
+      expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
+      expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain('Semester 2');
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('tut nichts, wenn Quell- und Zielplan identisch sind', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[0]);
+
+      expect(api.moveCalls.length).toBe(0);
+    });
+
+    it('zeigt Backend-Fehlermeldung, wenn das Verschieben fehlschlägt', () => {
+      const { component } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Bereits geplant' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+
+      expect(snack.messages).toEqual(['Bereits geplant']);
+    });
+
+    it('nutzt Fallback-Meldung ohne Backend-Text', () => {
+      const { component } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+
+      expect(snack.messages).toEqual(['Modul konnte nicht verschoben werden.']);
+    });
+  });
+
+  describe('Löschen', () => {
+    // ANGEPASST: war "expect(dialog.opened.length).toBe(1);"
+    it('confirmDeleteEnrollment öffnet die Sicherheitsabfrage und löscht nach Bestätigung', () => {
+      const { component } = setup();
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteCalls).toEqual([[plaene[0].id, enrollment.id]]);
+      expect(snack.messages.length).toBe(1);
+      expect(snack.messages[0]).toContain(enrollment.moduleName);
+    });
+
+    // ANGEPASST: war "setup(undefined, (d) => { d.result$ = of(false); })" mit FakeDialog
+    it('löscht NICHT, wenn die Sicherheitsabfrage abgebrochen wird', () => {
+      const { component } = setup(undefined, (c) => { c.result$ = of(false); });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
+
+      expect(api.deleteCalls.length).toBe(0);
+      expect(snack.messages.length).toBe(0);
+    });
+
+    it('zeigt Backend-Fehlermeldung, wenn das Löschen fehlschlägt', () => {
+      const { component } = setup((a) => {
+        a.delete$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Nicht gefunden' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
+
+      expect(snack.messages).toEqual(['Nicht gefunden']);
+    });
+
+    it('nutzt Fallback-Meldung ohne Backend-Text', () => {
+      const { component } = setup((a) => {
+        a.delete$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.confirmDeleteEnrollment(enrollment, plaene[0]);
+
+      expect(snack.messages).toEqual(['Modul konnte nicht entfernt werden.']);
+    });
+  });
+
+  describe('Semester hinzufuegen', () => {
+    it('createSemesterPlan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+
+      component.createSemesterPlan();
+
+      expect(api.createSemesterPlanCalls).toBe(1);
+      expect(snack.messages).toEqual(['Semester 3 wurde hinzugefügt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
+    });
+
+    it('zeigt bei einem Fehler die Meldung und gibt den Button wieder frei', () => {
+      const { component } = setup((a) => {
+        a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
+      });
+
+      component.createSemesterPlan();
+
+      expect(snack.messages).toEqual(['Gibt es schon']);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
+    });
+
+    it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); });
+      expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
+    });
+
+        it('createSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+
+      component.createSemesterPlans();
+
+      expect(api.createSemesterPlanCalls).toBe(6);
+      expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
+    });
+
+    it('createSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
+      // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
+      const { component } = setup((a) => { a.createSemesterPlan$ = NEVER; });
+
+      component.createSemesterPlans();
+
+      expect(api.createSemesterPlanCalls).toBe(1);
+      expect(component.isCreatingSemesterPlan()).toBe(true);
+    });
+
+    it('createSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
+      const { component } = setup((a) => { a.createSemesterPlanFailsAtCall = 4; });
+      const vorher = api.semesterPlanLoads;
+
+      component.createSemesterPlans();
+
+      expect(api.createSemesterPlanCalls).toBe(4);
+      expect(snack.messages).toEqual(['Semester gibt es schon']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
+    });
+
+    it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); });
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
+      const button = buttons.find((b) => b.textContent?.includes('6 Semester anlegen'));
+
+      button!.click();
+
+      expect(api.createSemesterPlanCalls).toBe(6);
+    });
+
+    it('sperrt die Buttons in der leeren Kachel, solange Semester angelegt werden', () => {
+      const { fixture, component } = setup((a) => {
+        a.plans$ = of([]);
+        a.createSemesterPlan$ = NEVER;
+      });
+
+      component.createSemesterPlans();
+      fixture.detectChanges();
+
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
+      expect(buttons.every((b) => b.disabled)).toBe(true);
+    });
+  });
+
+  describe('Semestertyp', () => {
+    it('zeigt pro Semester einen Button zum Aendern des Typs mit beschreibendem aria-label', () => {
+      const { fixture } = setup();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-button'));
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].getAttribute('aria-label')).toBe('Semestertyp von Semester 1 ändern');
+    });
+
+    it('kennzeichnet ein Urlaubssemester mit Text und Hintergrund', () => {
+      const { fixture } = setup();
+
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'URLAUB');
+      fixture.detectChanges();
+
+      const typedCards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-urlaub'));
+      expect(typedCards.length).toBe(1);
+      expect(typedCards[0].textContent).toContain('Urlaubssemester');
+      expect(fixture.nativeElement.querySelectorAll('.semester-plan-type-ausland').length).toBe(0);
+    });
+
+    it('zeigt bei regulaeren Semestern keinen Typ-Text', () => {
+      const { fixture } = setup();
+      expect(fixture.nativeElement.querySelectorAll('.semester-plan-type-label').length).toBe(0);
+    });
+
+    it('laesst im Auslandssemester weiterhin Module einplanen', () => {
+      const { component } = setup();
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
+
+      component.createEnrollment(katalog[1], plaene[1]);
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+    });
+
+    it('entfernt den gespeicherten Typ, wenn das Semester entfernt wird', () => {
+      const { component } = setup();
+      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
+
+      component.confirmDeleteSemesterPlan(plaene[1]);
+
+      expect(TestBed.inject(SemesterPlanTypeStorage).getSemesterPlanType(200)).toBe('REGULAER');
+    });
+  });
+
+  describe('Aktuelles Semester', () => {
+    // Die Berechnung selbst testet models/semester-plan.spec.ts (getSemesterLabelByDate)
+    it('hebt nur das aktuelle Semester hervor und kennzeichnet es', () => {
+      const { fixture, component } = setup();
+      component.semesterPlans.set([
+        { ...plaene[0], semesterLabel: 'SoSe 2000' }, // liegt in der Vergangenheit
+        { ...plaene[1], semesterLabel: component.currentSemesterLabel },
+      ]);
+      fixture.detectChanges();
+
+      const currentCards: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll('.semester-plan-range mat-card.current-semester'));
+      expect(currentCards.length).toBe(1);
+      expect(currentCards[0].textContent).toContain('Aktuelles Semester');
+      expect(currentCards[0].textContent).toContain(component.currentSemesterLabel);
+    });
+  });
+
+  describe('Semester entfernen', () => {
+    it('erlaubt das Entfernen nur beim letzten, leeren Semester', () => {
+      const { component } = setup();
+      expect(component.canDeleteSemesterPlan(plaene[0])).toBe(false); // nicht das letzte
+      expect(component.canDeleteSemesterPlan(plaene[1])).toBe(true);  // letztes und leer
+    });
+
+    it('erlaubt das Entfernen nicht, wenn das letzte Semester Module enthaelt', () => {
+      const nurEinPlan = [plaene[0]];
+      const { component } = setup((a) => { a.plans$ = of(nurEinPlan); });
+      expect(component.canDeleteSemesterPlan(plaene[0])).toBe(false);
+    });
+
+    it('aktiviert im Template nur das Entfernen-Symbol des letzten, leeren Semesters', () => {
+      const { fixture } = setup();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.delete-semester-plan'));
+      expect(buttons.map(b => b.disabled)).toEqual([true, false]);
+    });
+
+    it('entfernt nach Bestaetigung, zeigt Snackbar und laedt Plaene neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmDeleteSemesterPlan(plaene[1]);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteSemesterPlanCalls).toEqual([200]);
+      expect(snack.messages).toEqual(['Semester 2 wurde entfernt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('entfernt NICHT, wenn der Dialog abgebrochen wird', () => {
+      const { component } = setup(undefined, (d) => { d.result$ = of(false); });
+      component.confirmDeleteSemesterPlan(plaene[1]);
+      expect(api.deleteSemesterPlanCalls).toEqual([]);
+    });
+
+    it('oeffnet keinen Dialog fuer ein Semester, das nicht entfernt werden darf', () => {
+      const { component } = setup();
+      component.confirmDeleteSemesterPlan(plaene[0]);
+      expect(confirmService.confirmed.length).toBe(0);
+      expect(api.deleteSemesterPlanCalls).toEqual([]);
+    });
+
+    it('zeigt bei einem Fehler (z. B. 409) die Meldung und laedt nicht neu', () => {
+      const { component } = setup((a) => {
+        a.deleteSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester enthaelt Module' } }));
+      });
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmDeleteSemesterPlan(plaene[1]);
+
+      expect(snack.messages).toEqual(['Semester enthaelt Module']);
+      expect(api.semesterPlanLoads).toBe(vorher);
+    });
+  });
+
+  describe('Fehlermeldungen', () => {
+    it('zeigt bei 500 den eigenen Text, auch wenn das Backend eine Meldung mitschickt', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'Unerwarteter Fehler im Server.' } }));
+      });
+      component.createEnrollment(katalog[1], plaene[1]);
+      expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
+    });
+
+    it('zeigt den eigenen Text, wenn das Backend nicht erreichbar ist (Status 0)', () => {
+      const { component } = setup((a) => {
+        a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
+      });
+      component.createSemesterPlan();
+      expect(snack.messages).toEqual(['Semester konnte nicht hinzugefügt werden.']);
+    });
+
+    it('zeigt bei 4xx die Meldung des Backends', () => {
+      const { component } = setup((a) => {
+        a.enroll$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Semesterplan nicht gefunden' } }));
+      });
+      component.createEnrollment(katalog[1], plaene[1]);
+      expect(snack.messages).toEqual(['Semesterplan nicht gefunden']);
+    });
+  });
+
+  // Luecke = Semester in der Mitte, das im Backend geloescht wurde: GET /semesterplans liefert es mit id null
+  describe('Luecken (id null)', () => {
+    const gap = { id: null, semesterId: 2, semesterLabel: 'Semester 2', modules: [] } as unknown as SemesterPlan;
+    const plansWithGap = [plaene[0], gap, { id: 300, semesterLabel: 'Semester 3', modules: [] }] as unknown as SemesterPlan[];
+
+    function setupWithGap() {
+      return setup((a) => { a.plans$ = of(plansWithGap); });
+    }
+
+    it('zaehlt Luecken nicht zu den Semestern, in die man einplanen oder verschieben kann', () => {
+      const { component } = setupWithGap();
+      expect(component.assignableSemesterPlans().map((plan) => plan.id)).toEqual([100, 300]);
+    });
+
+    it('zeigt bei einer Luecke keinen Button zum Aendern des Semestertyps', () => {
+      const { fixture } = setupWithGap();
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-button'));
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Semestertyp von Semester 1 ändern',
+        'Semestertyp von Semester 3 ändern',
+      ]);
+    });
+
+    it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
+      const { fixture } = setupWithGap();
+      const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList)).map((el) => el.injector.get(CdkDropList));
+      const gapDropList = dropLists.find((list) => list.data === gap);
+      expect(gapDropList?.disabled).toBe(true);
+      expect(dropLists.filter((list) => list.data !== gap && list.data !== undefined).every((list) => !list.disabled)).toBe(true);
+    });
+
+    // Dass fuer eine Luecke kein Semestertyp gespeichert wird, testet semester-plan-card.spec.ts
+
+    it('ruft fuer eine Luecke weder Einplanen noch Verschieben im Backend auf', () => {
+      const { component } = setupWithGap();
+      const enrollment = plaene[0].modules[0];
+
+      component.createEnrollment(katalog[1], gap);
+      component.moveEnrollment(enrollment, 100, gap);
+
+      expect(api.enrollCalls).toEqual([]);
+      expect(api.moveCalls).toEqual([]);
+    });
+  });
+});
