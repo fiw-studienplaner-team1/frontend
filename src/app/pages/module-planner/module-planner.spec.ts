@@ -67,7 +67,7 @@ class FakeApi {
   deleteSemesterPlan$: Observable<void> = of(undefined);
   deleteSemesterPlanCalls: number[] = []; // [planId]
 
-    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer addSemesterPlans)
+    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer createSemesterPlans)
 
   createSemesterPlan() {
     this.createSemesterPlanCalls++;
@@ -134,8 +134,8 @@ describe('ModulePlanner', () => {
   describe('Laden', () => {
     it('setzt beide Status auf "ok" nach erfolgreichem Laden', () => {
       const { component } = setup();
-      expect(component.plansStatus()).toBe('ok');
-      expect(component.catalogStatus()).toBe('ok');
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(component.modulesLoadStatus()).toBe('ok');
       expect(component.modules().length).toBe(3);
       expect(component.semesterPlans().length).toBe(2);
     });
@@ -153,8 +153,8 @@ describe('ModulePlanner', () => {
         a.plans$ = throwError(() => new Error('x'));
       });
       fixture.detectChanges();
-      expect(component.plansStatus()).toBe('error');
-      expect(component.catalogStatus()).toBe('error');
+      expect(component.semesterPlansLoadStatus()).toBe('error');
+      expect(component.modulesLoadStatus()).toBe('error');
       expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
     });
   });
@@ -297,11 +297,11 @@ describe('ModulePlanner', () => {
   });
 
   describe('Einplanen', () => {
-    // ANGEPASST: war "component.addEnrollment(...)" in allen drei Tests dieses Blocks
-    it('addEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
+    // ANGEPASST: war "component.createEnrollment(...)" in allen drei Tests dieses Blocks
+    it('createEnrollment ruft die API auf, zeigt Snackbar und lädt Pläne neu', () => {
       const { component } = setup();
       const vorher = api.semesterPlanLoads;
-      component.addEnrollment(katalog[1], plaene[1]);
+      component.createEnrollment(katalog[1], plaene[1]);
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
       expect(snack.messages.length).toBe(1);
@@ -310,19 +310,19 @@ describe('ModulePlanner', () => {
       expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
-    it('addEnrollment zeigt Backend-Fehlermeldung', () => {
+    it('createEnrollment zeigt Backend-Fehlermeldung', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Schon eingeplant' } }));
       });
-      component.addEnrollment(katalog[0], plaene[1]);
+      component.createEnrollment(katalog[0], plaene[1]);
       expect(snack.messages).toEqual(['Schon eingeplant']);
     });
 
-    it('addEnrollment nutzt Fallback-Meldung ohne Backend-Text', () => {
+    it('createEnrollment nutzt Fallback-Meldung ohne Backend-Text', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 409 })); // 4xx ohne Backend-Text
       });
-      component.addEnrollment(katalog[0], plaene[1]);
+      component.createEnrollment(katalog[0], plaene[1]);
       expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
     });
   });
@@ -358,7 +358,7 @@ describe('ModulePlanner', () => {
       } as any, plaene[1]);
 
       expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
-      expect(api.enrollCalls.length).toBe(0); // addEnrollment wurde NICHT aufgerufen
+      expect(api.enrollCalls.length).toBe(0); // createEnrollment wurde NICHT aufgerufen
     });
   });
 
@@ -457,16 +457,16 @@ describe('ModulePlanner', () => {
   });
 
   describe('Semester hinzufuegen', () => {
-    it('addSemesterPlan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
+    it('createSemesterPlan legt ein Semester an, zeigt Snackbar und laedt Plaene neu', () => {
       const { component } = setup();
       const vorher = api.semesterPlanLoads;
 
-      component.addSemesterPlan();
+      component.createSemesterPlan();
 
       expect(api.createSemesterPlanCalls).toBe(1);
       expect(snack.messages).toEqual(['Semester 3 wurde hinzugefügt.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterPlan()).toBe(false);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
     it('zeigt bei einem Fehler die Meldung und gibt den Button wieder frei', () => {
@@ -474,10 +474,10 @@ describe('ModulePlanner', () => {
         a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Gibt es schon' } }));
       });
 
-      component.addSemesterPlan();
+      component.createSemesterPlan();
 
       expect(snack.messages).toEqual(['Gibt es schon']);
-      expect(component.isAddingSemesterPlan()).toBe(false);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
     it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
@@ -485,38 +485,38 @@ describe('ModulePlanner', () => {
       expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
     });
 
-        it('addSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
+        it('createSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
       const { component } = setup();
       const vorher = api.semesterPlanLoads;
 
-      component.addSemesterPlans();
+      component.createSemesterPlans();
 
       expect(api.createSemesterPlanCalls).toBe(6);
       expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterPlan()).toBe(false);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
-    it('addSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
+    it('createSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
       // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
       const { component } = setup((a) => { a.createSemesterPlan$ = NEVER; });
 
-      component.addSemesterPlans();
+      component.createSemesterPlans();
 
       expect(api.createSemesterPlanCalls).toBe(1);
-      expect(component.isAddingSemesterPlan()).toBe(true);
+      expect(component.isCreatingSemesterPlan()).toBe(true);
     });
 
-    it('addSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
+    it('createSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
       const { component } = setup((a) => { a.createSemesterPlanFailsAtCall = 4; });
       const vorher = api.semesterPlanLoads;
 
-      component.addSemesterPlans();
+      component.createSemesterPlans();
 
       expect(api.createSemesterPlanCalls).toBe(4);
       expect(snack.messages).toEqual(['Semester gibt es schon']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isAddingSemesterPlan()).toBe(false);
+      expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
     it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
@@ -535,7 +535,7 @@ describe('ModulePlanner', () => {
         a.createSemesterPlan$ = NEVER;
       });
 
-      component.addSemesterPlans();
+      component.createSemesterPlans();
       fixture.detectChanges();
 
       const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
@@ -572,7 +572,7 @@ describe('ModulePlanner', () => {
       const { component } = setup();
       TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
 
-      component.addEnrollment(katalog[1], plaene[1]);
+      component.createEnrollment(katalog[1], plaene[1]);
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
     });
@@ -667,7 +667,7 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 500, error: { message: 'Unerwarteter Fehler im Server.' } }));
       });
-      component.addEnrollment(katalog[1], plaene[1]);
+      component.createEnrollment(katalog[1], plaene[1]);
       expect(snack.messages).toEqual(['Modul konnte nicht eingeplant werden.']);
     });
 
@@ -675,7 +675,7 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => {
         a.createSemesterPlan$ = throwError(() => new HttpErrorResponse({ status: 0 }));
       });
-      component.addSemesterPlan();
+      component.createSemesterPlan();
       expect(snack.messages).toEqual(['Semester konnte nicht hinzugefügt werden.']);
     });
 
@@ -683,7 +683,7 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => {
         a.enroll$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Semesterplan nicht gefunden' } }));
       });
-      component.addEnrollment(katalog[1], plaene[1]);
+      component.createEnrollment(katalog[1], plaene[1]);
       expect(snack.messages).toEqual(['Semesterplan nicht gefunden']);
     });
   });
@@ -725,7 +725,7 @@ describe('ModulePlanner', () => {
       const { component } = setupWithGap();
       const enrollment = plaene[0].modules[0];
 
-      component.addEnrollment(katalog[1], gap);
+      component.createEnrollment(katalog[1], gap);
       component.moveEnrollment(enrollment, 100, gap);
 
       expect(api.enrollCalls).toEqual([]);

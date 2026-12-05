@@ -5,7 +5,7 @@
 </button>
 <mat-menu #semesterMenu="matMenu">
     @for (plan of assignableSemesterPlans(); track plan.id) {
-    <button mat-menu-item (click)="addModule(module(), plan)">
+    <button mat-menu-item (click)="createEnrollment(module(), plan)">
         {{ plan.semesterLabel }}
     </button>
     }

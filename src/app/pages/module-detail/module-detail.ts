@@ -24,7 +24,7 @@ export class ModuleDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly moduleApi = inject(ModuleApi);
-  private readonly api = inject(SemesterPlanApi);
+  private readonly semesterPlanApi = inject(SemesterPlanApi);
   private readonly destroyRef = inject(DestroyRef);
 
   semesterPlans = signal<SemesterPlan[]>([]);
@@ -111,7 +111,7 @@ export class ModuleDetail implements OnInit {
   }
 
   private loadSemesterPlans(): void {
-    this.api.getAllSemesterPlans().subscribe({
+    this.semesterPlanApi.getAllSemesterPlans().subscribe({
       next: (data) => {
         this.semesterPlans.set(data);
       },

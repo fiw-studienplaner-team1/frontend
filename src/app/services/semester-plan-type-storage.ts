@@ -11,11 +11,11 @@ export class SemesterPlanTypeStorage {
 
   // Gespeicherte Typen pro Semesterplan-ID, z. B. { 1: 'URLAUB' }. Regulaere Plaene stehen nicht drin.
   // Als Signal, damit sich die Ansicht nach einer Aenderung neu zeichnet (kein zone.js).
-  private readonly typesByPlanId = signal<Record<number, SemesterPlanType>>(this.readFromStorage());
+  private readonly typeByPlanId = signal<Record<number, SemesterPlanType>>(this.readFromStorage());
 
   // Ohne gespeicherten oder mit unbekanntem Wert gilt ein Semester als regulaer
   getSemesterPlanType(planId: number): SemesterPlanType {
-    const type = this.typesByPlanId()[planId];
+    const type = this.typeByPlanId()[planId];
     return type in SEMESTER_PLAN_TYPE_LABEL ? type : 'REGULAER';
   }
 
@@ -25,13 +25,13 @@ export class SemesterPlanTypeStorage {
       this.removeSemesterPlanType(planId);
       return;
     }
-    this.typesByPlanId.update((types) => ({ ...types, [planId]: type }));
+    this.typeByPlanId.update((types) => ({ ...types, [planId]: type }));
     this.writeToStorage();
   }
 
   // Wird beim Entfernen eines Semesters aufgerufen, damit kein verwaister Eintrag bleibt
   removeSemesterPlanType(planId: number): void {
-    this.typesByPlanId.update((types) => {
+    this.typeByPlanId.update((types) => {
       const remaining = { ...types };
       delete remaining[planId];
       return remaining;
@@ -52,7 +52,7 @@ export class SemesterPlanTypeStorage {
 
   private writeToStorage(): void {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.typesByPlanId()));
+      localStorage.setItem(this.storageKey, JSON.stringify(this.typeByPlanId()));
     } catch {
       // Speichern nicht moeglich (z. B. Speicher voll): Typ gilt dann nur bis zum Neuladen
     }

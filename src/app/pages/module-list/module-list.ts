@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
   templateUrl: './module-list.html',
 })
 export class ModuleList implements OnInit {
-  private readonly api = inject(ModuleApi); 
+  private readonly moduleApi = inject(ModuleApi); 
 
   status = signal<LoadStatus>('loading');
   modules = signal<Module[]>([]);
@@ -22,9 +22,9 @@ export class ModuleList implements OnInit {
   readonly slug = getModuleSlug;
 
   ngOnInit() {
-    this.api.getAllModules().subscribe({
-      next: (daten) => {
-        this.modules.set(daten);
+    this.moduleApi.getAllModules().subscribe({
+      next: (data) => {
+        this.modules.set(data);
         this.status.set('ok');
       },
       error: () => this.status.set('error'),
