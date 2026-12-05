@@ -29,7 +29,7 @@ import { MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester
   templateUrl: './module-planner.html',
 })
 export class ModulePlanner implements OnInit{
-private readonly api = inject(SemesterPlanApi);
+private readonly semesterPlanApi = inject(SemesterPlanApi);
 private readonly moduleApi = inject(ModuleApi);
 private readonly snackBar = inject(MatSnackBar);
 private readonly errorSnackbar = inject(ErrorSnackbar);
@@ -38,16 +38,16 @@ private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
 semesterPlans = signal<SemesterPlan[]>([]);
-plansStatus = signal<LoadStatus>('loading');
-catalogStatus = signal<LoadStatus>('loading');
+semesterPlansLoadStatus = signal<LoadStatus>('loading');
+modulesLoadStatus = signal<LoadStatus>('loading');
 
 // true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
-isAddingSemesterPlan = signal<boolean>(false);
+isCreatingSemesterPlan = signal<boolean>(false);
 
 // Berechnet automatisch eine duplikatfreie Menge (Set) aller Modul-IDs,
 // die bereits in irgendeinem Semesterplan eingeplant sind
-plannedModuleIds = computed(() => new Set(this.semesterPlans().flatMap(plan => plan.modules.map(m => m.moduleId))));
+plannedModuleIds = computed(() => new Set(this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => enrollment.moduleId))));
 
 // Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
 // Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
@@ -95,15 +95,15 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
     this.moveEnrollment(data.enrollment, data.sourcePlanId, plan);
   } 
   else {
-    this.addEnrollment(data, plan);
+    this.createEnrollment(data, plan);
   }
 }
 
 // Luecken (id null) haben keinen echten Plan: Hier und in den Methoden darunter gibt es dann nichts zu tun.
 // Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
-addEnrollment(module: Module, plan: SemesterPlan): void {
+createEnrollment(module: Module, plan: SemesterPlan): void {
   if (plan.id === null) return;
-  this.api.createEnrollment(plan.id, module.id).subscribe ({
+  this.semesterPlanApi.createEnrollment(plan.id, module.id).subscribe ({
     next: () => {
       this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
         duration: 3000,
@@ -117,10 +117,10 @@ addEnrollment(module: Module, plan: SemesterPlan): void {
 // Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,
 // sowohl per Drag-and-Drop (drop()) als auch ueber den "Verschieben"-Button im Template.
 moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: SemesterPlan): void {
-  if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe addEnrollment
+  if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe createEnrollment
   if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
  
-  this.api.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
+  this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', {
         duration: 3000,
@@ -143,8 +143,8 @@ confirmDeleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
 }
  
 private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
-  if (plan.id === null) return; // Luecke, siehe addEnrollment
-  this.api.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
+  if (plan.id === null) return; // Luecke, siehe createEnrollment
+  this.semesterPlanApi.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', {
         duration: 3000,
@@ -157,18 +157,18 @@ private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
 
 // Haengt ein leeres Semester am Ende an. Welches Semester das ist, entscheidet das Backend:
 // ohne Plan das aktuelle Semester, sonst das Semester nach dem letzten Plan.
-addSemesterPlan(): void {
-  this.isAddingSemesterPlan.set(true);
-  this.api.createSemesterPlan().subscribe({
+createSemesterPlan(): void {
+  this.isCreatingSemesterPlan.set(true);
+  this.semesterPlanApi.createSemesterPlan().subscribe({
     next: (newPlan) => {
       this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
         duration: 3000,
       });
-      this.isAddingSemesterPlan.set(false);
+      this.isCreatingSemesterPlan.set(false);
       this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => {
-      this.isAddingSemesterPlan.set(false);
+      this.isCreatingSemesterPlan.set(false);
       this.errorSnackbar.showError(err, 'Semester konnte nicht hinzugefügt werden.');
     },
   });
@@ -180,20 +180,20 @@ private readonly semesterPlanCount = 6;
 
 // Legt im leeren Modulplan mehrere Semester ab dem aktuellen Semester an.
 // Nacheinander statt parallel, sonst(409).
-addSemesterPlans(): void {
-  this.isAddingSemesterPlan.set(true);
+createSemesterPlans(): void {
+  this.isCreatingSemesterPlan.set(true);
   range(0, this.semesterPlanCount)
-    .pipe(concatMap(() => this.api.createSemesterPlan()))
+    .pipe(concatMap(() => this.semesterPlanApi.createSemesterPlan()))
     .subscribe({
       complete: () => {
         this.snackBar.open(`${this.semesterPlanCount} Semester wurden hinzugefügt.`, 'OK', {
           duration: 3000,
         });
-        this.isAddingSemesterPlan.set(false);
+        this.isCreatingSemesterPlan.set(false);
         this.loadSemesterPlans();
       },
       error: (err: HttpErrorResponse) => {
-        this.isAddingSemesterPlan.set(false);
+        this.isCreatingSemesterPlan.set(false);
         this.errorSnackbar.showError(err, 'Nicht alle Semester konnten hinzugefügt werden.');
         // Bereits angelegte Semester trotzdem anzeigen
         this.loadSemesterPlans();
@@ -229,8 +229,8 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
 
 private deleteSemesterPlan(plan: SemesterPlan): void {
   const planId = plan.id;
-  if (planId === null) return; // Luecke, siehe addEnrollment
-  this.api.deleteSemesterPlanById(planId).subscribe({
+  if (planId === null) return; // Luecke, siehe createEnrollment
+  this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
       this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
@@ -248,19 +248,19 @@ loadModules(): void {
   this.moduleApi.getAllModules().subscribe ({
     next: (data) => {
       this.modules.set(data);
-      this.catalogStatus.set('ok');
+      this.modulesLoadStatus.set('ok');
     },
-    error: ()=> this.catalogStatus.set('error')
+    error: ()=> this.modulesLoadStatus.set('error')
   });
 }
 
 loadSemesterPlans(): void {
-  this.api.getAllSemesterPlans().subscribe ({
+  this.semesterPlanApi.getAllSemesterPlans().subscribe ({
       next: (data) => {
         this.semesterPlans.set(data);
-        this.plansStatus.set('ok');
+        this.semesterPlansLoadStatus.set('ok');
       },
-      error: ()=> this.plansStatus.set('error')
+      error: ()=> this.semesterPlansLoadStatus.set('error')
     });
 }
 

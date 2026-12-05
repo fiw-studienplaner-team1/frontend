@@ -16,7 +16,7 @@ import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
   templateUrl: './enroll-button.html',
 })
 export class EnrollButton {
-  private readonly api = inject(SemesterPlanApi);
+  private readonly semesterPlanApi = inject(SemesterPlanApi);
   private readonly snackBar = inject(MatSnackBar);
   private readonly errorSnackbar = inject(ErrorSnackbar);
   private readonly router = inject(Router);
@@ -32,9 +32,9 @@ export class EnrollButton {
   // Einen neuen Plan legt man im Modulplaner an.
   assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
-  addModule(module: Module, plan: SemesterPlan): void {
+  createEnrollment(module: Module, plan: SemesterPlan): void {
     if (plan.id === null) return; // Luecke: nicht befuellbar, siehe assignableSemesterPlans
-    this.api.createEnrollment(plan.id, module.id).subscribe ({
+    this.semesterPlanApi.createEnrollment(plan.id, module.id).subscribe ({
       next: () => {
         const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';
         const snackBarRef = this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, action, {

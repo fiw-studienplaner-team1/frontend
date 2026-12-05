@@ -79,7 +79,7 @@ describe('EnrollButton', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
 
     const anfrage = httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`);
     expect(anfrage.request.method).toBe('POST');
@@ -92,7 +92,7 @@ describe('EnrollButton', () => {
   it('nennt in der Bestätigung das Kürzel des Moduls', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
@@ -101,7 +101,7 @@ describe('EnrollButton', () => {
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
@@ -113,7 +113,7 @@ describe('EnrollButton', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open').mockReturnValue(fakeRef);
     const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
     expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
@@ -124,7 +124,7 @@ describe('EnrollButton', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
 
-    fixture.componentInstance.addModule(testModul, testPlan);
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock
       .expectOne(`${API_URL}/semesterplans/7/enrollments`)
       .flush('Fehler', { status: 500, statusText: 'Server Error' });

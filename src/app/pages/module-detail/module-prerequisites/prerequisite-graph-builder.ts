@@ -5,15 +5,15 @@ import { PrerequisiteEdge } from '../../../models/prerequisite';
 
 export function getPredecessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
   const prerequisiteEdges: PrerequisiteEdge[] = [];
-  const modulesToCheck: number[] = [moduleId];
+  const moduleIdsToCheck: number[] = [moduleId];
 
-  while (modulesToCheck.length > 0) {
-    const currentModuleId = modulesToCheck.shift()!;
+  while (moduleIdsToCheck.length > 0) {
+    const currentModuleId = moduleIdsToCheck.shift()!;
 
     for (const edge of allEdges) {
       if (edge.successorModuleId === currentModuleId && !prerequisiteEdges.some((e) => e.id === edge.id)) {
         prerequisiteEdges.push(edge);
-        modulesToCheck.push(edge.predecessorModuleId);
+        moduleIdsToCheck.push(edge.predecessorModuleId);
       }
     }
   }
@@ -23,15 +23,15 @@ export function getPredecessorEdges(allEdges: PrerequisiteEdge[], moduleId: numb
 
 export function getSuccessorEdges(allEdges: PrerequisiteEdge[], moduleId: number): PrerequisiteEdge[] {
   const prerequisiteEdges: PrerequisiteEdge[] = [];
-  const modulesToCheck: number[] = [moduleId];
+  const moduleIdsToCheck: number[] = [moduleId];
 
-  while (modulesToCheck.length > 0) {
-    const currentModuleId = modulesToCheck.shift()!;
+  while (moduleIdsToCheck.length > 0) {
+    const currentModuleId = moduleIdsToCheck.shift()!;
 
     for (const edge of allEdges) {
       if (edge.predecessorModuleId === currentModuleId && !prerequisiteEdges.some((e) => e.id === edge.id)) {
         prerequisiteEdges.push(edge);
-        modulesToCheck.push(edge.successorModuleId);
+        moduleIdsToCheck.push(edge.successorModuleId);
       }
     }
   }

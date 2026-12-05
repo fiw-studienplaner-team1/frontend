@@ -16,9 +16,9 @@
     <div class="module-planner-grid">
 
         <div class="semester-range">
-            @if (plansStatus() === 'loading') {
+            @if (semesterPlansLoadStatus() === 'loading') {
                 <p>Semesterpläne werden geladen...</p>
-            } @else if (plansStatus() === 'error') {
+            } @else if (semesterPlansLoadStatus() === 'error') {
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
             } @else {
                 @for (plan of semesterPlans(); track plan.id) {
@@ -38,10 +38,10 @@
                         <mat-card-content>
                             <p>Dein Modulplan ist noch leer</p>
                             <div class="semester-placeholder-actions">
-                                <button mat-flat-button (click)="addSemesterPlans()" [disabled]="isAddingSemesterPlan()">
+                                <button mat-flat-button (click)="createSemesterPlans()" [disabled]="isCreatingSemesterPlan()">
                                     6 Semester anlegen
                                 </button>
-                                <button mat-button (click)="addSemesterPlan()" [disabled]="isAddingSemesterPlan()">
+                                <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
                                     <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
                                     Semester hinzufügen
                                 </button>
@@ -54,7 +54,7 @@
                 @if (semesterPlans().length > 0) {
                     <mat-card appearance="outlined" class="semester-placeholder">
                         <mat-card-content>
-                            <button mat-button (click)="addSemesterPlan()" [disabled]="isAddingSemesterPlan()">
+                            <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
                                 <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
                                 Semester hinzufügen
                             </button>
@@ -67,7 +67,7 @@
         <div class="module-list-range">
             <app-module-catalog
                 [modules]="modules()"
-                [status]="catalogStatus()"
+                [status]="modulesLoadStatus()"
                 [enrollmentByModuleId]="enrollmentByModuleId()"
                 [assignableSemesterPlans]="assignableSemesterPlans()"
                 (enrolled)="loadSemesterPlans()" />
