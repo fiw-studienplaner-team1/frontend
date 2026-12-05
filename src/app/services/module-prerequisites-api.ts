@@ -6,7 +6,7 @@ import { API_URL } from './api.config';
 
 @Service()
 export class ModulePrerequisitesApi {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private baseUrl = API_URL;
 
   // Wird spater fuer die Semesterplanvalidierung gebraucht

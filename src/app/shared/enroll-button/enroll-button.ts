@@ -16,10 +16,10 @@ import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
   templateUrl: './enroll-button.html',
 })
 export class EnrollButton {
-  private api = inject(SemesterPlanApi);
-  private snackBar = inject(MatSnackBar);
-  private errorSnackbar = inject(ErrorSnackbar);
-  private router = inject(Router);
+  private readonly api = inject(SemesterPlanApi);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly errorSnackbar = inject(ErrorSnackbar);
+  private readonly router = inject(Router);
 
   module = input.required<Module>();
   semesterPlans = input.required<SemesterPlan[]>();

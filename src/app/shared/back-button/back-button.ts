@@ -13,8 +13,8 @@ import { MatButtonModule } from '@angular/material/button';
   templateUrl: './back-button.html',
 })
 export class BackButton {
-  private location = inject(Location);
-  private router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
 
   fallbackUrl = input('/module');
 

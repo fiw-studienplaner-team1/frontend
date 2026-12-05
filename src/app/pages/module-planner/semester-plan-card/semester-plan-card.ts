@@ -32,7 +32,7 @@ export interface MovedEnrollment {
   styleUrl: './semester-plan-card.css',
 })
 export class SemesterPlanCard {
-  private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+  private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
   plan = input.required<SemesterPlan>();
   // Ziele fuer "Verschieben" (ohne Luecken)

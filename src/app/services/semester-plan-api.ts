@@ -6,7 +6,7 @@ import { API_URL } from "./api.config";
 
 @Service()
 export class SemesterPlanApi {
-    private http = inject(HttpClient);
+    private readonly http = inject(HttpClient);
     private baseUrl = API_URL;
 
     //in der API holt nur die Daten vom Backend

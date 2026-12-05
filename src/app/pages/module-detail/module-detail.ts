@@ -21,11 +21,11 @@ import { MatChipsModule } from '@angular/material/chips';
   imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, BackButton, RouterLink, MatButtonModule, MatChipsModule]
 })
 export class ModuleDetail implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private moduleApi = inject(ModuleApi);
-  private api = inject(SemesterPlanApi);
-  private destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly moduleApi = inject(ModuleApi);
+  private readonly api = inject(SemesterPlanApi);
+  private readonly destroyRef = inject(DestroyRef);
 
   semesterPlans = signal<SemesterPlan[]>([]);
   status = signal<LoadStatus | 'not-found'>('loading');
