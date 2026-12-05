@@ -1,6 +1,6 @@
-@if (isLoading()) {
+@if (prerequisitesLoadStatus() === 'loading') {
   <p>Voraussetzungen werden geladen …</p>
-} @else if (hasLoadError()) {
+} @else if (prerequisitesLoadStatus() === 'error') {
   <p>Die Voraussetzungen konnten nicht geladen werden. Bitte versuche es später erneut.</p>
 } @else if (hasEdges()) {
   <div class="graph-scroll">

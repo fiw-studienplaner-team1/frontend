@@ -7,6 +7,7 @@ import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-a
 import { ModuleApi } from '../../../services/module-api';
 import { PrerequisiteEdge } from '../../../models/prerequisite';
 import { Module, getModuleSlug } from '../../../models/module';
+import { LoadStatus } from '../../../models/load-status';
 import { buildLayout, formatModuleLabel } from './prerequisite-graph-layout';
 import { getPredecessorEdges, getSuccessorEdges } from './prerequisite-graph-builder';
 import { DESKTOP, GraphEdge, GraphLayout, MOBILE } from './prerequisite-graph.model';
@@ -28,8 +29,7 @@ export class ModulePrerequisites implements OnInit {
   moduleId = input.required<number>();
   modules = signal<Module[]>([]);
   allPrerequisites = signal<PrerequisiteEdge[]>([]);
-  isLoaded = signal(false);
-  hasLoadError = signal(false);
+  prerequisitesLoadStatus = signal<LoadStatus>('loading');
   hoveredId = signal<number | null>(null);
   selectedId = signal<number | null>(null);
 
@@ -55,7 +55,6 @@ export class ModulePrerequisites implements OnInit {
     return getSuccessorEdges(this.allPrerequisites(), this.moduleId());
   });
 
-  isLoading = computed(() => !this.isLoaded() && !this.hasLoadError());
   hasEdges = computed(() => this.predecessorEdges().length + this.successorEdges().length > 0);
 
   layout = computed<GraphLayout>(() =>
@@ -79,9 +78,9 @@ export class ModulePrerequisites implements OnInit {
       next: ({ modules, prerequisites }) => {
         this.modules.set(modules);
         this.allPrerequisites.set(prerequisites);
-        this.isLoaded.set(true);
+        this.prerequisitesLoadStatus.set('ok');
       },
-      error: () => this.hasLoadError.set(true),
+      error: () => this.prerequisitesLoadStatus.set('error'),
     });
   }
 
