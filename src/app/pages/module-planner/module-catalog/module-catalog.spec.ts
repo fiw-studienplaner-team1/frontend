@@ -57,7 +57,7 @@ describe('ModuleCatalog', () => {
   describe('Laden', () => {
     it('zeigt einen Ladehinweis', () => {
       setup({ status: 'loading' });
-      expect(text()).toContain('Das Modulkatalog wird geladen...');
+      expect(text()).toContain('Der Modulkatalog wird geladen...');
     });
 
     it('zeigt eine Fehlermeldung, wenn der Katalog nicht geladen werden konnte', () => {

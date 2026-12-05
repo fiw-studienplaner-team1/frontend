@@ -1,6 +1,3 @@
-/* TODO Wording: Im Refinement darauf achten, dass Klassennamen mit "semester" eigentlich den SemesterPlan meinen
-   (z. B. "semester-..." -> "semester-plan-..."). Semester hat noch kein DTO und wird im FE nur ueber semesterLabel angezeigt. */
-
 /* Kopie aus module-catalog.css bzw. module-planner.css, spaeter in globale styles.css.
    Angular wendet die Styles einer Komponente nur auf ihr eigenes Template an, deshalb hier noch einmal. */
 mat-card {
@@ -63,7 +60,7 @@ mat-card-subtitle + mat-card-title {
 }
 /* Ende der Kopie */
 
-.semester-card-header {
+.semester-plan-card-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -103,12 +100,12 @@ mat-card-subtitle + mat-card-title {
 
 /* Kachelkopf von SemesterPlänen: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
    (sonst werden auf dem Handy die Buttons aus der Kachel gedrueckt) */
-.semester-card-header > :first-child {
+.semester-plan-card-header > :first-child {
     flex: 1;
     min-width: 0;
 }
 
-.semester-ects {
+.semester-plan-ects {
     flex-shrink: 0;
 }
 
@@ -122,7 +119,7 @@ mat-card-subtitle + mat-card-title {
 
 /* SemesterPlan - ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
    Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
-.semester-ects {
+.semester-plan-ects {
     display: flex;
     align-items: center;
     gap: 0.25rem;

@@ -162,13 +162,13 @@ describe('ModulePlanner', () => {
   describe('Anzeige', () => {
     it('zeigt bei eingeplanten Modulen die Modulnummer aus dem Katalog statt der internen ID', () => {
       const { fixture } = setup();
-      const eingeplant = fixture.nativeElement.querySelector('.semester-range .module-link').textContent;
+      const eingeplant = fixture.nativeElement.querySelector('.semester-plan-range .module-link').textContent;
       expect(eingeplant).toContain('B11 Programmierung 1');
     });
 
     it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
       const { fixture } = setup();
-      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
       const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
 
       expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
@@ -181,7 +181,7 @@ describe('ModulePlanner', () => {
 
     it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
       const { fixture } = setup();
-      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
       const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
 
       expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
@@ -190,7 +190,7 @@ describe('ModulePlanner', () => {
 
     it('verlinkt eingeplante Module ohne Slug, solange der Modulkatalog noch laedt', () => {
       const { fixture } = setup((a) => (a.modules$ = NEVER));
-      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-range .module-link');
+      const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
 
       expect(semesterLink.getAttribute('href')).toBe('/module/1?from=module-planner');
     });
@@ -521,7 +521,7 @@ describe('ModulePlanner', () => {
 
     it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
       const { fixture } = setup((a) => { a.plans$ = of([]); });
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
       const button = buttons.find((b) => b.textContent?.includes('6 Semester anlegen'));
 
       button!.click();
@@ -538,7 +538,7 @@ describe('ModulePlanner', () => {
       component.createSemesterPlans();
       fixture.detectChanges();
 
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-placeholder button'));
+      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
       expect(buttons.every((b) => b.disabled)).toBe(true);
     });
   });
@@ -598,7 +598,7 @@ describe('ModulePlanner', () => {
       fixture.detectChanges();
 
       const currentCards: HTMLElement[] = Array.from(
-        fixture.nativeElement.querySelectorAll('.semester-range mat-card.current-semester'));
+        fixture.nativeElement.querySelectorAll('.semester-plan-range mat-card.current-semester'));
       expect(currentCards.length).toBe(1);
       expect(currentCards[0].textContent).toContain('Aktuelles Semester');
       expect(currentCards[0].textContent).toContain(component.currentSemesterLabel);

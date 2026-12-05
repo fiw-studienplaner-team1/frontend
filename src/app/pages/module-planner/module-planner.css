@@ -4,8 +4,6 @@
    Das Layout (Grid, Spalten) darf hier bleiben.
    Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten.
    Styles der Semesterkachel und des Modulkatalogs stehen in semester-plan-card.css und module-catalog.css. */
-/* TODO Wording: Im Refinement darauf achten, dass Klassennamen mit "semester" eigentlich den SemesterPlan meinen
-   (z. B. "semester-..." -> "semester-plan-..."). Semester hat noch kein DTO und wird im FE nur ueber semesterLabel angezeigt. */
 .module-planner-container {
     padding: 1rem;
     display: flex;
@@ -52,7 +50,7 @@ mat-card {
 }
 
 /* SemesterPläne untereinander mit Abstand, damit sie nicht aneinanderkleben */
-.semester-range,
+.semester-plan-range,
 .module-list-range {
     display: flex;
     flex-direction: column;
@@ -62,12 +60,12 @@ mat-card {
 
 /* Gestrichelte SemesterPlan Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
    Nur der Rahmen ist gestrichelt, Rundung kommt wie bei allen Karten von mat-card. */
-.semester-placeholder {
+.semester-plan-placeholder {
     border-style: dashed;
     box-shadow: none;
 }
 
-.semester-placeholder mat-card-content {
+.semester-plan-placeholder mat-card-content {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -76,7 +74,7 @@ mat-card {
 }
 
 /* Buttons in der leeren Kachel: mobil untereinander, ab 600px nebeneinander */
-.semester-placeholder-actions {
+.semester-plan-placeholder-actions {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -98,7 +96,7 @@ mat-card {
         padding: 2rem;
         gap: 1.5rem;
     }
-        .semester-placeholder-actions {
+        .semester-plan-placeholder-actions {
         flex-direction: row;
     }
 }
@@ -114,7 +112,7 @@ mat-card {
         gap: 1.5rem;
     }
 
-    .semester-range,
+    .semester-plan-range,
     .module-list-range {
         gap: 1.5rem;
     }
