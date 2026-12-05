@@ -10,7 +10,7 @@
     [cdkDropListData]="plan()"
     [cdkDropListDisabled]="plan().id === null"
     (cdkDropListDropped)="dropped.emit($event)">
-    <div class="semester-card-header">
+    <div class="semester-plan-card-header">
         <div>
             <mat-card-header>
                 <!-- Aktuelles Semester: Kennzeichnung als Obertitel.
@@ -32,7 +32,7 @@
             </mat-card-header>
         </div>
 
-        <div class="semester-ects">
+        <div class="semester-plan-ects">
             <span>
                 {{ totalEcts() }}/30 ECTS
             </span>
