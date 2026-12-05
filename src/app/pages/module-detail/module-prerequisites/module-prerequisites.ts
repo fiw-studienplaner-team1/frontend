@@ -20,10 +20,10 @@ const MOBILE_QUERY = '(max-width: 599.98px)';
   templateUrl: './module-prerequisites.html',
 })
 export class ModulePrerequisites implements OnInit {
-  private prerequisitesApi = inject(ModulePrerequisitesApi);
-  private moduleApi = inject(ModuleApi);
-  private router = inject(Router);
-  private breakpointObserver = inject(BreakpointObserver);
+  private readonly prerequisitesApi = inject(ModulePrerequisitesApi);
+  private readonly moduleApi = inject(ModuleApi);
+  private readonly router = inject(Router);
+  private readonly breakpointObserver = inject(BreakpointObserver);
 
   moduleId = input.required<number>();
   modules = signal<Module[]>([]);

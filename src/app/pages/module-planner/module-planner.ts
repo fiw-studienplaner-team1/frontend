@@ -29,12 +29,12 @@ import { MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester
   templateUrl: './module-planner.html',
 })
 export class ModulePlanner implements OnInit{
-private api = inject(SemesterPlanApi);
-private moduleApi = inject(ModuleApi);
-private snackBar = inject(MatSnackBar);
-private errorSnackbar = inject(ErrorSnackbar);
+private readonly api = inject(SemesterPlanApi);
+private readonly moduleApi = inject(ModuleApi);
+private readonly snackBar = inject(MatSnackBar);
+private readonly errorSnackbar = inject(ErrorSnackbar);
 private readonly confirmService = inject(ConfirmService);
-private semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
 modules = signal<Module[]>([]);
 semesterPlans = signal<SemesterPlan[]>([]);

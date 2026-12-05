@@ -10,7 +10,7 @@ import { RouterLink } from '@angular/router';
   templateUrl: './module-list.html',
 })
 export class ModuleList implements OnInit {
-  private api = inject(ModuleApi); 
+  private readonly api = inject(ModuleApi); 
 
   status = signal<LoadStatus>('loading');
   modules = signal<Module[]>([]);

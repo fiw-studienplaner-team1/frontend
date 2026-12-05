@@ -6,7 +6,7 @@ import { API_URL } from './api.config';
 
 @Service()
 export class ModuleApi {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private baseUrl = `${API_URL}/modules`;
 
   //TODO: im Semester-Service mit reinnehemen, sobald die BE-Anbindung fuer Semester da ist

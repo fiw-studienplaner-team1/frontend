@@ -5,7 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 // Zeigt Fehler aus Backend-Aufrufen einheitlich als Snackbar an (genutzt von Modulplaner und EnrollButton).
 @Service()
 export class ErrorSnackbar {
-  private snackBar = inject(MatSnackBar);
+  private readonly snackBar = inject(MatSnackBar);
 
   // 4xx (z. B. 404, 409): Das Backend erklaert, was an der Anfrage nicht passt -> seine Meldung zeigen.
   // 5xx oder Backend nicht erreichbar (Status 0): Die Backend-Meldung ist technisch und hilft der Userin nicht
