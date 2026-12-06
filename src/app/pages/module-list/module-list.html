@@ -7,7 +7,7 @@
 } @else {
 <ul>
     @for (m of modules(); track m.id) {
-    <li [routerLink]="['/module', m.id, slug(m)]">
+    <li [routerLink]="getModuleLink(m)">
         {{ m.name }} | {{ m.ects }} ECTS | {{ m.weeklyHours }} SWS | {{ m.moduleForm ? formLabel[m.moduleForm]: 'k. A.' }} |
         {{ m.moduleType ? typeLabel[m.moduleType]: 'k. A.' }} | {{ m.cycle ? cycleLabel[m.cycle] : 'k. A.' }}
     </li>

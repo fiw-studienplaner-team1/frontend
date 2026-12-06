@@ -6,7 +6,7 @@ import { forkJoin, map } from 'rxjs';
 import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
 import { ModuleApi } from '../../../services/module-api';
 import { PrerequisiteEdge } from '../../../models/prerequisite';
-import { Module, getModuleSlug } from '../../../models/module';
+import { Module, getModuleLink } from '../../../models/module';
 import { LoadStatus } from '../../../models/load-status';
 import { buildLayout, formatModuleLabel } from './prerequisite-graph-layout';
 import { getPredecessorEdges, getSuccessorEdges } from './prerequisite-graph-builder';
@@ -98,7 +98,7 @@ export class ModulePrerequisites implements OnInit {
     this.selectedId.set(null);
     const module = this.modules().find((m) => m.id === id);
     // Mit lesbarem Teil, damit die Detailseite nicht erst umleiten muss
-    this.router.navigate(module ? ['/module', id, getModuleSlug(module)] : ['/module', id]);
+    this.router.navigate(module ? getModuleLink(module) : ['/module', id]);
   }
 
   isEdgeActive(edge: GraphEdge): boolean {

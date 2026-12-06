@@ -60,14 +60,14 @@ describe('SemesterPlanCard', () => {
       setup();
       const link = element().querySelector('.module-link') as HTMLElement;
       expect(link.textContent).toContain('B11 Programmierung 1');
-      expect(link.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+      expect(link.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
     });
 
     it('verlinkt ohne Slug und ohne Modulnummer, solange der Modulkatalog noch laedt', () => {
       setup(semester1, { moduleById: new Map() });
       const link = element().querySelector('.module-link') as HTMLElement;
       expect(component.getModuleNumber(belegungen[0])).toBe('');
-      expect(link.getAttribute('href')).toBe('/module/1?from=module-planner');
+      expect(link.getAttribute('href')).toBe('/module/1');
     });
 
     it('hebt das aktuelle Semester hervor', () => {

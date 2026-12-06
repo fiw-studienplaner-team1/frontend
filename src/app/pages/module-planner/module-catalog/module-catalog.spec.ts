@@ -76,7 +76,7 @@ describe('ModuleCatalog', () => {
     it('verlinkt Module mit Slug zur Detailseite', () => {
       setup();
       const link: HTMLElement = items()[1].querySelector('.module-link')!;
-      expect(link.getAttribute('href')).toBe('/module/2/b63-datenbanken?from=module-planner');
+      expect(link.getAttribute('href')).toBe('/module/2/b63-datenbanken');
     });
 
     it('graut eingeplante Module aus, zeigt ihr Semester und keinen Button', () => {

@@ -26,7 +26,7 @@ export class BackButton {
     }
   }
 
-  // Wichtig: Links auf die Detailseite immer mit lesbarem URL-Teil (Slug, getModuleSlug) bauen.
+  // Wichtig: Links auf die Detailseite immer mit lesbarem URL-Teil (Slug) bauen, am besten mit getModuleLink aus models/module.ts.
   //  Angular merkt sich nur eine Navigation zurueck (previousNavigation der vorherigen Navigation ist immer null).
   //  Fehlt der Slug, ergaenzt ihn die Detailseite per zweiter Navigation mit replaceUrl. Danach findet die Schleife
   //  unten keine vorherige Seite mehr und es geht auf fallbackUrl ("Alle Module") statt zurueck.

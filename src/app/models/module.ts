@@ -74,3 +74,10 @@ export function getModuleSlug(module: Module): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
+
+// Link zur Moduldetailseite, immer mit Slug, z. B. ['/module', 1, 'b11-programmierung-1'].
+// Alle Links auf die Detailseite sollen hierueber gebaut werden: Mit Slug muss die Detailseite die URL nicht
+// per zweiter Navigation korrigieren, dadurch fuehrt "Zurueck" (BackButton) wieder zur vorherigen Seite.
+export function getModuleLink(module: Module): (string | number)[] {
+  return ['/module', module.id, getModuleSlug(module)];
+}

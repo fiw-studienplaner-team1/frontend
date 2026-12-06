@@ -184,15 +184,15 @@ describe('ModulePlanner', () => {
       const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
       const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
 
-      expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
-      expect(catalogLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1?from=module-planner');
+      expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
+      expect(catalogLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
     });
 
     it('verlinkt eingeplante Module ohne Slug, solange der Modulkatalog noch laedt', () => {
       const { fixture } = setup((a) => (a.modules$ = NEVER));
       const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
 
-      expect(semesterLink.getAttribute('href')).toBe('/module/1?from=module-planner');
+      expect(semesterLink.getAttribute('href')).toBe('/module/1');
     });
 
     it('zeigt Semesterlabels und ECTS-Summe', () => {

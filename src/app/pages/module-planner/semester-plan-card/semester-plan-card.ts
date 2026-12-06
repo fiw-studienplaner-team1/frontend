@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
-import { Module, getModuleSlug } from '../../../models/module';
+import { Module, getModuleLink } from '../../../models/module';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
 
@@ -79,12 +79,11 @@ export class SemesterPlanCard {
     return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';
   }
 
-  // Link zur Moduldetailseite mit lesbarem URL-Teil (Slug), z. B. /module/1/b11-programmierung-1.
-  // Mit Slug muss die Detailseite die URL nicht per zweiter Navigation korrigieren,
-  // dadurch fuehrt "Zurueck" (BackButton) wieder zum Modulplaner.
-  // Solange der Modulkatalog noch nicht geladen ist, fehlt der Slug; dann ergaenzt ihn die Detailseite.
-  getModuleLink(moduleId: number): (string | number)[] {
-    const module = this.moduleById().get(moduleId);
-    return module ? ['/module', moduleId, getModuleSlug(module)] : ['/module', moduleId];
+  // Link zur Moduldetailseite einer Belegung, mit Slug ueber getModuleLink (siehe models/module.ts).
+  // Die Belegung kennt nur die moduleId: Solange der Modulkatalog noch nicht geladen ist,
+  // gibt es das Modul und damit den Slug noch nicht; dann ergaenzt ihn die Detailseite.
+  getEnrollmentLink(enrollment: Enrollment): (string | number)[] {
+    const module = this.moduleById().get(enrollment.moduleId);
+    return module ? getModuleLink(module) : ['/module', enrollment.moduleId];
   }
 }

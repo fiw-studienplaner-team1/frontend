@@ -1,4 +1,4 @@
-import { CYCLE_SHORT_LABEL, getModuleShortLabel, getModuleSlug, Module } from './module';
+import { CYCLE_SHORT_LABEL, getModuleLink, getModuleShortLabel, getModuleSlug, Module } from './module';
 
 const testModul: Module = {
   id: 1,
@@ -36,6 +36,12 @@ describe('getModuleSlug', () => {
   it('wandelt den Punkt in der Modulnummer in einen Bindestrich um', () => {
     expect(getModuleSlug({ ...testModul, moduleNumber: 'B34.1', name: 'Softwareentwicklungsprojekt' }))
       .toBe('b34-1-softwareentwicklungsprojekt');
+  });
+});
+
+describe('getModuleLink', () => {
+  it('baut den Link zur Detailseite mit id und Slug', () => {
+    expect(getModuleLink(testModul)).toEqual(['/module', 1, 'b11-programmierung-1']);
   });
 });
 

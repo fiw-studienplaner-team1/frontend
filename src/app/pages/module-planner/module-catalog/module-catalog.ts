@@ -6,7 +6,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
-import { CYCLE_SHORT_LABEL, Module, getModuleSlug } from '../../../models/module';
+import { CYCLE_SHORT_LABEL, Module, getModuleLink } from '../../../models/module';
 import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
@@ -49,8 +49,7 @@ export class ModuleCatalog {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
-  // Link zur Moduldetailseite mit Slug, damit "Zurueck" zum Modulplaner fuehrt (siehe BackButton)
-  getModuleLink(module: Module): (string | number)[] {
-    return ['/module', module.id, getModuleSlug(module)];
-  }
+  // Link zur Moduldetailseite mit Slug (siehe models/module.ts).
+  // Damit das Template die Funktion aufrufen kann (Templates sehen nur, was in der Komponente steht)
+  readonly getModuleLink = getModuleLink;
 }

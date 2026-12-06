@@ -77,10 +77,10 @@
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
                 <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }">
-                    <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink), damit "Zurueck" zum Modulplaner fuehrt.
+                    <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
                          Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                     <a matListItemTitle class="module-link"
-                        [routerLink]="getModuleLink(enrollment.moduleId)" [queryParams]="{ from: 'module-planner' }">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
+                        [routerLink]="getEnrollmentLink(enrollment)">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
                     <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
 
                     <span matListItemMeta class="enrollment-actions">
