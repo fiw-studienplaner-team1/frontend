@@ -89,13 +89,13 @@ describe('EnrollButton', () => {
     expect(bescheidBekommen).toBe(true);
   });
 
-  it('nennt in der Bestätigung das Kürzel des Moduls', () => {
+  it('nennt in der Bestätigung den vollen Namen des Moduls', () => {
     const openSpy = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
 
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
   });
 
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
@@ -116,7 +116,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Prog1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
     expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 

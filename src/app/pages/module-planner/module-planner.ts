@@ -15,6 +15,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, filter, range } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
+import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 
@@ -33,6 +34,7 @@ private readonly semesterPlanApi = inject(SemesterPlanApi);
 private readonly moduleApi = inject(ModuleApi);
 private readonly snackBar = inject(MatSnackBar);
 private readonly errorSnackbar = inject(ErrorSnackbar);
+private readonly moduleEnrollment = inject(ModuleEnrollment);
 private readonly confirmService = inject(ConfirmService);
 private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
@@ -91,17 +93,10 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
 
 // Luecken (id null) haben keinen echten Plan: Hier und in den Methoden darunter gibt es dann nichts zu tun.
 // Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
+// Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim "Einplanen" im EnrollButton),
+// danach laedt der Planer die Semesterplaene neu.
 createEnrollment(module: Module, plan: SemesterPlan): void {
-  if (plan.id === null) return;
-  this.semesterPlanApi.createEnrollment(plan.id, module.id).subscribe ({
-    next: () => {
-      this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, 'OK', {
-        duration: 3000,
-      });
-      this.loadSemesterPlans();
-    },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht eingeplant werden.'),
-  });
+  this.moduleEnrollment.createEnrollment(module, plan).subscribe(() => this.loadSemesterPlans());
 }
 
 // Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,

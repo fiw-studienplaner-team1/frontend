@@ -13,7 +13,7 @@ import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 
 // Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
 // in ein Semester ziehen oder ueber "Einplanen" (EnrollButton) einplanen.
-// Drag-and-Drop meldet der Modulplaner selbst ans Backend. "Einplanen" ruft das Backend im EnrollButton auf,
+// Beide Wege planen ueber ModuleEnrollment ein (gleiche Meldung). Drag-and-Drop ruft der Modulplaner auf, "Einplanen" der EnrollButton;
 // danach meldet der Katalog per Output enrolled, damit der Modulplaner neu laedt.
 @Component({
   selector: 'app-module-catalog',

@@ -56,7 +56,7 @@ export interface ModuleWithDetails {
   moduleDescription: ModuleDescription;
 }
 
-// Kurzbezeichnung fuer Stellen mit wenig Platz (z. B. Graph auf dem Handy, Meldung beim Einplanen).
+// Kurzbezeichnung fuer Stellen mit wenig Platz (z. B. Graph auf dem Handy).
 // Versucht Kuerzel, wenn das null ist, dann nimmt es moduleNumber
 export function getModuleShortLabel(module: Module): string {
   return module.shortName ?? module.moduleNumber;

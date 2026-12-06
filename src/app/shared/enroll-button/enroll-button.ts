@@ -1,13 +1,9 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { SemesterPlanApi } from '../../services/semester-plan-api';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { Module, getModuleShortLabel } from '../../models/module';
+import { Module } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
-import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
-import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
+import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
 
 @Component({
   imports: [MatButtonModule, MatMenuModule],
@@ -16,10 +12,7 @@ import { ErrorSnackbar } from '../error-snackbar/error-snackbar';
   templateUrl: './enroll-button.html',
 })
 export class EnrollButton {
-  private readonly semesterPlanApi = inject(SemesterPlanApi);
-  private readonly snackBar = inject(MatSnackBar);
-  private readonly errorSnackbar = inject(ErrorSnackbar);
-  private readonly router = inject(Router);
+  private readonly moduleEnrollment = inject(ModuleEnrollment);
 
   module = input.required<Module>();
   semesterPlans = input.required<SemesterPlan[]>();
@@ -32,20 +25,8 @@ export class EnrollButton {
   // Einen neuen Plan legt man im Modulplaner an.
   assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
 
+  // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   createEnrollment(module: Module, plan: SemesterPlan): void {
-    if (plan.id === null) return; // Luecke: nicht befuellbar, siehe assignableSemesterPlans
-    this.semesterPlanApi.createEnrollment(plan.id, module.id).subscribe ({
-      next: () => {
-        const action = this.showPlannerLink() ? 'Zum Modulplaner' : 'OK';
-        const snackBarRef = this.snackBar.open(`${getModuleShortLabel(module)} wurde in ${plan.semesterLabel} eingeplant.`, action, {
-          duration: 3000,
-        });
-        if (this.showPlannerLink()) {
-          snackBarRef.onAction().subscribe(() => this.router.navigate(['/module-planner']));
-        }
-        this.enrolled.emit();
-      },
-      error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht eingeplant werden.'),
-    });
+    this.moduleEnrollment.createEnrollment(module, plan, this.showPlannerLink()).subscribe(() => this.enrolled.emit());
   }
 }
