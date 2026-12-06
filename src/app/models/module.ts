@@ -13,6 +13,13 @@ export const CYCLE_LABEL: Record<Cycle, string> = {
   SONST: 'Sonstiges',
 };
 
+// Kurzform des Turnus fuer Stellen mit wenig Platz (z. B. Modulkatalog im Planer)
+export const CYCLE_SHORT_LABEL: Record<Cycle, string> = {
+  WISE: 'WiSe',
+  SOSE: 'SoSe',
+  SONST: 'kein fester Turnus',
+};
+
 export const MODULE_FORM_LABEL: Record<ModuleForm, string> = {
     SL: 'Seminaristischer Lehrvortrag',
     PS: 'Projekt(-Seminar)',
@@ -49,7 +56,7 @@ export interface ModuleWithDetails {
   moduleDescription: ModuleDescription;
 }
 
-// Kurzbezeichnung fuer Stellen mit wenig Platz (z. B. Graph auf dem Handy, Meldung beim Einplanen).
+// Kurzbezeichnung fuer Stellen mit wenig Platz (z. B. Graph auf dem Handy).
 // Versucht Kuerzel, wenn das null ist, dann nimmt es moduleNumber
 export function getModuleShortLabel(module: Module): string {
   return module.shortName ?? module.moduleNumber;
@@ -66,4 +73,11 @@ export function getModuleSlug(module: Module): string {
     .replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
+}
+
+// Link zur Moduldetailseite, immer mit Slug, z. B. ['/module', 1, 'b11-programmierung-1'].
+// Alle Links auf die Detailseite sollen hierueber gebaut werden: Mit Slug muss die Detailseite die URL nicht
+// per zweiter Navigation korrigieren, dadurch fuehrt "Zurueck" (BackButton) wieder zur vorherigen Seite.
+export function getModuleLink(module: Module): (string | number)[] {
+  return ['/module', module.id, getModuleSlug(module)];
 }

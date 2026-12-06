@@ -1,0 +1,16 @@
+<h1>Alle Module</h1>
+
+@if (status() === 'loading') {
+<p>Module werden geladen …</p>
+} @else if (status() === 'error') {
+<p>Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+} @else {
+<ul>
+    @for (m of modules(); track m.id) {
+    <li [routerLink]="getModuleLink(m)">
+        {{ m.name }} | {{ m.ects }} ECTS | {{ m.weeklyHours }} SWS | {{ m.moduleForm ? formLabel[m.moduleForm]: 'k. A.' }} |
+        {{ m.moduleType ? typeLabel[m.moduleType]: 'k. A.' }} | {{ m.cycle ? cycleLabel[m.cycle] : 'k. A.' }}
+    </li>
+    }
+</ul>
+}

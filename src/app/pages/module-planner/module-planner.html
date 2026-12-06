@@ -1,0 +1,79 @@
+<div class="module-planner-container" cdkDropListGroup>
+    <div class="module-planner-header">
+        <h4>Studienverlauf</h4>
+        <h2>
+            Mein Modulplan
+            <!-- Einmalige Bedienhilfe statt Hinweistext in jedem leeren Semester -->
+            <mat-icon fontSet="material-symbols-outlined" class="info-icon" tabindex="0"
+                aria-label="Hilfe zum Modulplan"
+                matTooltip="Ziehe Module aus dem Modulkatalog in ein Semester oder nutze „Einplanen“. Eingeplante Module kannst du zwischen Semestern verschieben.">
+                info
+            </mat-icon>
+        </h2>
+        <h6>Plane deinen nächsten Semester und behalte deine ECTS im Blick.</h6>
+    </div>
+
+    <div class="module-planner-grid">
+
+        <div class="semester-plan-range">
+            @if (semesterPlansLoadStatus() === 'loading') {
+                <p>Semesterpläne werden geladen...</p>
+            } @else if (semesterPlansLoadStatus() === 'error') {
+                <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+            } @else {
+                @for (plan of semesterPlans(); track plan.id) {
+                    <app-semester-plan-card
+                        [plan]="plan"
+                        [assignableSemesterPlans]="assignableSemesterPlans()"
+                        [moduleById]="moduleById()"
+                        [isCurrentSemester]="isCurrentSemester(plan)"
+                        [canDelete]="canDeleteSemesterPlan(plan)"
+                        (dropped)="drop($event, plan)"
+                        (moveEnrollment)="moveEnrollment($event.enrollment, plan.id, $event.targetPlan)"
+                        (deleteEnrollment)="confirmDeleteEnrollment($event, plan)"
+                        (deleteSemesterPlan)="confirmDeleteSemesterPlan(plan)" />
+                } @empty {
+                    <!-- Leerer Modulplan: gestrichelte Kachel mit Buttons fuer 6 Semester auf einmal oder ein einzelnes Semester -->
+                    <mat-card appearance="outlined" class="semester-plan-placeholder">
+                        <mat-card-content>
+                            <p>Dein Modulplan ist noch leer</p>
+                            <div class="semester-plan-placeholder-actions">
+                                <button mat-flat-button (click)="createSemesterPlans()" [disabled]="isCreatingSemesterPlan()">
+                                    6 Semester anlegen
+                                </button>
+                                <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
+                                    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                    Semester hinzufügen
+                                </button>
+                            </div>
+                        </mat-card-content>
+                    </mat-card>
+                }
+
+                <!-- Am Ende der Semester: gestrichelte Kachel zum Anhaengen des naechsten Semesters -->
+                @if (semesterPlans().length > 0) {
+                    <mat-card appearance="outlined" class="semester-plan-placeholder">
+                        <mat-card-content>
+                            <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
+                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                Semester hinzufügen
+                            </button>
+                        </mat-card-content>
+                    </mat-card>
+                }
+            }
+        </div>
+
+        <div class="module-list-range">
+            <app-module-catalog
+                [modules]="modules()"
+                [modulesLoadStatus]="modulesLoadStatus()"
+                [enrollmentByModuleId]="enrollmentByModuleId()"
+                [assignableSemesterPlans]="assignableSemesterPlans()"
+                (enrolled)="loadSemesterPlans()" />
+        </div>
+        
+    </div>
+
+
+</div>

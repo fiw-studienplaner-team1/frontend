@@ -1,11 +1,11 @@
 <button mat-button 
         [matMenuTriggerFor]="semesterMenu" 
-        [disabled]="availablePlans().length === 0">
+        [disabled]="assignableSemesterPlans().length === 0">
     Einplanen
 </button>
 <mat-menu #semesterMenu="matMenu">
-    @for (plan of availablePlans(); track plan.id) {
-    <button mat-menu-item (click)="addModule(module(), plan)">
+    @for (plan of assignableSemesterPlans(); track plan.id) {
+    <button mat-menu-item (click)="createEnrollment(module(), plan)">
         {{ plan.semesterLabel }}
     </button>
     }

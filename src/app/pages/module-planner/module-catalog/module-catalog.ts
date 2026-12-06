@@ -1,0 +1,55 @@
+import { Component, computed, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatListModule } from '@angular/material/list';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
+import { CYCLE_SHORT_LABEL, Module, getModuleLink } from '../../../models/module';
+import { SemesterPlan } from '../../../models/semester-plan';
+import { LoadStatus } from '../../../models/load-status';
+import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
+
+// Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
+// in ein Semester ziehen oder ueber "Einplanen" (EnrollButton) einplanen.
+// Beide Wege planen ueber ModuleEnrollment ein (gleiche Meldung). Drag-and-Drop ruft der Modulplaner auf, "Einplanen" der EnrollButton;
+// danach meldet der Katalog per Output enrolled, damit der Modulplaner neu laedt.
+@Component({
+  selector: 'app-module-catalog',
+  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, RouterLink,
+    CdkDrag, CdkDropList, EnrollButton],
+  templateUrl: './module-catalog.html',
+  styleUrl: './module-catalog.css',
+})
+export class ModuleCatalog {
+  modules = input.required<Module[]>();
+  modulesLoadStatus = input.required<LoadStatus>();
+  // Eingeplante Module mit ihrem Semesterplan: werden ausgegraut und zeigen "eingeplant in ..."
+  enrollmentByModuleId = input.required<ReadonlyMap<number, { plan: SemesterPlan }>>();
+  // Semesterplaene, in die man ueber "Einplanen" einplanen kann (ohne Luecken)
+  assignableSemesterPlans = input.required<SemesterPlan[]>();
+
+  // Ein Modul wurde ueber "Einplanen" eingeplant: Modulplaner laedt die Semesterplaene neu
+  enrolled = output<void>();
+
+  search = signal<string>('');
+
+  // Kurzform des Turnus ("WiSe" / "SoSe")
+  readonly cycleShortLabel = CYCLE_SHORT_LABEL;
+
+  // Modulkatalog nach Modulnummer oder Name gefiltert
+  filteredModules = computed(() => {
+    const query = this.search().toLowerCase().trim();
+    return this.modules().filter((m) =>
+      m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query));
+  });
+
+  onSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  // Link zur Moduldetailseite mit Slug (siehe models/module.ts).
+  // Damit das Template die Funktion aufrufen kann (Templates sehen nur, was in der Komponente steht)
+  readonly getModuleLink = getModuleLink;
+}
