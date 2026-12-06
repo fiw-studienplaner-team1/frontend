@@ -215,5 +215,42 @@ describe('SemesterPlanCard', () => {
       expect(emitted).toBe(1);
     });
   });
-});
- 
+
+  describe('Muelleimer (deleteSemesterPlanAction/deleteSemesterPlan)', () => {
+    it('deaktiviert den Button bei "disabled"', () => {
+      setup(semester2, { deleteSemesterPlanAction: 'disabled' });
+      expect(trashButton().disabled).toBe(true);
+    });
+
+    it.each([
+      ['clearSemesterPlan', 'Alle Module entfernen'],
+      ['deleteSemesterPlan', 'Semester entfernen'],
+      ['clearAndOrDeleteSemesterPlan', 'Module aus dem Plan oder ganzes Semester entfernen'],
+    ] as [DeleteSemesterPlanAction, string][])('ist bei "%s" aktiv und zeigt den passenden Tooltip', (action, tooltip) => {
+      setup(semester1, { deleteSemesterPlanAction: action });
+      expect(trashButton().disabled).toBe(false);
+      expect(component.deleteSemesterPlanTooltip()).toBe(tooltip);
+    });
+
+    it('nennt im aria-label Aktion und Semesterbezeichnung je nach Zustand', () => {
+      setup(semester1, { deleteSemesterPlanAction: 'clearSemesterPlan' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Alle Module aus Semester 1 entfernen');
+
+      setup(semester1, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Semester 1 entfernen');
+
+      setup(semester1, { deleteSemesterPlanAction: 'disabled' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Semester 1: Entfernen nicht möglich');
+    });
+
+    it('meldet einen Klick ueber deleteSemesterPlan, unabhaengig vom konkreten Zustand', () => {
+      setup(semester2, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
+      let emitted = 0;
+      component.deleteSemesterPlan.subscribe(() => emitted++);
+
+      trashButton().click();
+
+      expect(emitted).toBe(1);
+    });
+  });
+}); 
