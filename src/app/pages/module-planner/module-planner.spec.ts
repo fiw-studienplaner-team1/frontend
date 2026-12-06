@@ -230,13 +230,6 @@ describe('ModulePlanner', () => {
 
   // Hilfsmethoden der Semesterkachel (ECTS-Summe, Modulnummer, Semestertyp) testet
   // semester-plan-card/semester-plan-card.spec.ts
-  describe('Hilfsmethoden', () => {
-    it('isPlanned erkennt eingeplante Module', () => {
-      const { component } = setup();
-      expect(component.isPlanned(1)).toBe(true);
-      expect(component.isPlanned(2)).toBe(false);
-    });
-  });
 
   // Die Suche testet module-catalog/module-catalog.spec.ts
 

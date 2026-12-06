@@ -45,10 +45,6 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
 
-// Berechnet automatisch eine duplikatfreie Menge (Set) aller Modul-IDs,
-// die bereits in irgendeinem Semesterplan eingeplant sind
-plannedModuleIds = computed(() => new Set(this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => enrollment.moduleId))));
-
 // Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
 // Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
 enrollmentByModuleId = computed(() => new Map(
@@ -69,12 +65,6 @@ assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => pla
 // Vergleich ueber den Text (z. B. "WiSe 2026/27"), Regel siehe getSemesterLabelByDate in models/semester-plan.ts.
 // Wird einmal beim Oeffnen berechnet.
 readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
-
-// Prueft, ob ein bestimmtes Modul bereits eingeplant ist,
-// z.B. um im Modulkatalog "Eingeplant" anzuzeigen
-isPlanned(moduleId: number): boolean {
-  return this.plannedModuleIds().has(moduleId);
-}
 
 // Unterscheidet, ob beim ziehen ein Modul aus dem Katalog gezogen und neu 
 // eingeplant werden muss oder ob es sich um eine bereits bestehende Belegung handelt, 
