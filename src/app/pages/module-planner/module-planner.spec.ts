@@ -8,6 +8,7 @@ import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SemesterPlan } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { ClearSemesterPlanDialogService, ClearSemesterPlanDialogResult } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
@@ -30,6 +31,22 @@ const plaene = [
   { id: 200, semesterLabel: 'Semester 2', modules: [] },
 ] as unknown as SemesterPlan[];
 
+const planLeerMitte = { id: 400, semesterLabel: 'Semester A', modules: [] } as unknown as SemesterPlan;
+const planMitModulenMitte = {
+  id: 401,
+  semesterLabel: 'Semester B',
+  modules: [{ id: 20, moduleId: 1, moduleName: 'Modul B1', ects: 5, weeklyHours: 4 }],
+} as unknown as SemesterPlan;
+const planLeerLetztes = { id: 402, semesterLabel: 'Semester C', modules: [] } as unknown as SemesterPlan;
+const planMitZweiModulenLetztes = {
+  id: 403,
+  semesterLabel: 'Semester D',
+  modules: [
+    { id: 21, moduleId: 1, moduleName: 'Modul D1', ects: 5, weeklyHours: 4 },
+    { id: 22, moduleId: 2, moduleName: 'Modul D2', ects: 4, weeklyHours: 4 },
+  ],
+} as unknown as SemesterPlan;
+
 class FakeApi {
   modules$: Observable<Module[]> = of(katalog);
   plans$: Observable<SemesterPlan[]> = of(plaene);
@@ -41,6 +58,9 @@ class FakeApi {
   delete$: Observable<void> = of(undefined);
   moveCalls: [number, number, number][] = []; // [sourcePlanId, enrollmentId, targetPlanId]
   deleteCalls: [number, number][] = []; // [planId, enrollmentId]
+  // Steuert, der wievielte deleteEnrollmentById-Aufruf insgesamt fehlschlaegt (fuer clearEnrollments)
+  deleteFailsAtCall?: number;
+  private deleteCallCount = 0;
 
   getAllModules() { return this.modules$; }
   getAllSemesterPlans() { this.semesterPlanLoads++; return this.plans$; }
@@ -56,8 +76,14 @@ class FakeApi {
     return this.update$;
   }
 
+  // ANGEPASST: zaehlt Aufrufe global mit, damit clearEnrollments() bei einem bestimmten Aufruf
+  // mittendrin fehlschlagen kann (Teilfehler-Szenario, siehe "Module eines Semesters entfernen").
   deleteEnrollmentById(planId: number, enrollmentId: number) {
+    this.deleteCallCount++;
     this.deleteCalls.push([planId, enrollmentId]);
+    if (this.deleteCallCount === this.deleteFailsAtCall) {
+      return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Fehler beim Entfernen' } }));
+    }
     return this.delete$;
   }
 
@@ -97,18 +123,36 @@ class FakeConfirmService {
   }
 }
 
+// Fake fuer den neuen Drei-Wege-Dialog (letztes Semester mit Modulen).
+class FakeClearSemesterPlanDialogService {
+  result$: Observable<ClearSemesterPlanDialogResult> = of('enrollmentsOnly');
+  confirmed: unknown[] = [];
+
+  confirm(data: unknown) {
+    this.confirmed.push(data);
+    return this.result$;
+  }
+}
+
 describe('ModulePlanner', () => {
   let api: FakeApi;
   let snack: FakeSnackBar;
-  let confirmService: FakeConfirmService; 
+  let confirmService: FakeConfirmService;
+  let clearDialog: FakeClearSemesterPlanDialogService; 
 
-  function setup(prepareApi?: (a: FakeApi) => void, prepareConfirm?: (c: FakeConfirmService) => void) {
+  function setup(
+    prepareApi?: (a: FakeApi) => void,
+    prepareConfirm?: (c: FakeConfirmService) => void,
+    prepareClearDialog?: (c: FakeClearSemesterPlanDialogService) => void, 
+  ) {
     localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     api = new FakeApi();
     snack = new FakeSnackBar();
     confirmService = new FakeConfirmService();
+    clearDialog = new FakeClearSemesterPlanDialogService();
     prepareApi?.(api);
     prepareConfirm?.(confirmService);
+    prepareClearDialog?.(clearDialog); 
     TestBed.configureTestingModule({
       imports: [ModulePlanner],
       providers: [
@@ -117,6 +161,7 @@ describe('ModulePlanner', () => {
         { provide: ModuleApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
+        { provide: ClearSemesterPlanDialogService, useValue: clearDialog }, 
         // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
         provideRouter([]),
       ],
@@ -228,8 +273,8 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // Hilfsmethoden der Semesterkachel (ECTS-Summe, Modulnummer, Semestertyp) testet
-  // semester-plan-card/semester-plan-card.spec.ts
+  // Hilfsmethoden der Semesterkachel (ECTS-Summe, Modulnummer, Semestertyp, Muelleimer-Texte)
+  // testet semester-plan-card/semester-plan-card.spec.ts
 
   // Die Suche testet module-catalog/module-catalog.spec.ts
 
@@ -281,11 +326,23 @@ describe('ModulePlanner', () => {
       expect(api.deleteCalls).toEqual([[100, 10]]);
     });
 
-    it('gibt jeder Kachel mit, ob sie das aktuelle Semester ist und ob sie entfernt werden darf', () => {
+    // ANGEPASST: war "card.canDelete()" (boolean) - seit US #20 vier moegliche Zustaende (siehe getTrashAction)
+    it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, und ob sie das aktuelle Semester ist', () => {
       const { fixture } = setup();
-      // Semester 2 ist das letzte und leer, Semester 1 hat ein Modul
-      expect(cards(fixture).map((card) => card.canDelete())).toEqual([false, true]);
+      // Semester 1 hat ein Modul und ist nicht das letzte -> clearSemesterPlan
+      // Semester 2 ist leer und das letzte -> deleteSemesterPlan
+      expect(cards(fixture).map((card) => card.deleteSemesterPlanAction())).toEqual(['clearSemesterPlan', 'deleteSemesterPlan']);
       expect(cards(fixture).map((card) => card.isCurrentSemester())).toEqual([false, false]);
+    });
+
+    // deleteSemesterPlan meldet jetzt generisch nur noch "geklickt", statt direkt zu loeschen
+    it('ruft onTrashClick auf, wenn eine Semesterkachel "deleteSemesterPlan" meldet', () => {
+      const { component, fixture } = setup();
+      const spy = vi.spyOn(component, 'onTrashClick');
+
+      cards(fixture)[1].deleteSemesterPlan.emit();
+
+      expect(spy).toHaveBeenCalledWith(plaene[1]);
     });
   });
 
@@ -611,12 +668,6 @@ describe('ModulePlanner', () => {
       expect(component.canDeleteSemesterPlan(plaene[0])).toBe(false);
     });
 
-    it('aktiviert im Template nur das Entfernen-Symbol des letzten, leeren Semesters', () => {
-      const { fixture } = setup();
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.delete-semester-plan'));
-      expect(buttons.map(b => b.disabled)).toEqual([true, false]);
-    });
-
     it('entfernt nach Bestaetigung, zeigt Snackbar und laedt Plaene neu', () => {
       const { component } = setup();
       const vorher = api.semesterPlanLoads;
@@ -652,6 +703,169 @@ describe('ModulePlanner', () => {
 
       expect(snack.messages).toEqual(['Semester enthaelt Module']);
       expect(api.semesterPlanLoads).toBe(vorher);
+    });
+  });
+
+  describe('Muelleimer-Zustand (getTrashAction)', () => {
+    it('erkennt "disabled", "clearSemesterPlan" und "deleteSemesterPlan"', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitModulenMitte, planLeerMitte, planLeerLetztes]); });
+      expect(component.getTrashAction(planMitModulenMitte)).toBe('clearSemesterPlan'); // Module, nicht letztes
+      expect(component.getTrashAction(planLeerMitte)).toBe('disabled'); // leer, nicht letztes
+      expect(component.getTrashAction(planLeerLetztes)).toBe('deleteSemesterPlan'); // leer, letztes
+    });
+
+    it('erkennt "clearAndOrDeleteSemesterPlan" beim letzten Semester mit Modulen', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
+      expect(component.getTrashAction(planMitZweiModulenLetztes)).toBe('clearAndOrDeleteSemesterPlan');
+    });
+  });
+
+  describe('Muelleimer-Klick (onTrashClick)', () => {
+    it('ruft bei "clearSemesterPlan" die einfache Sicherheitsabfrage auf', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitModulenMitte, planLeerLetztes]); });
+      component.onTrashClick(planMitModulenMitte);
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(clearDialog.confirmed.length).toBe(0);
+    });
+
+    it('ruft bei "deleteSemesterPlan" weiterhin confirmDeleteSemesterPlan auf', () => {
+      const { component } = setup();
+      component.onTrashClick(plaene[1]); // leer, letztes
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteSemesterPlanCalls).toEqual([200]);
+    });
+
+    it('oeffnet bei "clearAndOrDeleteSemesterPlan" den Drei-Wege-Dialog', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
+      component.onTrashClick(planMitZweiModulenLetztes);
+      expect(clearDialog.confirmed.length).toBe(1);
+      expect(confirmService.confirmed.length).toBe(0);
+    });
+
+    it('tut bei "disabled" nichts', () => {
+      const { component } = setup((a) => { a.plans$ = of([planLeerMitte, planLeerLetztes]); });
+      component.onTrashClick(planLeerMitte);
+      expect(confirmService.confirmed.length).toBe(0);
+      expect(clearDialog.confirmed.length).toBe(0);
+      expect(api.deleteCalls.length).toBe(0);
+      expect(api.deleteSemesterPlanCalls.length).toBe(0);
+    });
+  });
+
+  describe('Module eines Semesters entfernen (clearSemesterPlan)', () => {
+    it('entfernt nacheinander alle Module, zeigt Snackbar mit Anzahl und laedt neu', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes, planLeerLetztes]); });
+      // planMitZweiModulenLetztes ist hier NICHT das letzte Semester -> clearSemesterPlan
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmClearSemesterPlan(planMitZweiModulenLetztes);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
+      expect(snack.messages).toEqual(['2 Module aus Semester D entfernt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('entfernt NICHT, wenn die Sicherheitsabfrage abgebrochen wird', () => {
+      const { component } = setup(
+        (a) => { a.plans$ = of([planMitZweiModulenLetztes, planLeerLetztes]); },
+        (c) => { c.result$ = of(false); },
+      );
+      component.confirmClearSemesterPlan(planMitZweiModulenLetztes);
+      expect(api.deleteCalls.length).toBe(0);
+    });
+
+    it('bricht bei einem Fehler mittendrin ab, zeigt Fehlermeldung und laedt den echten Stand', () => {
+      const { component } = setup((a) => {
+        a.plans$ = of([planMitZweiModulenLetztes, planLeerLetztes]);
+        a.deleteFailsAtCall = 2;
+      });
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmClearSemesterPlan(planMitZweiModulenLetztes);
+
+      expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]); // zweiter Aufruf wurde versucht, schlug aber fehl
+      expect(snack.messages).toEqual(['Nicht alle Module konnten entfernt werden.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1); // Ansicht wird trotzdem neu geladen
+    });
+
+    it('tut nichts, wenn der Plan nicht (mehr) im Zustand "clearSemesterPlan" ist', () => {
+      const { component } = setup();
+      component.confirmClearSemesterPlan(plaene[1]); // leer und letztes -> deleteSemesterPlan
+      expect(confirmService.confirmed.length).toBe(0);
+    });
+  });
+
+  describe('Semester leeren oder ganz entfernen (clearAndOrDeleteSemesterPlan)', () => {
+    it('oeffnet den Dialog mit Modulanzahl und Semesterbezeichnung', () => {
+      const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
+      component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
+      expect(clearDialog.confirmed).toEqual([{
+        title: 'Semester leeren oder ganz entfernen',
+        message: '2 Module aus Semester D entfernen oder auch Semester D mit entfernen?',
+      }]);
+    });
+
+    it('tut nichts bei "cancel"', () => {
+      const { component } = setup(
+        (a) => { a.plans$ = of([planMitZweiModulenLetztes]); },
+        undefined,
+        (c) => { c.result$ = of('cancel'); },
+      );
+      component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
+      expect(api.deleteCalls.length).toBe(0);
+      expect(api.deleteSemesterPlanCalls.length).toBe(0);
+    });
+
+    it('entfernt bei "enrollmentsOnly" nur die Module, das Semester bleibt bestehen', () => {
+      const { component } = setup(
+        (a) => { a.plans$ = of([planMitZweiModulenLetztes]); },
+        undefined,
+        (c) => { c.result$ = of('enrollmentsOnly'); },
+      );
+      component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
+      expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
+      expect(api.deleteSemesterPlanCalls.length).toBe(0);
+      expect(snack.messages).toEqual(['2 Module aus Semester D entfernt.']);
+    });
+
+    it('entfernt bei "enrollmentsAndSemesterPlan" Module UND danach das Semester selbst', () => {
+      const { component } = setup(
+        (a) => { a.plans$ = of([planMitZweiModulenLetztes]); },
+        undefined,
+        (c) => { c.result$ = of('enrollmentsAndSemesterPlan'); },
+      );
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
+
+      expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
+      expect(api.deleteSemesterPlanCalls).toEqual([403]);
+      // deleteSemesterPlan() zeigt die Snackbar, keine eigene Meldung in diesem Zweig
+      expect(snack.messages).toEqual(['Semester D wurde entfernt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1); // nur EIN Neuladen, nicht eins pro Schritt
+    });
+
+    it('loescht das Semester NICHT, wenn das Leeren bei "enrollmentsAndSemesterPlan" fehlschlaegt', () => {
+      const { component } = setup(
+        (a) => {
+          a.plans$ = of([planMitZweiModulenLetztes]);
+          a.deleteFailsAtCall = 1;
+        },
+        undefined,
+        (c) => { c.result$ = of('enrollmentsAndSemesterPlan'); },
+      );
+
+      component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
+
+      expect(api.deleteSemesterPlanCalls.length).toBe(0);
+      expect(snack.messages).toEqual(['Nicht alle Module konnten entfernt werden.']);
+    });
+
+    it('tut nichts, wenn der Plan nicht im Zustand "clearAndOrDeleteSemesterPlan" ist', () => {
+      const { component } = setup();
+      component.confirmClearAndOrDeleteSemesterPlan(plaene[0]); // nicht das letzte Semester
+      expect(clearDialog.confirmed.length).toBe(0);
     });
   });
 

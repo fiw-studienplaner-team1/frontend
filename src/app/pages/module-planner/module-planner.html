@@ -27,11 +27,11 @@
                         [assignableSemesterPlans]="assignableSemesterPlans()"
                         [moduleById]="moduleById()"
                         [isCurrentSemester]="isCurrentSemester(plan)"
-                        [canDelete]="canDeleteSemesterPlan(plan)"
+                        [deleteSemesterPlanAction]="getTrashAction(plan)"
                         (dropped)="drop($event, plan)"
                         (moveEnrollment)="moveEnrollment($event.enrollment, plan.id, $event.targetPlan)"
                         (deleteEnrollment)="confirmDeleteEnrollment($event, plan)"
-                        (deleteSemesterPlan)="confirmDeleteSemesterPlan(plan)" />
+                        (deleteSemesterPlan)="onTrashClick(plan)" />
                 } @empty {
                     <!-- Leerer Modulplan: gestrichelte Kachel mit Buttons fuer 6 Semester auf einmal oder ein einzelnes Semester -->
                     <mat-card appearance="outlined" class="semester-plan-placeholder">

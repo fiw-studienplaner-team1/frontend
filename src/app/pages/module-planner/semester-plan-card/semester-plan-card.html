@@ -57,12 +57,11 @@
                     }
                 </mat-menu>
             }
-            <!-- Entfernen-Symbol: nur beim letzten, leeren Semester aktiv (siehe canDeleteSemesterPlan im Modulplaner).
-                 Tooltip am span, weil ein deaktivierter Button selbst keinen Tooltip zeigt. -->
-            <span [matTooltip]="canDelete() ? 'Semester entfernen' : 'Nur das letzte, leere Semester kann entfernt werden'">
+            
+            <span [matTooltip]="deleteSemesterPlanTooltip()">
                 <button mat-icon-button class="delete-semester-plan"
-                    [disabled]="!canDelete()"
-                    [attr.aria-label]="plan().semesterLabel + ' entfernen'"
+                    [disabled]="deleteSemesterPlanAction() === 'disabled'"
+                    [attr.aria-label]="deleteSemesterPlanAriaLabel()"
                     (click)="deleteSemesterPlan.emit()">
                     <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
                 </button>

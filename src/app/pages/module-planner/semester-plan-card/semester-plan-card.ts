@@ -21,6 +21,9 @@ export interface MovedEnrollment {
   sourcePlanId: number;
 }
 
+export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'deleteSemesterPlan' | 'clearAndOrDeleteSemesterPlan';
+
+
 // Eine Semesterkachel im Modulplaner: Semester mit ECTS, Semestertyp, Entfernen-Button und den eingeplanten Modulen.
 // Zeigt nur an: Einplanen, Verschieben und Entfernen (Backend-Aufruf, Neuladen) macht der Modulplaner (Outputs).
 // Nur der Semestertyp wird hier gespeichert, weil er vorerst nur im Browser liegt (siehe SemesterPlanTypeStorage).
@@ -41,7 +44,7 @@ export class SemesterPlanCard {
   moduleById = input.required<ReadonlyMap<number, Module>>();
   isCurrentSemester = input(false);
   // Nur das letzte, leere Semester darf entfernt werden (Regel siehe canDeleteSemesterPlan im Modulplaner)
-  canDelete = input(false);
+  deleteSemesterPlanAction = input<DeleteSemesterPlanAction>('disabled');
 
   dropped = output<CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>>();
   moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
@@ -86,4 +89,31 @@ export class SemesterPlanCard {
     const module = this.moduleById().get(enrollment.moduleId);
     return module ? getModuleLink(module) : ['/module', enrollment.moduleId];
   }
+
+  deleteSemesterPlanTooltip = computed<string>(() => {
+    switch (this.deleteSemesterPlanAction()) {
+      case 'clearSemesterPlan':
+        return 'Alle Module entfernen';
+      case 'deleteSemesterPlan':
+        return 'Semester entfernen';
+      case 'clearAndOrDeleteSemesterPlan':
+        return 'Module aus dem Plan oder ganzes Semester entfernen';
+      default:
+        return 'Ein leeres Semester kann nur entfernt werden, wenn es das letzte ist.';
+    }
+  });
+ 
+  deleteSemesterPlanAriaLabel = computed<string>(() => {
+    const semesterLabel = this.plan().semesterLabel;
+    switch (this.deleteSemesterPlanAction()) {
+      case 'clearSemesterPlan':
+      case 'clearAndOrDeleteSemesterPlan':
+        return `Alle Module aus ${semesterLabel} entfernen`;
+      case 'deleteSemesterPlan':
+        return `${semesterLabel} entfernen`;
+      default:
+        return `${semesterLabel}: Entfernen nicht möglich`;
+    }
+  });
+
 }
