@@ -24,7 +24,7 @@ import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 })
 export class ModuleCatalog {
   modules = input.required<Module[]>();
-  status = input.required<LoadStatus>();
+  modulesLoadStatus = input.required<LoadStatus>();
   // Eingeplante Module mit ihrem Semesterplan: werden ausgegraut und zeigen "eingeplant in ..."
   enrollmentByModuleId = input.required<ReadonlyMap<number, { plan: SemesterPlan }>>();
   // Semesterplaene, in die man ueber "Einplanen" einplanen kann (ohne Luecken)

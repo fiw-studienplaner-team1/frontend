@@ -1,6 +1,6 @@
-@if (status() === 'loading') {
+@if (modulesLoadStatus() === 'loading') {
     <p>Der Modulkatalog wird geladen...</p>
-} @else if (status() === 'error') {
+} @else if (modulesLoadStatus() === 'error') {
     <p>Der Modulkatalog konnte nicht geladen werden. Bitte versuche es später erneut.</p>
 } @else {
     <mat-card appearance="outlined">

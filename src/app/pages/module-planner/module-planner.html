@@ -67,7 +67,7 @@
         <div class="module-list-range">
             <app-module-catalog
                 [modules]="modules()"
-                [status]="modulesLoadStatus()"
+                [modulesLoadStatus]="modulesLoadStatus()"
                 [enrollmentByModuleId]="enrollmentByModuleId()"
                 [assignableSemesterPlans]="assignableSemesterPlans()"
                 (enrolled)="loadSemesterPlans()" />

@@ -35,7 +35,7 @@ describe('ModuleCatalog', () => {
   let api: FakeSemesterPlanApi;
 
   // Standard: Katalog geladen, Modul 1 ist in Semester 1 eingeplant
-  function setup(options: { status?: LoadStatus; assignable?: SemesterPlan[] } = {}) {
+  function setup(options: { modulesLoadStatus?: LoadStatus; assignable?: SemesterPlan[] } = {}) {
     api = new FakeSemesterPlanApi();
     TestBed.configureTestingModule({
       imports: [ModuleCatalog],
@@ -45,7 +45,7 @@ describe('ModuleCatalog', () => {
     fixture = TestBed.createComponent(ModuleCatalog);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('modules', katalog);
-    fixture.componentRef.setInput('status', options.status ?? 'ok');
+    fixture.componentRef.setInput('modulesLoadStatus', options.modulesLoadStatus ?? 'ok');
     fixture.componentRef.setInput('enrollmentByModuleId', new Map([[1, { plan: plaene[0] }]]));
     fixture.componentRef.setInput('assignableSemesterPlans', options.assignable ?? plaene);
     fixture.detectChanges();
@@ -56,12 +56,12 @@ describe('ModuleCatalog', () => {
 
   describe('Laden', () => {
     it('zeigt einen Ladehinweis', () => {
-      setup({ status: 'loading' });
+      setup({ modulesLoadStatus: 'loading' });
       expect(text()).toContain('Der Modulkatalog wird geladen...');
     });
 
     it('zeigt eine Fehlermeldung, wenn der Katalog nicht geladen werden konnte', () => {
-      setup({ status: 'error' });
+      setup({ modulesLoadStatus: 'error' });
       expect(text()).toContain('konnte nicht geladen werden');
     });
   });
