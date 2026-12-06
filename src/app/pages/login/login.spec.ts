@@ -1,0 +1,97 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Observable, of } from 'rxjs';
+import { vi } from 'vitest';
+import { Login } from './login';
+import { AuthService } from '../../services/auth/auth-service';
+
+describe('Login', () => {
+  let component: Login;
+  let fixture: ComponentFixture<Login>;
+  const authMock: {
+    logoutReason: () => 'manual' | 'expired' | null;
+    login: (request: unknown) => Observable<unknown>;
+    register: (request: unknown) => Observable<unknown>;
+  } = {
+    logoutReason: () => null,
+    login: () => of({ token: 'token' }),
+    register: () => of({ token: 'token' }),
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authMock },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Login);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('sollte zwischen Login und Registrierung wechseln', () => {
+    component.switchMode('register');
+    expect(component.mode()).toBe('register');
+
+    component.switchMode('login');
+    expect(component.mode()).toBe('login');
+  });
+
+  it('sollte ungueltige Login-Eingaben nicht senden', () => {
+    let sent = false;
+    authMock.login = () => {
+      sent = true;
+      return of({ token: 'token' });
+    };
+
+    component.onLogin();
+
+    expect(sent).toBe(false);
+    expect(component.loginForm.controls.email.touched).toBe(true);
+  });
+
+  it('sollte nach erfolgreichem Login eine Meldung zeigen und zur Startseite navigieren', () => {
+    authMock.login = () => of({ token: 'token' });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.loginForm.setValue({ email: 'test@studyplanner.de', password: 'test1234' });
+
+    component.onLogin();
+
+    expect(snackBar).toHaveBeenCalledWith(
+      'Du hast dich erfolgreich eingeloggt.',
+      undefined,
+      expect.anything()
+    );
+    expect(navigate).toHaveBeenCalledWith(['/home']);
+  });
+
+  it('sollte nach erfolgreicher Registrierung die passende Meldung zeigen', () => {
+    authMock.register = () => of({ token: 'token' });
+    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.registerForm.setValue({
+      username: 'Test Studentin',
+      semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      email: 'neu@studyplanner.de',
+      password: 'student123',
+      passwordRepeat: 'student123',
+    });
+
+    component.onRegister();
+
+    expect(snackBar).toHaveBeenCalledWith(
+      'Du hast dich erfolgreich registriert und bist nun eingeloggt.',
+      undefined,
+      expect.anything()
+    );
+  });
+});

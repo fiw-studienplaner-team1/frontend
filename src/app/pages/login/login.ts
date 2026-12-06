@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -12,8 +13,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
-import { AuthService } from '../services/auth/auth-service';
-import { SemesterSelect, SemesterOption } from '../shared/semester-select/semester-select';
+import { AuthService } from '../../services/auth/auth-service';
+import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
 // gleiche Pruefung wie im Backend
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -36,6 +37,7 @@ export class Login {
   protected auth = inject(AuthService);
   private router = inject(Router);
   private fb = inject(FormBuilder).nonNullable;
+  private snackBar = inject(MatSnackBar);
  
   // Welches Formular gerade sichtbar ist
   mode = signal<'login' | 'register'>('login');
@@ -95,19 +97,31 @@ export class Login {
     );
   }
  
-  // Schickt die Anfrage ab: bei Erfolg zur Startseite, bei Fehler eine Meldung anzeigen
+  // Schickt die Anfrage ab: bei Erfolg Meldung zeigen und zur Startseite, bei Fehler eine Meldung anzeigen
   private send(request: Observable<unknown>, mode: 'login' | 'register'): void {
     this.loading.set(true);
     this.error.set(null);
     request.subscribe({
-      next: () => this.router.navigate(['/home']),
+      next: () => {
+        this.showSuccess(mode);
+        this.router.navigate(['/home']);
+      },
       error: (error: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(this.toMessage(error, mode));
       },
     });
   }
- 
+
+  // Zeigt kurz (4 Sekunden) eine Erfolgsmeldung als Pop-up am oberen Rand
+  private showSuccess(mode: 'login' | 'register'): void {
+    const message =
+      mode === 'register'
+        ? 'Du hast dich erfolgreich registriert und bist nun eingeloggt.'
+        : 'Du hast dich erfolgreich eingeloggt.';
+    this.snackBar.open(message, undefined, { duration: 1500, verticalPosition: 'top'});
+  }
+  
   // Uebersetzt den Statuscode des Backends in eine lesbare Meldung
   private toMessage(error: HttpErrorResponse, mode: 'login' | 'register'): string {
     if (error.status === 0) {

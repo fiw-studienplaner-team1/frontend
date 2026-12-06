@@ -21,7 +21,7 @@ describe('Navbar', () => {
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/home',
-      '/moduleplanner',
+      '/module-planner',
       '/module',
     ]);
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Übersicht');

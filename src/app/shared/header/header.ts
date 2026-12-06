@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { AuthService } from '../services/auth/auth-service';
+import { AuthService } from '../../services/auth/auth-service';
 
 // Kopfzeile ueber dem Seiteninhalt: Logo (nur mobil), Profil und Abmelden
 @Component({
