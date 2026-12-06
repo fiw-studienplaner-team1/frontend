@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Header } from './header';
-import { AuthService } from '../services/auth/auth-service';
+import { AuthService } from '../../services/auth/auth-service';
 
 describe('Header', () => {
   let component: Header;

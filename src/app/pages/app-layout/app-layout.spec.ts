@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppLayout } from './app-layout';
-import { AuthService } from '../services/auth/auth-service';
+import { AuthService } from '../../services/auth/auth-service';
 
 describe('AppLayout', () => {
   let component: AppLayout;

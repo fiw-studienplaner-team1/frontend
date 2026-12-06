@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Navbar } from '../navbar/navbar';
-import { Header } from '../header/header';
+import { Navbar } from '../../shared/navbar/navbar';
+import { Header } from '../../shared/header/header';
 
 @Component({
   imports: [RouterOutlet, Navbar, Header],
