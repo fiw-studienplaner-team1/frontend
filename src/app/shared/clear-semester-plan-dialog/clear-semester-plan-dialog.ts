@@ -1,13 +1,13 @@
-import { Component, inject, Injectable } from '@angular/core';
+import { Component, inject, Service } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { map, Observable } from 'rxjs';
 
-// Dialog fuer den Mülleimer im letzten Semester, solange dort noch Module liegen. 
-// Anders als bei ConfirmDialog (ja/nein) muss die Userin hier zwischen verschiedenen 
-// Aktionen waehlen: nur die Module entfernen oder zusaetzlich das dann leere Semester mit entfernen
-// oder abbrechen - deshalb ein eigener Dialog mit drei moeglichen Ergebnissen statt einem Boolean
-// wie bei ConfirmDialog.
+// Dialog fuer den Muelleimer im letzten Semester, solange dort noch Module liegen (US #20,
+// Zustand 'clearAndOrDeleteSemesterPlan' in semester-plan-card.ts / module-planner.ts). Anders als
+// beim einfachen ConfirmDialog (ja/nein) muss die Userin hier zwischen zwei unterschiedlichen
+// Aktionen waehlen (nur die Module entfernen oder zusaetzlich das dann leere Semester mit entfernen)
+// oder abbrechen - deshalb ein eigener Dialog mit drei moeglichen Ergebnissen statt einem Boolean.
 export interface ClearSemesterPlanDialogData {
   title: string;
   message: string;
@@ -27,7 +27,7 @@ export class ClearSemesterPlanDialog {
   data = inject<ClearSemesterPlanDialogData>(MAT_DIALOG_DATA);
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ClearSemesterPlanDialogService {
   private readonly dialog = inject(MatDialog);
 

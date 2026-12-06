@@ -69,10 +69,10 @@ describe('ClearSemesterPlanDialog', () => {
     expect(dialogRefMock.closedWith).toEqual(['cancel']);
   });
 
-  it('sollte beim Klick auf "Nur Module entfernen" den Dialog mit \'enrollmentsOnly\' schließen', () => {
+  it('sollte beim Klick auf "Nur Module entfernen." den Dialog mit \'enrollmentsOnly\' schließen', () => {
     const fixture = createComponent(data);
     const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
-    const clearButton = buttons.find((b) => b.textContent?.includes('Nur Module entfernen'));
+    const clearButton = buttons.find((b) => b.textContent?.includes('Nur Module entfernen.'));
 
     clearButton?.click();
 

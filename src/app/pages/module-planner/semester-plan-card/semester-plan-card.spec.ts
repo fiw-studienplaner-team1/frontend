@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Module } from '../../../models/module';
 import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
-import { SemesterPlanCard } from './semester-plan-card';
+import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
 const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' };
 const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' };
@@ -21,7 +21,8 @@ describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
   let component: SemesterPlanCard;
 
-  function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; canDelete?: boolean } = {}) {
+  // ANGEPASST: "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
+  function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction } = {}) {
     localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     TestBed.configureTestingModule({
       imports: [SemesterPlanCard],
@@ -34,13 +35,14 @@ describe('SemesterPlanCard', () => {
     fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2]);
     fixture.componentRef.setInput('moduleById', options.moduleById ?? new Map([[1, prog1], [2, db]]));
     fixture.componentRef.setInput('isCurrentSemester', options.isCurrentSemester ?? false);
-    fixture.componentRef.setInput('canDelete', options.canDelete ?? false);
+    fixture.componentRef.setInput('deleteSemesterPlanAction', options.deleteSemesterPlanAction ?? 'disabled');
     fixture.detectChanges();
   }
 
   const element = () => fixture.nativeElement as HTMLElement;
   const buttonWithText = (text: string) =>
     Array.from(element().querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
+  const trashButton = () => element().querySelector('.delete-semester-plan') as HTMLButtonElement;
 
   describe('Anzeige', () => {
     it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
@@ -161,24 +163,47 @@ describe('SemesterPlanCard', () => {
       expect(buttonWithText('Verschieben').disabled).toBe(true);
     });
 
-    it('sperrt das Entfernen des Semesters, wenn es nicht erlaubt ist', () => {
-      setup(semester2, { canDelete: false });
-      expect((element().querySelector('.delete-semester-plan') as HTMLButtonElement).disabled).toBe(true);
-    });
-
-    it('meldet "Semester entfernen" an den Modulplaner, wenn es erlaubt ist', () => {
-      setup(semester2, { canDelete: true });
-      let emitted = 0;
-      component.deleteSemesterPlan.subscribe(() => emitted++);
-
-      (element().querySelector('.delete-semester-plan') as HTMLButtonElement).click();
-
-      expect(emitted).toBe(1);
-    });
-
     it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
       setup(luecke);
       expect(element().querySelector('mat-card')!.classList).toContain('cdk-drop-list-disabled');
+    });
+  });
+
+  describe('Muelleimer (deleteSemesterPlanAction/deleteSemesterPlan)', () => {
+    it('deaktiviert den Button bei "disabled"', () => {
+      setup(semester2, { deleteSemesterPlanAction: 'disabled' });
+      expect(trashButton().disabled).toBe(true);
+    });
+
+    it.each([
+      ['clearSemesterPlan', 'Alle Module entfernen'],
+      ['deleteSemesterPlan', 'Semester entfernen'],
+      ['clearAndOrDeleteSemesterPlan', 'Module aus dem Plan oder ganzes Semester entfernen'],
+    ] as [DeleteSemesterPlanAction, string][])('ist bei "%s" aktiv und zeigt den passenden Tooltip', (action, tooltip) => {
+      setup(semester1, { deleteSemesterPlanAction: action });
+      expect(trashButton().disabled).toBe(false);
+      expect(component.deleteSemesterPlanTooltip()).toBe(tooltip);
+    });
+
+    it('nennt im aria-label Aktion und Semesterbezeichnung je nach Zustand', () => {
+      setup(semester1, { deleteSemesterPlanAction: 'clearSemesterPlan' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Alle Module aus Semester 1 entfernen');
+
+      setup(semester1, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Semester 1 entfernen');
+
+      setup(semester1, { deleteSemesterPlanAction: 'disabled' });
+      expect(trashButton().getAttribute('aria-label')).toBe('Semester 1: Entfernen nicht möglich');
+    });
+
+    it('meldet einen Klick ueber deleteSemesterPlan, unabhaengig vom konkreten Zustand', () => {
+      setup(semester2, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
+      let emitted = 0;
+      component.deleteSemesterPlan.subscribe(() => emitted++);
+
+      trashButton().click();
+
+      expect(emitted).toBe(1);
     });
   });
 });
