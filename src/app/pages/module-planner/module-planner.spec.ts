@@ -138,12 +138,12 @@ describe('ModulePlanner', () => {
   let api: FakeApi;
   let snack: FakeSnackBar;
   let confirmService: FakeConfirmService;
-  let clearDialog: FakeClearSemesterPlanDialogService; 
+  let clearDialog: FakeClearSemesterPlanDialogService;
 
   function setup(
     prepareApi?: (a: FakeApi) => void,
     prepareConfirm?: (c: FakeConfirmService) => void,
-    prepareClearDialog?: (c: FakeClearSemesterPlanDialogService) => void, 
+    prepareClearDialog?: (c: FakeClearSemesterPlanDialogService) => void,
   ) {
     localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     api = new FakeApi();
@@ -152,7 +152,7 @@ describe('ModulePlanner', () => {
     clearDialog = new FakeClearSemesterPlanDialogService();
     prepareApi?.(api);
     prepareConfirm?.(confirmService);
-    prepareClearDialog?.(clearDialog); 
+    prepareClearDialog?.(clearDialog);
     TestBed.configureTestingModule({
       imports: [ModulePlanner],
       providers: [
@@ -161,7 +161,7 @@ describe('ModulePlanner', () => {
         { provide: ModuleApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
-        { provide: ClearSemesterPlanDialogService, useValue: clearDialog }, 
+        { provide: ClearSemesterPlanDialogService, useValue: clearDialog },
         // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
         provideRouter([]),
       ],
@@ -667,7 +667,7 @@ describe('ModulePlanner', () => {
 
       expect(confirmService.confirmed.length).toBe(1);
       expect(api.deleteSemesterPlanCalls).toEqual([200]);
-      expect(snack.messages).toEqual(['Semester 2 wurde entfernt.']);
+      expect(snack.messages).toEqual(['Der Semesterplan für das Semester 2 wurde entfernt.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
@@ -753,7 +753,7 @@ describe('ModulePlanner', () => {
 
       expect(confirmService.confirmed.length).toBe(1);
       expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
-      expect(snack.messages).toEqual(['2 Module aus Semester D entfernt.']);
+      expect(snack.messages).toEqual(['2 Module aus dem Semesterplan für das Semester D entfernt.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
@@ -776,7 +776,8 @@ describe('ModulePlanner', () => {
       component.confirmClearSemesterPlan(planMitZweiModulenLetztes);
 
       expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]); // zweiter Aufruf wurde versucht, schlug aber fehl
-      expect(snack.messages).toEqual(['Nicht alle Module konnten entfernt werden.']);
+      // 4xx mit Backend-Message (siehe FakeApi.deleteEnrollmentById): ErrorSnackbar zeigt diese statt des Fallbacks
+      expect(snack.messages).toEqual(['Fehler beim Entfernen']);
       expect(api.semesterPlanLoads).toBe(vorher + 1); // Ansicht wird trotzdem neu geladen
     });
 
@@ -788,12 +789,12 @@ describe('ModulePlanner', () => {
   });
 
   describe('Semester leeren oder ganz entfernen (clearAndOrDeleteSemesterPlan)', () => {
-    it('oeffnet den Dialog mit Modulanzahl und Semesterbezeichnung', () => {
+    it('oeffnet den Dialog mit dem festen Text', () => {
       const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
       component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
       expect(clearDialog.confirmed).toEqual([{
         title: 'Semester leeren oder ganz entfernen',
-        message: '2 Module aus Semester D entfernen oder auch Semester D mit entfernen?',
+        message: 'Möchtest du alle Module aus dem Semesterplan entfernen oder auch den Semesterplan mit entfernen?',
       }]);
     });
 
@@ -817,7 +818,7 @@ describe('ModulePlanner', () => {
       component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
       expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
       expect(api.deleteSemesterPlanCalls.length).toBe(0);
-      expect(snack.messages).toEqual(['2 Module aus Semester D entfernt.']);
+      expect(snack.messages).toEqual(['2 Module aus dem Semesterplan für das Semester D entfernt.']);
     });
 
     it('entfernt bei "enrollmentsAndSemesterPlan" Module UND danach das Semester selbst', () => {
@@ -833,7 +834,7 @@ describe('ModulePlanner', () => {
       expect(api.deleteCalls).toEqual([[403, 21], [403, 22]]);
       expect(api.deleteSemesterPlanCalls).toEqual([403]);
       // deleteSemesterPlan() zeigt die Snackbar, keine eigene Meldung in diesem Zweig
-      expect(snack.messages).toEqual(['Semester D wurde entfernt.']);
+      expect(snack.messages).toEqual(['Der Semesterplan für das Semester D wurde entfernt.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1); // nur EIN Neuladen, nicht eins pro Schritt
     });
 
@@ -850,7 +851,8 @@ describe('ModulePlanner', () => {
       component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
 
       expect(api.deleteSemesterPlanCalls.length).toBe(0);
-      expect(snack.messages).toEqual(['Nicht alle Module konnten entfernt werden.']);
+      // 4xx mit Backend-Message (siehe FakeApi.deleteEnrollmentById): ErrorSnackbar zeigt diese statt des Fallbacks
+      expect(snack.messages).toEqual(['Fehler beim Entfernen']);
     });
 
     it('tut nichts, wenn der Plan nicht im Zustand "clearAndOrDeleteSemesterPlan" ist', () => {
