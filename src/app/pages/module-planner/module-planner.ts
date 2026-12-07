@@ -188,11 +188,13 @@ createSemesterPlans(): void {
     });
 }
 
-// Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines
-// Semesters, das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
+// Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
+// das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
 // der Semesterplan gerade befindet. getTrashAction() trifft diese Entscheidung zentral an einer
 // Stelle (siehe TrashAction in semester-plan-card.ts fuer die vier moeglichen Zustaende).
 getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
+  if (plan.id === null) return 'disabled'; // Luecke, kein echter Plan, nichts zu entfernen siehe createEnrollment
+
   const plans = this.semesterPlans();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
   const isEmpty = plan.modules.length === 0;
@@ -223,12 +225,11 @@ onTrashClick(plan: SemesterPlan): void {
  
 confirmClearSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
-  const count = plan.modules.length;
  
   this.confirmService
     .confirm({
       title: 'Module entfernen',
-      message: `Möchtest du ${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernen? Das Semester bleibt bestehen.`,
+      message: `Möchtest du alle Module aus dem Semesterplan entfernen?`,
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
@@ -239,12 +240,11 @@ confirmClearSemesterPlan(plan: SemesterPlan): void {
 // zusaetzlich entscheiden, ob das (dann leere) Semester gleich mit entfernt werden soll.
 confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearAndOrDeleteSemesterPlan') return;
-  const count = plan.modules.length;
  
   this.clearSemesterPlanDialog
     .confirm({
       title: 'Semester leeren oder ganz entfernen',
-      message: `${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernen oder auch ${plan.semesterLabel} mit entfernen?`,
+      message: `Möchtest du alle Module aus dem Semesterplan entfernen oder auch den Semesterplan mit entfernen?`,
     })
     .subscribe((result) => {
       if (result === 'cancel') return;
@@ -291,7 +291,7 @@ private runClearEnrollments(plan: SemesterPlan): void {
  
   this.clearEnrollments(plan).subscribe({
     complete: () => {
-      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernt.`, 'OK', {
+      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', {
         duration: 3000,
       });
       this.loadSemesterPlans();
@@ -309,7 +309,7 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Semester entfernen',
-      message: `Möchtest du ${plan.semesterLabel} wirklich aus deinem Modulplan entfernen?`,
+      message: `Möchtest du den Semesterplan wirklich entfernen?`,
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
@@ -321,7 +321,7 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
   if (planId === null) return; // Luecke, siehe createEnrollment
   this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
-      this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
+      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
       // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
@@ -329,7 +329,7 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
       this.loadSemesterPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semester konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.'),
   });
 }
 

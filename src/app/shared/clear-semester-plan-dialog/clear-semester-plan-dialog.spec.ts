@@ -43,7 +43,7 @@ describe('ClearSemesterPlanDialog', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Abbrechen');
     expect(text).toContain('Nur Module entfernen.');
-    expect(text).toContain('Das Semester inklusive aller Module entfernen.');
+    expect(text).toContain('Den Semesterplan und Module entfernen.');
   });
 
   it('sollte eigene Button-Texte anzeigen, wenn übergeben', () => {
@@ -82,7 +82,7 @@ describe('ClearSemesterPlanDialog', () => {
   it('sollte beim Klick auf "Das Semester inklusive aller Module entfernen." den Dialog mit \'enrollmentsAndSemesterPlan\' schließen', () => {
     const fixture = createComponent(data);
     const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
-    const deleteButton = buttons.find((b) => b.textContent?.includes('Das Semester inklusive aller Module entfernen.'));
+    const deleteButton = buttons.find((b) => b.textContent?.includes('Den Semesterplan und Module entfernen.'));
 
     deleteButton?.click();
 
