@@ -60,12 +60,6 @@ mat-card-subtitle + mat-card-title {
 }
 /* Ende der Kopie */
 
-/* Eingeplantes Modul = Belegung im Katalog: Text ausgegraut (hat keinen Button) */
-.planned-module .module-link,
-.planned-module [matListItemLine] {
-    opacity: 0.5;
-}
-
 /* Suchfeld mit Abstand zum Titel und zur Liste. Der leere Platz fuer Fehlermeldungen unter dem
    Feld ist per subscriptSizing="dynamic" (im HTML) entfernt, deshalb hier ein fester Abstand. */
 .suchfeld {

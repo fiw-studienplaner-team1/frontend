@@ -69,37 +69,35 @@ describe('ModuleCatalog', () => {
   describe('Anzeige', () => {
     it('zeigt ECTS und Turnus, ohne festen Turnus "kein fester Turnus"', () => {
       setup();
-      expect(items()[1].textContent).toContain('5 ECTS · SoSe');
-      expect(items()[2].textContent).toContain('2 ECTS · kein fester Turnus');
+      expect(items()[0].textContent).toContain('5 ECTS · SoSe');
+      expect(items()[1].textContent).toContain('2 ECTS · kein fester Turnus');
     });
 
     it('verlinkt Module mit Slug zur Detailseite', () => {
       setup();
-      const link: HTMLElement = items()[1].querySelector('.module-link')!;
+      const link: HTMLElement = items()[0].querySelector('.module-link')!;
       expect(link.getAttribute('href')).toBe('/module/2/b63-datenbanken');
     });
 
-    it('graut eingeplante Module aus, zeigt ihr Semester und keinen Button', () => {
+    it('blendet eingeplante Module aus', () => {
       setup();
-      const planned = items().filter((item) => item.classList.contains('planned-module'));
-
-      expect(planned.length).toBe(1);
-      expect(planned[0].textContent).toContain('eingeplant in WiSe 2026/27');
-      expect(planned[0].querySelector('button')).toBeNull();
+      // Modul 1 (Programmierung 1) ist eingeplant
+      expect(items().length).toBe(2);
+      expect(text()).not.toContain('Programmierung 1');
     });
 
     it('sperrt "Einplanen", solange es keinen Semesterplan gibt', () => {
       setup({ assignable: [] });
-      const button: HTMLButtonElement = items()[1].querySelector('button')!;
+      const button: HTMLButtonElement = items()[0].querySelector('button')!;
       expect(button.textContent).toContain('Einplanen');
       expect(button.disabled).toBe(true);
     });
   });
 
   describe('Suche', () => {
-    it('zeigt ohne Suchbegriff alle Module', () => {
+    it('zeigt ohne Suchbegriff alle nicht eingeplanten Module', () => {
       setup();
-      expect(component.filteredModules().length).toBe(3);
+      expect(component.filteredModules().map((m) => m.id)).toEqual([2, 3]);
     });
 
     it('filtert nach Name (ohne Gross-/Kleinschreibung)', () => {
@@ -110,8 +108,14 @@ describe('ModuleCatalog', () => {
 
     it('filtert nach Modulnummer', () => {
       setup();
+      component.search.set('b63');
+      expect(component.filteredModules().map((m) => m.id)).toEqual([2]);
+    });
+
+    it('findet keine eingeplanten Module', () => {
+      setup();
       component.search.set('b11');
-      expect(component.filteredModules().map((m) => m.id)).toEqual([1]);
+      expect(component.filteredModules()).toEqual([]);
     });
 
     it('uebernimmt den Wert aus dem Suchfeld', () => {
@@ -146,7 +150,7 @@ describe('ModuleCatalog', () => {
       component.enrolled.subscribe(() => emitted++);
 
       // "Einplanen" bei Datenbanken oeffnen und SoSe 2027 waehlen
-      (items()[1].querySelector('button') as HTMLButtonElement).click();
+      (items()[0].querySelector('button') as HTMLButtonElement).click();
       fixture.detectChanges();
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
       menuItems.find((b) => b.textContent?.includes('SoSe 2027'))!.click();

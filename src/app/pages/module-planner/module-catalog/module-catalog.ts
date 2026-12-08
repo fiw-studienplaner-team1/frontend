@@ -25,12 +25,12 @@ import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 export class ModuleCatalog {
   modules = input.required<Module[]>();
   modulesLoadStatus = input.required<LoadStatus>();
-  // Eingeplante Module mit ihrem Semesterplan: werden ausgegraut und zeigen "eingeplant in ..."
+  // Eingeplante Module mit ihrem Semesterplan: werden im Katalog ausgeblendet
   enrollmentByModuleId = input.required<ReadonlyMap<number, { plan: SemesterPlan }>>();
-  // Semesterplaene, in die man ueber "Einplanen" einplanen kann (ohne Luecken)
+  // Semesterplaene, in die man ueber "Einplanen" Button einplanen kann (ohne Luecken)
   assignableSemesterPlans = input.required<SemesterPlan[]>();
 
-  // Ein Modul wurde ueber "Einplanen" eingeplant: Modulplaner laedt die Semesterplaene neu
+  // Ein Modul wurde ueber "Einplanen" Button eingeplant: Modulplaner laedt die Semesterplaene neu
   enrolled = output<void>();
 
   search = signal<string>('');
@@ -38,11 +38,12 @@ export class ModuleCatalog {
   // Kurzform des Turnus ("WiSe" / "SoSe")
   readonly cycleShortLabel = CYCLE_SHORT_LABEL;
 
-  // Modulkatalog nach Modulnummer oder Name gefiltert
+  // Modulkatalog ohne eingeplante Module, nach Modulnummer oder Name gefiltert
   filteredModules = computed(() => {
     const query = this.search().toLowerCase().trim();
     return this.modules().filter((m) =>
-      m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query));
+      !this.enrollmentByModuleId().has(m.id)
+      && (m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query)));
   });
 
   onSearch(event: Event): void {
