@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { CYCLE_SHORT_LABEL, Module } from '../../models/module';
+import { Module, fitsCycle } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -21,13 +21,10 @@ export class EnrollButton {
   // Standard false, weil der Link im Modulplaner selbst keinen Sinn ergibt.
   showPlannerLink = input(false);
 
-  // Nur Semesterplaene, in die man das Modul einplanen kann, ohne Luecken und passend zum Turnus.
-  assignableSemesterPlans = computed(() => {
-    const cycle = this.module().cycle;
-    const fitsCycle = (plan: SemesterPlan) =>
-      cycle === null || cycle === 'SONST' || plan.semesterLabel.startsWith(CYCLE_SHORT_LABEL[cycle]);
-    return this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(plan));
-  });
+  // Nur Semesterplaene, in die man das Modul einplanen kann zeigen.
+  // Methode ausgelagert in die Models/module.ts, weil sie auch in der Modulplaner-Seite genutzt wird.
+  assignableSemesterPlans = computed(() =>
+    this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(this.module().cycle, plan.semesterLabel)));
 
   enrolledPlan = computed(() =>
     this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));

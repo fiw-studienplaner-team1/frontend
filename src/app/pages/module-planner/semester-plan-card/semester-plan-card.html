@@ -84,18 +84,17 @@
                     <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
 
                     <span matListItemMeta class="enrollment-actions">
+                        @let moveTargets = getMoveTargets(enrollment);
                         <button mat-button
                             [matMenuTriggerFor]="moveMenu"
-                            [disabled]="assignableSemesterPlans().length < 2">
+                            [disabled]="moveTargets.length === 0">
                             Verschieben
                         </button>
                         <mat-menu #moveMenu="matMenu">
-                            @for (targetPlan of assignableSemesterPlans(); track targetPlan.id) {
-                                @if (targetPlan.id !== plan().id) {
-                                    <button mat-menu-item (click)="moveEnrollment.emit({ enrollment, targetPlan })">
-                                        {{ targetPlan.semesterLabel }}
-                                    </button>
-                                }
+                            @for (targetPlan of moveTargets; track targetPlan.id) {
+                                <button mat-menu-item (click)="moveEnrollment.emit({ enrollment, targetPlan })">
+                                    {{ targetPlan.semesterLabel }}
+                                </button>
                             }
                         </mat-menu>
 

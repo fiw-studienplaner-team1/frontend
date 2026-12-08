@@ -12,9 +12,10 @@ const belegungen: Enrollment[] = [
   { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 },
   { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4 },
 ];
-const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'Semester 1', modules: belegungen };
-const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [] };
-const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'Semester 3', modules: [] };
+const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen };
+const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [] };
+const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [] };
+const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [] };
 
 describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
@@ -44,7 +45,7 @@ describe('SemesterPlanCard', () => {
   describe('Anzeige', () => {
     it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
       setup();
-      expect(element().textContent).toContain('Semester 1');
+      expect(element().textContent).toContain('WiSe 2026/27');
       expect(element().textContent).toContain('2 Module');
       expect(element().textContent).toContain('11/30 ECTS');
       expect(component.totalEcts()).toBe(11);
@@ -81,7 +82,7 @@ describe('SemesterPlanCard', () => {
     it('zeigt einen Button mit beschreibendem aria-label', () => {
       setup();
       const button = element().querySelector('.semester-plan-type-button') as HTMLElement;
-      expect(button.getAttribute('aria-label')).toBe('Semestertyp von Semester 1 ändern');
+      expect(button.getAttribute('aria-label')).toBe('Semestertyp von WiSe 2026/27 ändern');
     });
 
     it('speichert den gewaehlten Typ und kennzeichnet die Kachel', () => {
@@ -126,10 +127,38 @@ describe('SemesterPlanCard', () => {
       fixture.detectChanges();
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
       // Das eigene Semester steht nicht im Menue
-      expect(menuItems.map((b) => b.textContent?.trim())).toEqual(['Semester 2']);
+      expect(menuItems.map((b) => b.textContent?.trim())).toEqual(['WiSe 2027/28']);
       menuItems[0].click();
 
       expect(emitted).toEqual([{ enrollment: belegungen[0], targetPlan: semester2 }]);
+    });
+
+    it('bietet beim Verschieben nur Semester an, die zum Turnus passen', () => {
+      setup();
+      fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2, semesterSoSe]);
+      fixture.detectChanges();
+
+      // Programmierung 1 (WiSe): nur das andere Wintersemester
+      expect(component.getMoveTargets(belegungen[0])).toEqual([semester2]);
+      // Datenbanken (SoSe): nur das Sommersemester
+      expect(component.getMoveTargets(belegungen[1])).toEqual([semesterSoSe]);
+    });
+
+    it('bietet beim Verschieben alle anderen Semester an, solange der Turnus unbekannt ist', () => {
+      setup(semester1, { moduleById: new Map() });
+      fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2, semesterSoSe]);
+      fixture.detectChanges();
+
+      expect(component.getMoveTargets(belegungen[0])).toEqual([semester2, semesterSoSe]);
+    });
+
+    it('sperrt "Verschieben", wenn kein Semester zum Turnus passt', () => {
+      setup();
+      fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semesterSoSe]);
+      fixture.detectChanges();
+
+      // Programmierung 1 (WiSe) hat kein anderes Wintersemester
+      expect(buttonWithText('Verschieben').disabled).toBe(true);
     });
 
     it('sperrt das Entfernen des Semesters, wenn es nicht erlaubt ist', () => {
