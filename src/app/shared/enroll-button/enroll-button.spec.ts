@@ -23,6 +23,8 @@ const testModul: Module = {
 };
 
 const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as SemesterPlan;
+const testPlanSoSe = { id: 8, semesterLabel: 'SoSe 2027', modules: [] } as unknown as SemesterPlan;
+const testPlanWiSe2 = { id: 9, semesterLabel: 'WiSe 2027/28', modules: [] } as unknown as SemesterPlan;
 // Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
 const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as SemesterPlan;
 
@@ -70,6 +72,38 @@ describe('EnrollButton', () => {
 
   it('ist deaktiviert, wenn es nur Lücken ohne Semesterplan gibt', () => {
     fixture.componentRef.setInput('semesterPlans', [testLuecke]);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+  });
+
+  it('bietet einem WiSe-Modul nur Wintersemester an', () => {
+    fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanSoSe, testPlanWiSe2]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.assignableSemesterPlans()).toEqual([testPlan, testPlanWiSe2]);
+  });
+
+  it('bietet einem SoSe-Modul nur Sommersemester an', () => {
+    fixture.componentRef.setInput('module', { ...testModul, cycle: 'SOSE' });
+    fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanSoSe, testPlanWiSe2]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.assignableSemesterPlans()).toEqual([testPlanSoSe]);
+  });
+
+  it('bietet einem Modul ohne festen Turnus (SONST oder null) alle Semester an', () => {
+    for (const cycle of ['SONST', null] as const) {
+      fixture.componentRef.setInput('module', { ...testModul, cycle });
+      fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanSoSe]);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.assignableSemesterPlans()).toEqual([testPlan, testPlanSoSe]);
+    }
+  });
+
+  it('ist deaktiviert, wenn kein Semester zum Turnus passt', () => {
+    fixture.componentRef.setInput('semesterPlans', [testPlanSoSe]);
     fixture.detectChanges();
 
     expect(button().disabled).toBe(true);

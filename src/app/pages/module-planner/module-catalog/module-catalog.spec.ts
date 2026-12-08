@@ -25,8 +25,8 @@ const katalog: Module[] = [
 ];
 
 const plaene = [
-  { id: 100, semesterId: 1, semesterLabel: 'Semester 1', modules: [] },
-  { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [] },
+  { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [] },
+  { id: 200, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [] },
 ] as SemesterPlan[];
 
 describe('ModuleCatalog', () => {
@@ -34,7 +34,7 @@ describe('ModuleCatalog', () => {
   let component: ModuleCatalog;
   let api: FakeSemesterPlanApi;
 
-  // Standard: Katalog geladen, Modul 1 ist in Semester 1 eingeplant
+  // Standard: Katalog geladen, Modul 1 ist in WiSe 2026/27 eingeplant
   function setup(options: { modulesLoadStatus?: LoadStatus; assignable?: SemesterPlan[] } = {}) {
     api = new FakeSemesterPlanApi();
     TestBed.configureTestingModule({
@@ -84,7 +84,7 @@ describe('ModuleCatalog', () => {
       const planned = items().filter((item) => item.classList.contains('planned-module'));
 
       expect(planned.length).toBe(1);
-      expect(planned[0].textContent).toContain('eingeplant in Semester 1');
+      expect(planned[0].textContent).toContain('eingeplant in WiSe 2026/27');
       expect(planned[0].querySelector('button')).toBeNull();
     });
 
@@ -145,11 +145,11 @@ describe('ModuleCatalog', () => {
       let emitted = 0;
       component.enrolled.subscribe(() => emitted++);
 
-      // "Einplanen" bei Datenbanken oeffnen und Semester 2 waehlen
+      // "Einplanen" bei Datenbanken oeffnen und SoSe 2027 waehlen
       (items()[1].querySelector('button') as HTMLButtonElement).click();
       fixture.detectChanges();
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
-      menuItems.find((b) => b.textContent?.includes('Semester 2'))!.click();
+      menuItems.find((b) => b.textContent?.includes('SoSe 2027'))!.click();
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
       expect(emitted).toBe(1);
