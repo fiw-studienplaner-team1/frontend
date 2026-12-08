@@ -21,12 +21,16 @@ export class EnrollButton {
   // Standard false, weil der Link im Modulplaner selbst keinen Sinn ergibt.
   showPlannerLink = input(false);
 
+  // Nur Semesterplaene, in die man das Modul einplanen kann, ohne Luecken und passend zum Turnus.
   assignableSemesterPlans = computed(() => {
     const cycle = this.module().cycle;
     const fitsCycle = (plan: SemesterPlan) =>
       cycle === null || cycle === 'SONST' || plan.semesterLabel.startsWith(CYCLE_SHORT_LABEL[cycle]);
     return this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(plan));
   });
+
+  enrolledPlan = computed(() =>
+    this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
 
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   createEnrollment(module: Module, plan: SemesterPlan): void {

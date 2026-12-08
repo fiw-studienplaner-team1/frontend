@@ -77,6 +77,15 @@ describe('EnrollButton', () => {
     expect(button().disabled).toBe(true);
   });
 
+  it('zeigt "Eingeplant in ..." und ist deaktiviert, wenn das Modul schon eingeplant ist', () => {
+    const planMitModul = { ...testPlan, modules: [{ moduleId: 1 }] } as unknown as SemesterPlan;
+    fixture.componentRef.setInput('semesterPlans', [planMitModul]);
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Eingeplant in WiSe 2026/27');
+    expect(button().disabled).toBe(true);
+  });
+
   it('bietet einem WiSe-Modul nur Wintersemester an', () => {
     fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanSoSe, testPlanWiSe2]);
     fixture.detectChanges();
