@@ -229,7 +229,7 @@ confirmClearSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Module entfernen',
-      message: `Möchtest du alle Module aus dem Semesterplan entfernen?`,
+      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen?`,
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
@@ -244,7 +244,7 @@ confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
   this.clearSemesterPlanDialog
     .confirm({
       title: 'Semester leeren oder ganz entfernen',
-      message: `Möchtest du alle Module aus dem Semesterplan entfernen oder auch den Semesterplan mit entfernen?`,
+      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?`,
     })
     .subscribe((result) => {
       if (result === 'cancel') return;
@@ -309,7 +309,7 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Semester entfernen',
-      message: `Möchtest du den Semesterplan wirklich entfernen?`,
+      message: `Möchtest du den Semesterplan für das ${plan.semesterLabel} wirklich entfernen?`,
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
