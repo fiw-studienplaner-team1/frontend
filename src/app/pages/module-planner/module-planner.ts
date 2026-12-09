@@ -254,15 +254,7 @@ confirmClearSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Module entfernen',
-<<<<<<< HEAD
-<<<<<<< HEAD
       message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen?`,
-=======
-      message: `Möchtest du ${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernen? Das Semester bleibt bestehen.`,
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
-      message: `Möchtest du alle Module aus dem Semesterplan entfernen?`,
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
@@ -284,15 +276,7 @@ confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
   this.clearSemesterPlanDialog
     .confirm({
       title: 'Semester leeren oder ganz entfernen',
-<<<<<<< HEAD
-<<<<<<< HEAD
       message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?`,
-=======
-      message: `${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernen oder auch ${plan.semesterLabel} mit entfernen?`,
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
-      message: `Möchtest du alle Module aus dem Semesterplan entfernen oder auch den Semesterplan mit entfernen?`,
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
     })
     .subscribe((result) => {
       if (result === 'cancel') return;
@@ -365,11 +349,7 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Semester entfernen',
-<<<<<<< HEAD
       message: `Möchtest du den Semesterplan für das ${plan.semesterLabel} wirklich entfernen?`,
-=======
-      message: `Möchtest du den Semesterplan wirklich entfernen?`,
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
