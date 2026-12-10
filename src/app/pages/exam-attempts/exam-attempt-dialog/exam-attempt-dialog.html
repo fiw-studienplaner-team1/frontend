@@ -2,83 +2,64 @@
 
 <mat-dialog-content>
   <div class="form">
-    @if (data.selectedOption; as option) {
-      <p class="module-name">{{ option.module.moduleNumber }} {{ option.module.name }}</p>
-    } @else {
-      <label class="pi-field">
-        Modul
-        <select class="pi-select" name="module" (change)="onModuleChange($event)">
-          <option value="">Bitte wählen</option>
-          @for (option of data.options; track option.module.id) {
-            <option [value]="option.module.id" [disabled]="option.blockedReason !== null">
-              {{ option.module.moduleNumber }} {{ option.module.name }}
-              @if (option.blockedReason) {
-                ({{ option.blockedReason }})
-              }
-            </option>
+    <p class="module-name">{{ data.module.moduleNumber }} {{ data.module.name }}</p>
+
+    @if (mustBePlanned) {
+      <p class="pi-alert pi-alert--warning" role="alert">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+        </svg>
+        <span>
+          <strong>Das Modul ist noch nicht eingeplant.</strong>
+          @if (data.assignableSemesterPlans.length > 0) {
+            Wähle das Semester der Prüfung. Das Modul wird beim Speichern dort eingeplant.
+          } @else {
+            Lege zuerst im Modulplaner ein passendes Semester an.
           }
-        </select>
-      </label>
-    }
-
-    @if (selectedOption(); as option) {
-      @if (mustBePlanned()) {
-        <p class="pi-alert pi-alert--warning" role="alert">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-          </svg>
-          <span>
-            <strong>Das Modul ist noch nicht eingeplant.</strong>
-            @if (option.assignableSemesterPlans.length > 0) {
-              Wähle das Semester der Prüfung. Das Modul wird beim Speichern dort eingeplant.
-            } @else {
-              Lege zuerst im Modulplaner ein passendes Semester an.
-            }
-          </span>
-        </p>
-        @if (option.assignableSemesterPlans.length > 0) {
-          <label class="pi-field">
-            Semester
-            <select class="pi-select" name="semesterPlan" (change)="onSemesterPlanChange($event)">
-              <option value="">Bitte wählen</option>
-              @for (plan of option.assignableSemesterPlans; track plan.id) {
-                <option [value]="plan.id" [selected]="plan.id === semesterPlanId()">{{ plan.semesterLabel }}</option>
-              }
-            </select>
-          </label>
-        }
-      }
-
-      @if (option.module.gradable) {
+        </span>
+      </p>
+      @if (data.assignableSemesterPlans.length > 0) {
         <label class="pi-field">
-          Note
-          <select class="pi-select" name="grade" (change)="onGradeChange($event)">
-            <option value="" [selected]="grade() === null">Bitte wählen</option>
-            @for (value of data.grades; track value) {
-              <option [value]="value" [selected]="value === grade()">{{ formatGrade(value) }}</option>
+          Semester
+          <select class="pi-select" name="semesterPlan" (change)="onSemesterPlanChange($event)">
+            <option value="">Bitte wählen</option>
+            @for (plan of data.assignableSemesterPlans; track plan.id) {
+              <option [value]="plan.id" [selected]="plan.id === semesterPlanId()">{{ plan.semesterLabel }}</option>
             }
           </select>
         </label>
-        <!-- Immer im DOM, damit Screenreader die Aenderung vorlesen -->
-        <p class="grade-result" aria-live="polite">
-          @if (grade(); as value) {
-            Ergebnis: <strong>{{ isPassingGrade(value) ? 'bestanden' : 'nicht bestanden' }}</strong>
-          }
-        </p>
-      } @else {
-        <fieldset>
-          <legend>Ergebnis (unbenotetes Modul)</legend>
-          <label>
-            <input type="radio" name="passed" [checked]="passed() === true" (change)="passed.set(true)" />
-            bestanden
-          </label>
-          <label>
-            <input type="radio" name="passed" [checked]="passed() === false" (change)="passed.set(false)" />
-            nicht bestanden
-          </label>
-        </fieldset>
       }
+    }
+
+    @if (data.module.gradable) {
+      <label class="pi-field">
+        Note
+        <select class="pi-select" name="grade" (change)="onGradeChange($event)">
+          <option value="" [selected]="grade() === null">Bitte wählen</option>
+          @for (value of data.grades; track value) {
+            <option [value]="value" [selected]="value === grade()">{{ formatGrade(value) }}</option>
+          }
+        </select>
+      </label>
+      <!-- Immer im DOM, damit Screenreader die Aenderung vorlesen -->
+      <p class="grade-result" aria-live="polite">
+        @if (grade(); as value) {
+          Ergebnis: <strong>{{ isPassingGrade(value) ? 'bestanden' : 'nicht bestanden' }}</strong>
+        }
+      </p>
+    } @else {
+      <fieldset>
+        <legend>Ergebnis (unbenotetes Modul)</legend>
+        <label>
+          <input type="radio" name="passed" [checked]="passed() === true" (change)="passed.set(true)" />
+          bestanden
+        </label>
+        <label>
+          <input type="radio" name="passed" [checked]="passed() === false" (change)="passed.set(false)" />
+          nicht bestanden
+        </label>
+      </fieldset>
     }
   </div>
 </mat-dialog-content>

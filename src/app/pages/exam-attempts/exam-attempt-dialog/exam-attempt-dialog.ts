@@ -10,24 +10,16 @@ import {
 import { Module } from '../../../models/module';
 import { SemesterPlan } from '../../../models/semester-plan';
 
-// Ein Modul, wie es der Dialog zur Auswahl braucht
-export interface ExamModuleOption {
-  module: Module;
-  blockedReason: string | null; // siehe getBlockedReason, null = Versuch moeglich
-  isPlanned: boolean;
-  assignableSemesterPlans: SemesterPlan[]; // zum Turnus passende Plaene, falls das Modul noch nicht eingeplant ist
-}
-
 export interface ExamAttemptDialogData {
   title: string;
   grades: number[];
-  options: ExamModuleOption[];
-  selectedOption?: ExamModuleOption; // gesetzt = Modul steht fest, keine Auswahl
+  module: Module;
+  isPlanned: boolean;
+  assignableSemesterPlans: SemesterPlan[]; // zum Turnus passende Plaene, falls das Modul noch nicht eingeplant ist
   attempt?: ExamAttempt; // gesetzt = Versuch korrigieren, sonst neuen Versuch eintragen
 }
 
 export interface ExamAttemptDialogResult {
-  module: Module;
   semesterPlanId: number | null; // nur gesetzt, wenn das Modul erst noch eingeplant werden muss
   request: ExamAttemptRequest;
 }
@@ -43,7 +35,6 @@ export interface ExamAttemptDialogResult {
 export class ExamAttemptDialog {
   readonly data = inject<ExamAttemptDialogData>(MAT_DIALOG_DATA);
 
-  selectedOption = signal<ExamModuleOption | null>(this.data.selectedOption ?? null);
   semesterPlanId = signal<number | null>(null);
   grade = signal<number | null>(this.data.attempt?.grade ?? null);
   passed = signal<boolean | null>(this.data.attempt?.passed ?? null);
@@ -52,35 +43,20 @@ export class ExamAttemptDialog {
   readonly isPassingGrade = isPassingGrade;
 
   // Beim Korrigieren gibt es schon eine Belegung, also nur beim Eintragen relevant
-  mustBePlanned = computed(() => {
-    const option = this.selectedOption();
-    return option !== null && !option.isPlanned && !this.data.attempt;
-  });
+  readonly mustBePlanned = !this.data.isPlanned && !this.data.attempt;
 
   // Fertige Eingabe, null solange etwas fehlt (dann ist "Speichern" gesperrt)
   result = computed<ExamAttemptDialogResult | null>(() => {
-    const option = this.selectedOption();
-    if (option === null) return null;
-    if (this.mustBePlanned() && this.semesterPlanId() === null) return null;
-    const { module } = option;
-    if ((module.gradable ? this.grade() : this.passed()) === null) return null;
+    if (this.mustBePlanned && this.semesterPlanId() === null) return null;
+    const { gradable } = this.data.module;
+    if ((gradable ? this.grade() : this.passed()) === null) return null;
     return {
-      module,
-      semesterPlanId: this.mustBePlanned() ? this.semesterPlanId() : null,
-      request: module.gradable
+      semesterPlanId: this.mustBePlanned ? this.semesterPlanId() : null,
+      request: gradable
         ? { grade: this.grade(), passed: null }
         : { grade: null, passed: this.passed() },
     };
   });
-
-  onModuleChange(event: Event): void {
-    const moduleId = this.selectedNumber(event);
-    this.selectedOption.set(this.data.options.find((o) => o.module.id === moduleId) ?? null);
-    // Eingaben gelten nur fuer das vorherige Modul
-    this.semesterPlanId.set(null);
-    this.grade.set(null);
-    this.passed.set(null);
-  }
 
   onSemesterPlanChange(event: Event): void {
     this.semesterPlanId.set(this.selectedNumber(event));
