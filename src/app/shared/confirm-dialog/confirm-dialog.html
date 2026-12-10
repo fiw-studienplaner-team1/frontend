@@ -1,12 +1,14 @@
 <h2 mat-dialog-title>{{ data.title }}</h2>
 
 <mat-dialog-content>
-    {{ data.message }}
+  <p class="message">{{ data.message }}</p>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-    <button mat-button [mat-dialog-close]="false">{{ data.cancelText ?? 'Abbrechen' }}</button>
-    <button mat-raised-button color="warn" [mat-dialog-close]="true">
-        {{ data.confirmText ?? 'Entfernen' }}
-    </button>
+  <button type="button" class="pi-btn pi-btn--secondary" [mat-dialog-close]="false">
+    {{ data.cancelText ?? 'Abbrechen' }}
+  </button>
+  <button type="button" class="pi-btn pi-btn--danger" [mat-dialog-close]="true">
+    {{ data.confirmText ?? 'Entfernen' }}
+  </button>
 </mat-dialog-actions>
