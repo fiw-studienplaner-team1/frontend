@@ -21,6 +21,16 @@
   margin: 0;
 }
 
+/* Suche nimmt den Platz, den die beiden Filter uebrig lassen */
+.filters {
+  display: flex;
+  gap: var(--pi-space-3);
+}
+
+.pi-search {
+  flex: 1;
+}
+
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel */
 .tile {
   display: grid;
@@ -91,6 +101,22 @@
     top: -14px;
     right: -40px;
     width: 120px;
+  }
+
+  /* Suche in der ersten Zeile, darunter beide Filter nebeneinander */
+  .filters {
+    flex-wrap: wrap;
+    gap: var(--pi-space-2);
+  }
+
+  .pi-search {
+    flex-basis: 100%;
+  }
+
+  .filters .pi-select {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--pi-text-sm);
   }
 
   .tile {

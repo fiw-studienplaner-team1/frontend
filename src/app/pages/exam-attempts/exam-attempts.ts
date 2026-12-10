@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { filter, forkJoin, switchMap } from 'rxjs';
 import {
@@ -24,6 +24,8 @@ interface StatusChip {
   iconPath: string;
   style: 'success' | 'info' | 'neutral' | 'warning' | 'error';
 }
+
+type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
 
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
@@ -60,8 +62,52 @@ export class ExamAttempts implements OnInit {
   semesterPlans = signal<SemesterPlan[]>([]);
   grades = signal<number[]>([]);
 
+  search = signal('');
+  semesterFilter = signal<number | null>(null); // null = alle Fachsemester
+  gradingFilter = signal<GradingFilter>('ALL');
+
+  readonly gradingOptions: { value: GradingFilter; label: string }[] = [
+    { value: 'ALL', label: 'Alle Prüfungen' },
+    { value: 'GRADED', label: 'Benotet' },
+    { value: 'UNGRADED', label: 'Unbenotet' },
+  ];
+
+  // Fachsemester zur Auswahl, aus den geladenen Modulen
+  semesters = computed(() => {
+    const semesters = this.tiles().map((tile) => tile.module.recommendedSemester);
+    return [...new Set(semesters)].filter((semester) => !!semester).sort();
+  });
+
+  // Suche und beide Filter gelten zusammen. Gesucht wird wie im Modulkatalog nach Modulnummer oder Name.
+  filteredTiles = computed(() => {
+    const query = this.search().toLowerCase().trim();
+    const semester = this.semesterFilter();
+    const grading = this.gradingFilter();
+    return this.tiles().filter(
+      ({ module }) =>
+        (module.moduleNumber.toLowerCase().includes(query) ||
+          module.name.toLowerCase().includes(query)) &&
+        (semester === null || module.recommendedSemester === semester) &&
+        (grading === 'ALL' || module.gradable === (grading === 'GRADED')),
+    );
+  });
+
   ngOnInit(): void {
     this.loadModules();
+  }
+
+  onSearch(event: Event): void {
+    this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  // "Alle Semester" hat den leeren Wert
+  onSemesterFilterChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.semesterFilter.set(value === '' ? null : Number(value));
+  }
+
+  onGradingFilterChange(event: Event): void {
+    this.gradingFilter.set((event.target as HTMLSelectElement).value as GradingFilter);
   }
 
   // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.
