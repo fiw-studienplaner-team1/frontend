@@ -1,9 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Observable, of } from 'rxjs';
 import { ModuleExamOverview } from '../../models/exam-attempt';
 import { Module } from '../../models/module';
+import { SemesterPlan } from '../../models/semester-plan';
 import { API_URL } from '../../services/api.config';
+import {
+  ExamAttemptDialogData,
+  ExamAttemptDialogResult,
+  ExamAttemptDialogService,
+} from './exam-attempt-dialog/exam-attempt-dialog';
 import { ExamAttempts } from './exam-attempts';
 
 const module: Module = {
@@ -15,16 +23,55 @@ const overview: ModuleExamOverview = {
   moduleExamStatus: 'NOCH_NICHT_BESTANDEN', critical: false, examAttempts: [],
 };
 
+// B11 (id 1) ist im WiSe eingeplant, B20 nicht
+const unplannedModule: Module = { ...module, id: 2, moduleNumber: 'B20' };
+const plans: SemesterPlan[] = [
+  {
+    id: 3, semesterId: 1, semesterLabel: 'WiSe 2026/27',
+    modules: [{ id: 42, semesterPlanId: 3, moduleId: 1, moduleName: 'Programmierung 1', ects: 5, weeklyHours: 4 }],
+  },
+  { id: 4, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [] },
+];
+const request = { grade: 1.3, passed: null };
+
+class FakeExamAttemptDialog {
+  result$: Observable<ExamAttemptDialogResult | undefined> = of(undefined);
+  opened: ExamAttemptDialogData[] = [];
+
+  open(data: ExamAttemptDialogData) {
+    this.opened.push(data);
+    return this.result$;
+  }
+}
+
+class FakeSnackBar {
+  messages: string[] = [];
+
+  open(message: string) {
+    this.messages.push(message);
+  }
+}
+
 describe('ExamAttempts', () => {
   let fixture: ComponentFixture<ExamAttempts>;
   let httpMock: HttpTestingController;
+  let dialog: FakeExamAttemptDialog;
+  let snackBar: FakeSnackBar;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const tiles = () => Array.from(el().querySelectorAll('li.tile'));
+  const button = (index: number) => tiles()[index].querySelector('button')!;
 
   beforeEach(() => {
+    dialog = new FakeExamAttemptDialog();
+    snackBar = new FakeSnackBar();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ExamAttemptDialogService, useValue: dialog },
+        { provide: MatSnackBar, useValue: snackBar },
+      ],
     });
     fixture = TestBed.createComponent(ExamAttempts);
     httpMock = TestBed.inject(HttpTestingController);
@@ -36,6 +83,8 @@ describe('ExamAttempts', () => {
   function load(modules: Module[], overviews: ModuleExamOverview[]): void {
     httpMock.expectOne(`${API_URL}/modules`).flush(modules);
     httpMock.expectOne(`${API_URL}/exam-attempts/by-module`).flush(overviews);
+    httpMock.expectOne(`${API_URL}/semesterplans`).flush(plans);
+    httpMock.expectOne(`${API_URL}/grades`).flush([1.3, 5]);
     fixture.detectChanges();
   }
 
@@ -47,6 +96,8 @@ describe('ExamAttempts', () => {
 
   it('zeigt eine Fehlermeldung, wenn das Laden fehlschlaegt', () => {
     httpMock.expectOne(`${API_URL}/exam-attempts/by-module`);
+    httpMock.expectOne(`${API_URL}/semesterplans`);
+    httpMock.expectOne(`${API_URL}/grades`);
     httpMock.expectOne(`${API_URL}/modules`).flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
@@ -81,4 +132,85 @@ describe('ExamAttempts', () => {
       expect(tiles()[0].querySelector(`.pi-chip--${style}`)!.textContent!.trim()).toBe(label);
     });
   }
+
+  describe('Eintragen', () => {
+    const createUrl = `${API_URL}/semesterplans/3/enrollments/42/exam-attempts`;
+    const enrollUrl = `${API_URL}/semesterplans/3/enrollments`;
+
+    it('sperrt den Button nur, wenn kein weiterer Versuch moeglich ist', () => {
+      const numbers = ['B11', 'B12', 'B13', 'B14'];
+      load(
+        numbers.map((moduleNumber, i) => ({ ...module, id: i + 1, moduleNumber })),
+        [
+          overview,
+          { ...overview, moduleNumber: 'B12', moduleExamStatus: 'BESTANDEN' },
+          { ...overview, moduleNumber: 'B13', moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN' },
+        ],
+      );
+
+      expect(numbers.map((_, i) => button(i).disabled)).toEqual([false, true, true, false]);
+    });
+
+    it('traegt den Versuch zur vorhandenen Belegung ein und laedt neu', () => {
+      load([module], []);
+      dialog.result$ = of({ semesterPlanId: null, request });
+
+      button(0).click();
+
+      expect(dialog.opened[0]).toMatchObject({ module, isPlanned: true, grades: [1.3, 5] });
+      const req = httpMock.expectOne(createUrl);
+      expect(req.request.body).toEqual(request);
+      req.flush({});
+      load([module], [{ ...overview, moduleExamStatus: 'BESTANDEN' }]);
+      expect(tiles()[0].textContent).toContain('Bestanden');
+      expect(snackBar.messages).toEqual(['Versuch wurde eingetragen.']);
+    });
+
+    it('speichert nichts, wenn der Dialog abgebrochen wird', () => {
+      load([module], []);
+      button(0).click();
+      httpMock.expectNone(createUrl);
+    });
+
+    it('zeigt die Meldung des Backends, wenn der Versuch abgelehnt wird', () => {
+      load([module], []);
+      dialog.result$ = of({ semesterPlanId: null, request });
+
+      button(0).click();
+      httpMock
+        .expectOne(createUrl)
+        .flush({ message: 'Abgelehnt.' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(snackBar.messages).toEqual(['Abgelehnt.']);
+    });
+
+    it('plant ein nicht eingeplantes Modul zuerst ein und bietet nur Semester im Turnus an', () => {
+      load([unplannedModule], []);
+      dialog.result$ = of({ semesterPlanId: 3, request });
+
+      button(0).click();
+
+      expect(dialog.opened[0].isPlanned).toBe(false);
+      expect(dialog.opened[0].assignableSemesterPlans.map((plan) => plan.id)).toEqual([3]);
+      const enrollReq = httpMock.expectOne(enrollUrl);
+      expect(enrollReq.request.body).toEqual({ moduleId: 2 });
+      enrollReq.flush({ id: 99 });
+      httpMock.expectOne(`${enrollUrl}/99/exam-attempts`).flush({});
+      load([unplannedModule], []);
+    });
+
+    it('sagt, dass das Modul eingeplant wurde, wenn danach der Versuch scheitert', () => {
+      load([unplannedModule], []);
+      dialog.result$ = of({ semesterPlanId: 3, request });
+
+      button(0).click();
+      httpMock.expectOne(enrollUrl).flush({ id: 99 });
+      httpMock
+        .expectOne(`${enrollUrl}/99/exam-attempts`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(snackBar.messages[0]).toContain('Das Modul wurde eingeplant, aber');
+      load([unplannedModule], []);
+    });
+  });
 });
