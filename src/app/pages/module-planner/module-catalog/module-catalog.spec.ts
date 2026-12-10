@@ -46,7 +46,7 @@ describe('ModuleCatalog', () => {
     component = fixture.componentInstance;
     fixture.componentRef.setInput('modules', katalog);
     fixture.componentRef.setInput('modulesLoadStatus', options.modulesLoadStatus ?? 'ok');
-    fixture.componentRef.setInput('enrollmentByModuleId', new Map([[1, { plan: plaene[0] }]]));
+    fixture.componentRef.setInput('plannedModuleIds', new Set([1]));
     fixture.componentRef.setInput('assignableSemesterPlans', options.assignable ?? plaene);
     fixture.detectChanges();
   }

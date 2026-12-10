@@ -26,7 +26,7 @@ export class EnrollButton {
   assignableSemesterPlans = computed(() =>
     this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(this.module().cycle, plan.semesterLabel)));
 
-  enrolledPlan = computed(() =>
+  enrolledSemesterPlan = computed(() =>
     this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
 
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)

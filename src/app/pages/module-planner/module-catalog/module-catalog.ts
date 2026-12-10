@@ -25,8 +25,8 @@ import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 export class ModuleCatalog {
   modules = input.required<Module[]>();
   modulesLoadStatus = input.required<LoadStatus>();
-  // Eingeplante Module mit ihrem Semesterplan: werden im Katalog ausgeblendet
-  enrollmentByModuleId = input.required<ReadonlyMap<number, { plan: SemesterPlan }>>();
+  // IDs der eingeplanten Module: werden im Katalog ausgeblendet
+  plannedModuleIds = input.required<ReadonlySet<number>>();
   // Semesterplaene, in die man ueber "Einplanen" Button einplanen kann (ohne Luecken)
   assignableSemesterPlans = input.required<SemesterPlan[]>();
 
@@ -42,7 +42,7 @@ export class ModuleCatalog {
   filteredModules = computed(() => {
     const query = this.search().toLowerCase().trim();
     return this.modules().filter((m) =>
-      !this.enrollmentByModuleId().has(m.id)
+      !this.plannedModuleIds().has(m.id)
       && (m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query)));
   });
 
