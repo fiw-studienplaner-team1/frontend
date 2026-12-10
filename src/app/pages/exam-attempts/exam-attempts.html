@@ -29,14 +29,14 @@
       <div>
         <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
         <ul class="pi-list">
-          @for (tile of tiles(); track tile.id) {
+          @for (tile of tiles(); track tile.module.id) {
             <li class="tile">
               <div class="module">
-                <span class="pi-mod-code">{{ tile.moduleNumber }}</span>
+                <span class="pi-mod-code">{{ tile.module.moduleNumber }}</span>
                 <div>
-                  <h3>{{ tile.name }}</h3>
-                  @if (tile.recommendedSemester) {
-                    <p class="semester">{{ tile.recommendedSemester }}. Fachsemester</p>
+                  <h3>{{ tile.module.name }}</h3>
+                  @if (tile.module.recommendedSemester) {
+                    <p class="semester">{{ tile.module.recommendedSemester }}. Fachsemester</p>
                   }
                 </div>
               </div>
@@ -49,9 +49,9 @@
                   </svg>
                   {{ tile.chip.text }}
                 </span>
-                <!-- TODO: Dialog zum Eintragen anbinden, bis dahin deaktiviert -->
-                <button type="button" class="pi-btn pi-btn--primary pi-btn--sm" disabled
-                  [attr.aria-label]="'Versuch eintragen für ' + tile.name">
+                <button type="button" class="pi-btn pi-btn--primary pi-btn--sm"
+                  [disabled]="!tile.canAddAttempt" (click)="addAttempt(tile.module)"
+                  [attr.aria-label]="'Versuch eintragen für ' + tile.module.name">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2.6" stroke-linecap="round">
                     <path d="M12 5v14M5 12h14" />

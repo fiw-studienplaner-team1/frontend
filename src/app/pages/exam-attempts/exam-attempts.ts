@@ -1,10 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
-import { ModuleExamOverview } from '../../models/exam-attempt';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { forkJoin, switchMap } from 'rxjs';
+import { ModuleExamOverview, getBlockedReason } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
-import { Module } from '../../models/module';
+import { Module, fitsCycle } from '../../models/module';
+import { SemesterPlan } from '../../models/semester-plan';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleApi } from '../../services/module-api';
+import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
+import {
+  ExamAttemptDialogResult,
+  ExamAttemptDialogService,
+} from './exam-attempt-dialog/exam-attempt-dialog';
 
 // Stand eines Moduls als Chip. style ist das Ende der Klasse pi-chip--... aus planit.css
 interface StatusChip {
@@ -15,11 +24,9 @@ interface StatusChip {
 
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
-  id: number;
-  moduleNumber: string;
-  name: string;
-  recommendedSemester?: number;
+  module: Module;
   chip: StatusChip;
+  canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
 }
 
 // Status-Icons aus dem Design-System (Wiki: Design_System, Abschnitt 7), als SVG-Pfad im 24er Raster
@@ -38,22 +45,32 @@ const WARNING_ICON =
 export class ExamAttempts implements OnInit {
   private readonly examAttemptApi = inject(ExamAttemptApi);
   private readonly moduleApi = inject(ModuleApi);
+  private readonly semesterPlanApi = inject(SemesterPlanApi);
+  private readonly examAttemptDialog = inject(ExamAttemptDialogService);
+  private readonly errorSnackbar = inject(ErrorSnackbar);
+  private readonly snackBar = inject(MatSnackBar);
 
   status = signal<LoadStatus>('loading');
   tiles = signal<ModuleTile[]>([]);
+  semesterPlans = signal<SemesterPlan[]>([]);
+  grades = signal<number[]>([]);
 
   ngOnInit(): void {
     this.loadModules();
   }
 
-  // Laedt alle Module und ihren Stand. Das Backend liefert den Stand nur fuer Module mit Versuchen
+  // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog. Das Backend liefert den Stand nur fuer Module mit Versuchen
   // und ohne moduleId, deshalb werden beide ueber die Modulnummer verknuepft.
   loadModules(): void {
     forkJoin({
       modules: this.moduleApi.getAllModules(),
       overviews: this.examAttemptApi.getAllExamAttemptsByModule(),
+      semesterPlans: this.semesterPlanApi.getAllSemesterPlans(),
+      grades: this.examAttemptApi.getAllGrades(),
     }).subscribe({
-      next: ({ modules, overviews }) => {
+      next: ({ modules, overviews, semesterPlans, grades }) => {
+        this.semesterPlans.set(semesterPlans);
+        this.grades.set(grades);
         this.tiles.set(
           modules
             .map((module) =>
@@ -62,7 +79,9 @@ export class ExamAttempts implements OnInit {
                 overviews.find((overview) => overview.moduleNumber === module.moduleNumber),
               ),
             )
-            .sort((a, b) => a.moduleNumber.localeCompare(b.moduleNumber, 'de', { numeric: true })),
+            .sort((a, b) =>
+              a.module.moduleNumber.localeCompare(b.module.moduleNumber, 'de', { numeric: true }),
+            ),
         );
         this.status.set('ok');
       },
@@ -70,14 +89,86 @@ export class ExamAttempts implements OnInit {
     });
   }
 
+  // Oeffnet den Dialog und speichert den neuen Versuch. Bei Abbruch passiert nichts.
+  addAttempt(module: Module): void {
+    this.examAttemptDialog
+      .open({
+        title: 'Versuch eintragen',
+        grades: this.grades(),
+        module,
+        isPlanned: this.findEnrollment(module.id) !== undefined,
+        assignableSemesterPlans: this.semesterPlans().filter(
+          (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
+        ),
+      })
+      .subscribe((result) => {
+        if (result) this.saveAttempt(module, result);
+      });
+  }
+
+  private saveAttempt(module: Module, result: ExamAttemptDialogResult): void {
+    const enrollment = this.findEnrollment(module.id);
+    if (enrollment) {
+      this.examAttemptApi
+        .createExamAttempt(enrollment.semesterPlanId, enrollment.id, result.request)
+        .subscribe({
+          next: () => this.showMessageAndReload('Versuch wurde eingetragen.'),
+          error: (err: HttpErrorResponse) => this.showSaveError(err),
+        });
+    } else if (result.semesterPlanId !== null) {
+      this.enrollAndSaveAttempt(module, result.semesterPlanId, result);
+    }
+  }
+
+  // Modul ist noch nicht eingeplant: erst einplanen, dann den Versuch zur neuen Belegung eintragen
+  private enrollAndSaveAttempt(
+    module: Module,
+    planId: number,
+    { request }: ExamAttemptDialogResult,
+  ): void {
+    let isEnrolled = false;
+    this.semesterPlanApi
+      .createEnrollment(planId, module.id)
+      .pipe(
+        switchMap((enrollment) => {
+          isEnrolled = true;
+          return this.examAttemptApi.createExamAttempt(planId, enrollment.id, request);
+        }),
+      )
+      .subscribe({
+        next: () => this.showMessageAndReload('Modul wurde eingeplant und Versuch eingetragen.'),
+        error: (err: HttpErrorResponse) =>
+          isEnrolled
+            ? this.showMessageAndReload(
+                'Das Modul wurde eingeplant, aber der Versuch konnte nicht eingetragen werden.',
+              )
+            : this.showSaveError(err),
+      });
+  }
+
+  // Ist ein Modul mehrfach eingeplant (Wiederholung), gehoert ein neuer Versuch zur letzten Belegung
+  private findEnrollment(moduleId: number) {
+    return this.semesterPlans()
+      .flatMap((plan) => plan.modules)
+      .filter((enrollment) => enrollment.moduleId === moduleId)
+      .at(-1);
+  }
+
+  private showMessageAndReload(message: string): void {
+    this.snackBar.open(message, 'OK', { duration: 5000 });
+    this.loadModules();
+  }
+
+  private showSaveError(err: HttpErrorResponse): void {
+    this.errorSnackbar.showError(err, 'Der Versuch konnte nicht eingetragen werden.');
+  }
+
   // Baut die Kachel fuer ein Modul. Jede Kachel entsteht hier, dadurch sehen alle gleich aus.
   private createTile(module: Module, overview?: ModuleExamOverview): ModuleTile {
     return {
-      id: module.id,
-      moduleNumber: module.moduleNumber,
-      name: module.name,
-      recommendedSemester: module.recommendedSemester,
+      module,
       chip: this.createChip(overview),
+      canAddAttempt: !overview || getBlockedReason(overview) === null,
     };
   }
 
