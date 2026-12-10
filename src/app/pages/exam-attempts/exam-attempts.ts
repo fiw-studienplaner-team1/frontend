@@ -78,15 +78,16 @@ export class ExamAttempts implements OnInit {
     return [...new Set(semesters)].filter((semester) => !!semester).sort();
   });
 
-  // Suche und beide Filter gelten zusammen. Gesucht wird wie im Modulkatalog nach Modulnummer oder Name.
+  // Suche und beide Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
   filteredTiles = computed(() => {
     const query = this.search().toLowerCase().trim();
     const semester = this.semesterFilter();
     const grading = this.gradingFilter();
     return this.tiles().filter(
       ({ module }) =>
-        (module.moduleNumber.toLowerCase().includes(query) ||
-          module.name.toLowerCase().includes(query)) &&
+        [module.moduleNumber, module.name, module.shortName].some((text) =>
+          text?.toLowerCase().includes(query),
+        ) &&
         (semester === null || module.recommendedSemester === semester) &&
         (grading === 'ALL' || module.gradable === (grading === 'GRADED')),
     );
