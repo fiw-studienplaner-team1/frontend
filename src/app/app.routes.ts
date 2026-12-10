@@ -38,6 +38,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/module-detail/module-detail').then((m) => m.ModuleDetail),
       },
+      {
+        path: 'exam-attempts',
+        loadComponent: () =>
+          import('./pages/exam-attempts/exam-attempts').then((m) => m.ExamAttempts),
+      },
       // Leere Adresse (/): direkt zur Startseite
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       

@@ -1,0 +1,61 @@
+/* Farben, Abstaende und pi-Klassen kommen aus planit.css */
+.intro {
+  margin: var(--pi-space-1) 0 0;
+}
+
+.pi-banner__planet {
+  top: 8px;
+  right: 24px;
+  width: 220px;
+}
+
+.planet-ball {
+  fill: color-mix(in srgb, var(--pi-pink) 22%, var(--pi-surface));
+}
+
+.planet-ring {
+  stroke: color-mix(in srgb, var(--pi-pink) 45%, var(--pi-surface));
+}
+
+.pi-field {
+  min-width: 176px;
+}
+
+.hint {
+  margin: 0;
+}
+
+/* Spalten wie .module-row in module-exam-row.css */
+.column-titles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pi-space-3);
+  padding-bottom: var(--pi-space-2);
+  font-size: var(--pi-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+@media (max-width: 700px) {
+  .pi-between {
+    flex-wrap: wrap;
+  }
+
+  .pi-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--pi-space-5) var(--pi-space-4);
+  }
+
+  .pi-banner__planet {
+    top: -14px;
+    right: -40px;
+    width: 120px;
+  }
+
+  .column-titles {
+    display: none;
+  }
+}

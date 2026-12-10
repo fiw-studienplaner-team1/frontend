@@ -1,0 +1,58 @@
+/* Farben, Abstaende und pi-Klassen kommen aus planit.css */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-4);
+  font-family: var(--pi-font);
+  font-size: var(--pi-text-md);
+  letter-spacing: normal;
+  color: var(--pi-ink);
+}
+
+[mat-dialog-title] {
+  font-family: var(--pi-font);
+  font-size: var(--pi-text-h2);
+  font-weight: 700;
+}
+
+mat-dialog-actions {
+  gap: var(--pi-space-2);
+  padding: var(--pi-space-4) var(--pi-space-6);
+}
+
+.module-name,
+.grade-result {
+  margin: 0;
+}
+
+.module-name {
+  font-weight: 600;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-size: var(--pi-text-sm);
+  font-weight: 600;
+  color: var(--pi-muted-2);
+}
+
+/* Mindestens 44px hoch, damit man sie auf dem Handy gut trifft */
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--pi-space-2);
+  min-height: 44px;
+}
+
+input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--pi-green-text);
+}
