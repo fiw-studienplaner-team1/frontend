@@ -150,6 +150,22 @@ describe('ExamAttempts', () => {
     });
   }
 
+  it('warnt mit den Namen aller Module, die nur noch einen Versuch haben', () => {
+    const critical = { ...overview, remainingAttempts: 1, critical: true };
+    load(
+      [module, { ...module, id: 2, moduleNumber: 'B12', name: 'Mathematik' }],
+      [critical, { ...critical, moduleNumber: 'B12' }],
+    );
+
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('Programmierung 1, Mathematik: letzter Versuch.');
+  });
+
+  it('zeigt keine Warnung, wenn kein Modul kritisch ist', () => {
+    load([module], [overview]);
+
+    expect(el().querySelector('[role=alert]')).toBeNull();
+  });
+
   describe('Suche und Filter', () => {
     const numbers = () => tiles().map((tile) => tile.querySelector('.pi-mod-code')!.textContent);
 

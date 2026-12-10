@@ -32,6 +32,7 @@ interface ModuleTile {
   module: Module;
   chip: StatusChip;
   attempts: ExamAttempt[];
+  isCritical: boolean; // nur noch ein Versuch uebrig
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
 }
 
@@ -77,6 +78,14 @@ export class ExamAttempts implements OnInit {
     const semesters = this.tiles().map((tile) => tile.module.recommendedSemester);
     return [...new Set(semesters)].filter((semester) => !!semester).sort();
   });
+
+  // Namen der Module mit nur noch einem Versuch, fuer die Warnung. Unabhaengig von Suche und Filter.
+  criticalModuleNames = computed(() =>
+    this.tiles()
+      .filter((tile) => tile.isCritical)
+      .map((tile) => tile.module.name)
+      .join(', '),
+  );
 
   // Suche und beide Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
   filteredTiles = computed(() => {
@@ -265,6 +274,7 @@ export class ExamAttempts implements OnInit {
       module,
       chip: this.createChip(overview),
       attempts: overview?.examAttempts ?? [],
+      isCritical: overview?.critical ?? false,
       canAddAttempt: !overview || getBlockedReason(overview) === null,
     };
   }
