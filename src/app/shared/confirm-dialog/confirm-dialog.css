@@ -1,0 +1,19 @@
+/* Gleiches Aussehen wie exam-attempt-dialog.css. Farben, Abstaende und pi-Klassen kommen aus planit.css */
+[mat-dialog-title] {
+  font-family: var(--pi-font);
+  font-size: var(--pi-text-h2);
+  font-weight: 700;
+}
+
+.message {
+  margin: 0;
+  font-family: var(--pi-font);
+  font-size: var(--pi-text-md);
+  letter-spacing: normal;
+  color: var(--pi-ink);
+}
+
+mat-dialog-actions {
+  gap: var(--pi-space-2);
+  padding: var(--pi-space-4) var(--pi-space-6);
+}

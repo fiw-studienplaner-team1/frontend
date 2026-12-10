@@ -1,6 +1,5 @@
 import { Component, inject, Service } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatButtonModule } from '@angular/material/button';
 import { map, Observable } from 'rxjs';
 
 // Allgemeiner Bestaetigungs-Dialog ("Bist du sicher?"), wiederverwendbar ueberall,
@@ -19,9 +18,10 @@ export interface ConfirmDialogData {
 }
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [MatDialogModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.css',
 })
 
 export class ConfirmDialog {
