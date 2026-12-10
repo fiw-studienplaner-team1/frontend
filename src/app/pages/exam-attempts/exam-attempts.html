@@ -18,7 +18,7 @@
   </section>
 
   <!-- Container 2: Module -->
-  <section class="pi-card" aria-labelledby="modules-title">
+  <section class="pi-card modules" aria-labelledby="modules-title">
     <h2 id="modules-title">Alle Module</h2>
 
     @if (status() === 'loading') {
@@ -26,7 +26,7 @@
     } @else if (status() === 'error') {
       <p class="hint">Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
     } @else {
-      <div>
+      <div class="module-list">
         <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
         <ul class="pi-list">
           @for (tile of tiles(); track tile.module.id) {
