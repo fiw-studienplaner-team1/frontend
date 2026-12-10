@@ -36,6 +36,11 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--pi-muted);
+  /* Bleibt beim Scrollen der Liste oben stehen */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pi-surface);
 }
 
 .module {
@@ -105,5 +110,33 @@
 
   .actions {
     margin-left: 0;
+  }
+}
+
+/* Nur die Liste der Module scrollt, Navigation und Banner bleiben stehen.
+   Auf sehr niedrigen Bildschirmen (z. B. Handy quer) scrollt die ganze Seite, sonst bliebe kaum Platz fuer die Liste. */
+@media (min-height: 501px) {
+  .pi-content {
+    height: 100dvh;
+  }
+
+  .pi-banner {
+    flex: none;
+  }
+
+  .modules {
+    min-height: 0;
+  }
+
+  .module-list {
+    overflow-y: auto;
+    padding-right: var(--pi-space-2);
+  }
+}
+
+/* Platz fuer die Navigation unten, wie .pi-main in planit.css */
+@media (min-height: 501px) and (max-width: 700px) {
+  .pi-content {
+    height: calc(100dvh - 84px);
   }
 }
