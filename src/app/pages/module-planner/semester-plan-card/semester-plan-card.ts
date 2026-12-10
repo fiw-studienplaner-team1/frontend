@@ -107,7 +107,7 @@ export class SemesterPlanCard {
       case 'clearAndOrDeleteSemesterPlan':
         return 'Module aus dem Plan oder ganzes Semester entfernen';
       default:
-        return 'Ein leeres Semester kann nur entfernt werden, wenn es das letzte ist.';
+        return 'Ein leerer Semesterplan kann nur entfernt werden, wenn er der Letzte ist.';
     }
   });
  
