@@ -165,7 +165,7 @@ describe('ExamAttempts', () => {
         [
           module,
           { ...module, id: 2, moduleNumber: 'B21', name: 'Datenbanken', recommendedSemester: 2 },
-          { ...module, id: 3, moduleNumber: 'B22', name: 'Projekt', recommendedSemester: 2, gradable: false },
+          { ...module, id: 3, moduleNumber: 'B22', name: 'Projekt', shortName: 'PRJ', recommendedSemester: 2, gradable: false },
         ],
         [],
       ),
@@ -176,6 +176,11 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B21', 'B22']);
       enter('input', ' DATEN ');
       expect(numbers()).toEqual(['B21']);
+    });
+
+    it('sucht nach dem Kuerzel, auch wenn andere Module keins haben', () => {
+      enter('input', 'prj');
+      expect(numbers()).toEqual(['B22']);
     });
 
     it('bietet jedes vorhandene Fachsemester einmal an und filtert danach', () => {
