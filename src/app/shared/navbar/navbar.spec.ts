@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Navbar } from './navbar';
 
 describe('Navbar', () => {
@@ -8,13 +8,13 @@ describe('Navbar', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [Navbar],
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: '**', children: [] }])],
     });
     fixture = TestBed.createComponent(Navbar);
     fixture.detectChanges();
   });
 
-  it('sollte die drei Hauptnavigationen mit ihren Routen anzeigen', () => {
+  it('sollte die vier Hauptnavigationen mit ihren Routen anzeigen', () => {
     const links = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('a')
     ) as HTMLAnchorElement[];
@@ -23,14 +23,20 @@ describe('Navbar', () => {
       '/home',
       '/module-planner',
       '/module',
+      '/exam-attempts',
     ]);
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Übersicht');
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Modulplaner');
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Alle Module');
+    expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Prüfungsversuche');
   });
 
-  it('enthaelt einen Link "Prüfungsversuche" auf /exam-attempts', () => {
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/exam-attempts"]')!;
-    expect(link.textContent).toContain('Prüfungsversuche');
+  it('markiert nur die aktuelle Seite', async () => {
+    await TestBed.inject(Router).navigateByUrl('/module-planner');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const current = (fixture.nativeElement as HTMLElement).querySelectorAll('a[aria-current=page]');
+    expect(Array.from(current).map((link) => link.getAttribute('href'))).toEqual(['/module-planner']);
   });
 });
