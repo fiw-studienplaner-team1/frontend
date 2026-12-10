@@ -5,7 +5,6 @@ import { Observable, filter, forkJoin, switchMap } from 'rxjs';
 import {
   ExamAttempt,
   ModuleExamOverview,
-  getBlockedReason,
   getMaxAttempts,
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
@@ -19,13 +18,18 @@ import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import {
   ExamAttemptDialogResult,
   ExamAttemptDialogService,
-  ExamModuleOption,
 } from './exam-attempt-dialog/exam-attempt-dialog';
 import { ModuleExamRow } from './module-exam-row/module-exam-row';
 
 type ExamFilter = 'ALL' | 'OPEN' | 'CRITICAL' | 'PASSED' | 'FAILED';
 
-// Seite Pruefungsversuche: alle Module mit mindestens einem Versuch, filterbar nach Stand.
+// Eine Zeile der Liste: ein Modul mit seinem Stand
+interface ModuleExamEntry {
+  module: Module;
+  overview: ModuleExamOverview;
+}
+
+// Seite Pruefungsversuche: alle Module mit ihrem Stand, filterbar. Module mit Versuchen stehen oben.
 // Die Seite laedt und speichert. Die Zeilen (ModuleExamRow) zeigen nur an, der Dialog (ExamAttemptDialog)
 // sammelt nur die Eingaben ein. Nach jeder Aenderung wird neu geladen, damit alles denselben Stand zeigt.
 @Component({
@@ -58,10 +62,6 @@ export class ExamAttempts implements OnInit {
     { value: 'FAILED', label: 'Endgültig nicht bestanden' },
   ];
 
-  filteredOverviews = computed(() =>
-    this.overviews().filter((overview) => this.matchesFilter(overview, this.selectedFilter())),
-  );
-
   // Erlaubte Versuche pro benotetem Modul, aus den Daten statt fest im Code.
   // null, solange es noch kein benotetes Modul mit Versuch gibt: Dann nennt der Hinweis keine Zahl.
   maxAttempts = computed(() => {
@@ -77,22 +77,25 @@ export class ExamAttempts implements OnInit {
       .join(', '),
   );
 
-  // Alle Module fuer die Auswahl im Dialog.
-  // Verknuepft ueber die Modulnummer, weil das Backend in der Uebersicht keine moduleId mitliefert.
-  moduleOptions = computed<ExamModuleOption[]>(() => {
+  // Alle Module aus dem Katalog. Verknuepft ueber die Modulnummer, weil das Backend in der Uebersicht
+  // keine moduleId mitliefert.
+  entries = computed<ModuleExamEntry[]>(() => {
     const overviewByNumber = new Map(this.overviews().map((o) => [o.moduleNumber, o]));
-    return this.modules().map((module) => {
-      const overview = overviewByNumber.get(module.moduleNumber);
-      return {
+    return this.modules()
+      .map((module) => ({
         module,
-        blockedReason: overview ? getBlockedReason(overview) : null,
-        isPlanned: this.findEnrollment(module.id) !== undefined,
-        assignableSemesterPlans: this.semesterPlans().filter(
-          (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
-        ),
-      };
-    });
+        overview: overviewByNumber.get(module.moduleNumber) ?? this.createEmptyOverview(module),
+      }))
+      .sort(
+        (a, b) =>
+          this.getSortRank(a.overview) - this.getSortRank(b.overview) ||
+          a.module.moduleNumber.localeCompare(b.module.moduleNumber, 'de', { numeric: true }),
+      );
   });
+
+  filteredEntries = computed(() =>
+    this.entries().filter(({ overview }) => this.matchesFilter(overview, this.selectedFilter())),
+  );
 
   ngOnInit(): void {
     this.loadData();
@@ -120,45 +123,28 @@ export class ExamAttempts implements OnInit {
     this.selectedFilter.set((event.target as HTMLSelectElement).value as ExamFilter);
   }
 
-  // Ohne overview waehlt die Studentin das Modul im Dialog
-  addAttempt(overview?: ModuleExamOverview): void {
-    this.examAttemptDialog
-      .open({
-        title: 'Versuch eintragen',
-        grades: this.grades(),
-        options: this.moduleOptions(),
-        selectedOption: overview && this.findOption(overview),
-      })
-      .pipe(filter((result) => result !== undefined))
-      .subscribe((result) => this.createAttempt(result));
+  addAttempt(module: Module): void {
+    this.openDialog('Versuch eintragen', module).subscribe((result) =>
+      this.createAttempt(module, result),
+    );
   }
 
-  editAttempt(overview: ModuleExamOverview, attempt: ExamAttempt): void {
-    const selectedOption = this.findOption(overview);
-    if (!selectedOption) return; // sonst koennte man im Dialog ein anderes Modul waehlen
-    this.examAttemptDialog
-      .open({
-        title: `Versuch ${attempt.attemptNumber} bearbeiten`,
-        grades: this.grades(),
-        options: this.moduleOptions(),
-        selectedOption,
-        attempt,
-      })
-      .pipe(filter((result) => result !== undefined))
-      .subscribe((result) =>
+  editAttempt(module: Module, attempt: ExamAttempt): void {
+    this.openDialog(`Versuch ${attempt.attemptNumber} bearbeiten`, module, attempt).subscribe(
+      (result) =>
         this.save(
           this.examAttemptApi.updateExamAttempt(attempt.id, result.request),
           'Versuch wurde geändert.',
           'Der Versuch konnte nicht geändert werden.',
         ),
-      );
+    );
   }
 
-  confirmDeleteAttempt(overview: ModuleExamOverview, attempt: ExamAttempt): void {
+  confirmDeleteAttempt(module: Module, attempt: ExamAttempt): void {
     this.confirmService
       .confirm({
         title: 'Versuch löschen',
-        message: `Versuch ${attempt.attemptNumber} von ${overview.moduleName} wirklich löschen?`,
+        message: `Versuch ${attempt.attemptNumber} von ${module.name} wirklich löschen?`,
         confirmText: 'Löschen',
       })
       .pipe(filter((confirmed) => confirmed))
@@ -171,7 +157,30 @@ export class ExamAttempts implements OnInit {
       );
   }
 
-  private createAttempt({ module, semesterPlanId, request }: ExamAttemptDialogResult): void {
+  // Liefert nur etwas, wenn gespeichert werden soll (bei Abbruch nichts)
+  private openDialog(
+    title: string,
+    module: Module,
+    attempt?: ExamAttempt,
+  ): Observable<ExamAttemptDialogResult> {
+    return this.examAttemptDialog
+      .open({
+        title,
+        grades: this.grades(),
+        module,
+        isPlanned: this.findEnrollment(module.id) !== undefined,
+        assignableSemesterPlans: this.semesterPlans().filter(
+          (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
+        ),
+        attempt,
+      })
+      .pipe(filter((result) => !!result));
+  }
+
+  private createAttempt(
+    module: Module,
+    { semesterPlanId, request }: ExamAttemptDialogResult,
+  ): void {
     const successMessage = 'Versuch wurde eingetragen.';
     const errorMessage = 'Der Versuch konnte nicht eingetragen werden.';
 
@@ -226,10 +235,25 @@ export class ExamAttempts implements OnInit {
     this.loadData();
   }
 
-  private findOption(overview: ModuleExamOverview): ExamModuleOption | undefined {
-    return this.moduleOptions().find(
-      (option) => option.module.moduleNumber === overview.moduleNumber,
-    );
+  // Stand fuer ein Modul ohne Versuche, das Backend liefert dazu nichts
+  private createEmptyOverview(module: Module): ModuleExamOverview {
+    return {
+      moduleNumber: module.moduleNumber,
+      moduleName: module.name,
+      gradable: module.gradable,
+      usedAttempts: 0,
+      remainingAttempts: module.gradable ? this.maxAttempts() : null,
+      moduleExamStatus: 'NOCH_NICHT_BESTANDEN',
+      critical: false,
+      examAttempts: [],
+    };
+  }
+
+  // Kritische Module zuerst, dann offene mit Versuchen, dann abgeschlossene, zuletzt Module ohne Versuch
+  private getSortRank(overview: ModuleExamOverview): number {
+    if (overview.critical) return 0;
+    if (overview.usedAttempts === 0) return 3;
+    return overview.moduleExamStatus === 'NOCH_NICHT_BESTANDEN' ? 1 : 2;
   }
 
   // Ist ein Modul mehrfach eingeplant (Wiederholung), gehoert ein neuer Versuch zur letzten Belegung

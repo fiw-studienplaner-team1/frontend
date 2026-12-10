@@ -103,4 +103,17 @@ describe('ModuleExamRow', () => {
     expect(el().querySelector('.pi-btn--primary')).toBeNull();
     expect(el().textContent).toContain('Kein weiterer Versuch: bereits bestanden');
   });
+
+  it('zeigt Module ohne Versuch als offen und ohne Versuchsliste', () => {
+    show({ ...openOverview, usedAttempts: 0, remainingAttempts: 4, examAttempts: [] });
+    fixture.componentRef.setInput('recommendedSemester', 2);
+    fixture.detectChanges();
+
+    expect(el().querySelector('.usage')!.textContent).toContain('2. Fachsemester');
+    expect(el().querySelector('.usage')!.textContent).toContain('Noch kein Versuch');
+    expect(badge().textContent).toContain('Offen');
+    expect(dotClasses()).toEqual(['dot-open', 'dot-open', 'dot-open', 'dot-open']);
+    expect(el().querySelector('.attempts')).toBeNull();
+    expect(el().querySelector('.pi-btn--primary')!.textContent).toContain('Eintragen');
+  });
 });

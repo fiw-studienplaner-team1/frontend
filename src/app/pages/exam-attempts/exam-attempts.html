@@ -20,7 +20,7 @@
       </p>
     </div>
 
-    @if (overviews().length > 0) {
+    @if (status() === 'ok') {
       <label class="pi-field">
         Anzeigen
         <select class="pi-select pi-select--filter" (change)="onFilterChange($event)">
@@ -48,36 +48,37 @@
   }
 
   <section class="pi-card" aria-labelledby="exam-modules-title">
-    <div class="pi-between">
-      <h2 id="exam-modules-title">Module mit Prüfungsversuchen</h2>
-      @if (status() === 'ok') {
-        <button type="button" class="pi-btn pi-btn--primary" (click)="addAttempt()">Versuch eintragen</button>
-      }
-    </div>
+    <h2 id="exam-modules-title">Alle Module</h2>
 
     @if (status() === 'loading') {
       <p class="hint">Prüfungsversuche werden geladen …</p>
     } @else if (status() === 'error') {
       <p class="hint">Die Prüfungsversuche konnten nicht geladen werden. Bitte versuche es später erneut.</p>
-    } @else if (overviews().length === 0) {
-      <p class="hint">Du hast noch keine Prüfungsversuche eingetragen.</p>
-    } @else if (filteredOverviews().length === 0) {
-      <p class="hint">Keine Module mit diesem Stand.</p>
     } @else {
-      <div>
-        <div class="column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
-        <ul class="pi-list">
-          @for (overview of filteredOverviews(); track overview.moduleNumber) {
-            <li>
-              <app-module-exam-row
-                [overview]="overview"
-                (addAttempt)="addAttempt(overview)"
-                (editAttempt)="editAttempt(overview, $event)"
-                (deleteAttempt)="confirmDeleteAttempt(overview, $event)" />
-            </li>
-          }
-        </ul>
-      </div>
+      @if (overviews().length === 0) {
+        <p class="hint">
+          Du hast noch keine Prüfungsversuche eingetragen. Klicke bei einem Modul auf „Eintragen“.
+        </p>
+      }
+      @if (filteredEntries().length === 0) {
+        <p class="hint">Keine Module mit diesem Stand.</p>
+      } @else {
+        <div>
+          <div class="column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
+          <ul class="pi-list">
+            @for (entry of filteredEntries(); track entry.module.id) {
+              <li>
+                <app-module-exam-row
+                  [overview]="entry.overview"
+                  [recommendedSemester]="entry.module.recommendedSemester"
+                  (addAttempt)="addAttempt(entry.module)"
+                  (editAttempt)="editAttempt(entry.module, $event)"
+                  (deleteAttempt)="confirmDeleteAttempt(entry.module, $event)" />
+              </li>
+            }
+          </ul>
+        </div>
+      }
     }
   </section>
 </div>

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { ExamAttemptDialog, ExamAttemptDialogData, ExamModuleOption } from './exam-attempt-dialog';
+import { ExamAttemptDialog, ExamAttemptDialogData } from './exam-attempt-dialog';
 import { Module } from '../../../models/module';
 
 const graded: Module = {
@@ -9,9 +9,6 @@ const graded: Module = {
 };
 const ungraded: Module = { ...graded, id: 2, name: 'Arbeitswelt IT', moduleNumber: 'B34.2', gradable: false };
 
-const option = (module: Module, changes: Partial<ExamModuleOption> = {}): ExamModuleOption => ({
-  module, blockedReason: null, isPlanned: true, assignableSemesterPlans: [], ...changes,
-});
 const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [] };
 
 describe('ExamAttemptDialog', () => {
@@ -26,7 +23,7 @@ describe('ExamAttemptDialog', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialogRef, useValue: { close: () => undefined } },
-        { provide: MAT_DIALOG_DATA, useValue: { title: 'Versuch eintragen', grades: [1, 1.3, 4, 5], options: [], ...data } },
+        { provide: MAT_DIALOG_DATA, useValue: { title: 'Versuch eintragen', grades: [1, 1.3, 4, 5], module: graded, isPlanned: true, assignableSemesterPlans: [], ...data } },
       ],
     });
     fixture = TestBed.createComponent(ExamAttemptDialog);
@@ -40,7 +37,7 @@ describe('ExamAttemptDialog', () => {
   }
 
   it('laesst bei benoteten Modulen eine Note waehlen und zeigt das Ergebnis dazu', () => {
-    open({ selectedOption: option(graded) });
+    open({});
     expect(saveButton().disabled).toBe(true);
 
     choose('grade', '5');
@@ -50,12 +47,12 @@ describe('ExamAttemptDialog', () => {
     expect(el().querySelector('.grade-result')!.textContent).not.toContain('nicht bestanden');
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()).toEqual({
-      module: graded, semesterPlanId: null, request: { grade: 1.3, passed: null },
+      semesterPlanId: null, request: { grade: 1.3, passed: null },
     });
   });
 
   it('bietet bei unbenoteten Modulen nur bestanden / nicht bestanden an', () => {
-    open({ selectedOption: option(ungraded) });
+    open({ module: ungraded });
 
     expect(select('grade')).toBeNull();
     el().querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
@@ -66,7 +63,6 @@ describe('ExamAttemptDialog', () => {
 
   it('zeigt beim Bearbeiten die aktuelle Note', () => {
     open({
-      selectedOption: option(graded),
       attempt: { id: 7, enrollmentId: 1, attemptNumber: 1, grade: 4, passed: true, status: 'BESTANDEN' },
     });
 
@@ -74,19 +70,9 @@ describe('ExamAttemptDialog', () => {
     expect(saveButton().disabled).toBe(false);
   });
 
-  it('sperrt Module ohne weiteren Versuch in der Auswahl und nennt den Grund', () => {
-    open({ options: [option(graded, { blockedReason: 'bereits bestanden' }), option(ungraded)] });
-
-    const options = el().querySelectorAll<HTMLOptionElement>('select[name=module] option');
-    expect(options[1].disabled).toBe(true);
-    expect(options[1].textContent).toContain('bereits bestanden');
-    expect(options[2].disabled).toBe(false);
-  });
-
   it('warnt bei nicht eingeplanten Modulen und verlangt ein Semester', () => {
-    open({ options: [option(graded, { isPlanned: false, assignableSemesterPlans: [plan] })] });
+    open({ isPlanned: false, assignableSemesterPlans: [plan] });
 
-    choose('module', '1');
     expect(text()).toContain('noch nicht eingeplant');
     choose('grade', '1');
     expect(saveButton().disabled).toBe(true);
@@ -97,21 +83,10 @@ describe('ExamAttemptDialog', () => {
   });
 
   it('verweist auf den Modulplaner, wenn es kein passendes Semester gibt', () => {
-    open({ selectedOption: option(graded, { isPlanned: false }) });
+    open({ isPlanned: false });
     choose('grade', '1');
 
     expect(text()).toContain('Lege zuerst im Modulplaner ein passendes Semester an');
-    expect(saveButton().disabled).toBe(true);
-  });
-
-  it('verwirft die Eingaben, wenn ein anderes Modul gewaehlt wird', () => {
-    open({ options: [option(graded), option({ ...graded, id: 3 })] });
-    choose('module', '1');
-    choose('grade', '5');
-
-    choose('module', '3');
-
-    expect(select('grade')!.value).toBe('');
     expect(saveButton().disabled).toBe(true);
   });
 });

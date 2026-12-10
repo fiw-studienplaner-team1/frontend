@@ -39,6 +39,12 @@ const plannedModule: Module = {
   moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true,
 };
 const unplannedModule: Module = { ...plannedModule, id: 2, moduleNumber: 'B20' };
+// Katalog bewusst unsortiert, B20 hat nie einen Versuch
+const catalog: Module[] = [
+  unplannedModule,
+  ...['B15', 'B14', 'B13', 'B12'].map((moduleNumber, i) => ({ ...plannedModule, id: 10 + i, moduleNumber })),
+  plannedModule,
+];
 const plans: SemesterPlan[] = [
   {
     id: 3, semesterId: 1, semesterLabel: 'WiSe 2026/27',
@@ -85,7 +91,7 @@ describe('ExamAttempts', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? '';
-  const shownModules = () => fixture.componentInstance.filteredOverviews().map((o) => o.moduleNumber);
+  const shownModules = () => fixture.componentInstance.filteredEntries().map((entry) => entry.module.moduleNumber);
 
   beforeEach(() => {
     dialog = new FakeExamAttemptDialog();
@@ -109,7 +115,7 @@ describe('ExamAttempts', () => {
 
   function load(overviews: ModuleExamOverview[]): void {
     httpMock.expectOne(URL).flush(overviews);
-    httpMock.expectOne(`${API_URL}/modules`).flush([plannedModule, unplannedModule]);
+    httpMock.expectOne(`${API_URL}/modules`).flush(catalog);
     httpMock.expectOne(`${API_URL}/semesterplans`).flush(plans);
     httpMock.expectOne(`${API_URL}/grades`).flush([1.3, 5]);
     fixture.detectChanges();
@@ -130,17 +136,24 @@ describe('ExamAttempts', () => {
     expect(text()).toContain('konnten nicht geladen werden');
   });
 
-  it('zeigt ohne Versuche einen Hinweis und keinen Filter', () => {
+  it('zeigt ohne Versuche einen Hinweis und trotzdem alle Module', () => {
     load([]);
 
     expect(text()).toContain('noch keine Prüfungsversuche');
-    expect(el().querySelector('select')).toBeNull();
+    expect(el().querySelectorAll('app-module-exam-row').length).toBe(catalog.length);
   });
 
-  it('zeigt eine Zeile pro Modul', () => {
-    load([open, passed]);
+  it('sortiert kritische Module nach oben und Module ohne Versuch nach unten', () => {
+    load([passed, open, critical]);
 
-    expect(el().querySelectorAll('app-module-exam-row').length).toBe(2);
+    expect(shownModules()).toEqual(['B12', 'B11', 'B13', 'B14', 'B15', 'B20']);
+  });
+
+  it('zeigt bei benoteten Modulen ohne Versuch die Anzahl aus den anderen Modulen', () => {
+    load([open]);
+
+    const entry = fixture.componentInstance.entries().find((e) => e.module.moduleNumber === 'B20')!;
+    expect(entry.overview.remainingAttempts).toBe(4);
   });
 
   it('nennt die Anzahl der Versuche aus den Daten', () => {
@@ -159,9 +172,8 @@ describe('ExamAttempts', () => {
     load([open, critical, passed, failed]);
     const { selectedFilter } = fixture.componentInstance;
 
-    expect(shownModules()).toEqual(['B11', 'B12', 'B13', 'B14']);
     selectedFilter.set('OPEN');
-    expect(shownModules()).toEqual(['B11', 'B12']);
+    expect(shownModules()).toEqual(['B12', 'B11', 'B15', 'B20']);
     selectedFilter.set('CRITICAL');
     expect(shownModules()).toEqual(['B12']);
     selectedFilter.set('PASSED');
@@ -205,33 +217,33 @@ describe('ExamAttempts', () => {
 
     it('traegt fuer ein eingeplantes Modul zur vorhandenen Belegung ein und laedt neu', () => {
       load([open]);
-      dialog.result$ = of({ module: plannedModule, semesterPlanId: null, request });
+      dialog.result$ = of({ semesterPlanId: null, request });
 
-      fixture.componentInstance.addAttempt(open);
-      expect(dialog.opened[0].selectedOption!.module).toEqual(plannedModule);
+      fixture.componentInstance.addAttempt(plannedModule);
+      expect(dialog.opened[0].isPlanned).toBe(true);
 
       const req = httpMock.expectOne(createUrl);
       expect(req.request.body).toEqual(request);
       req.flush(attempt);
       load([passed]);
-      expect(shownModules()).toEqual(['B13']);
+      expect(shownModules()[0]).toBe('B13');
       expect(snackBar.messages).toEqual(['Versuch wurde eingetragen.']);
     });
 
     it('bietet nicht eingeplanten Modulen nur Semester an, die zum Turnus passen', () => {
       load([]);
 
-      const option = fixture.componentInstance.moduleOptions()[1];
+      fixture.componentInstance.addAttempt(unplannedModule);
 
-      expect(option.isPlanned).toBe(false);
-      expect(option.assignableSemesterPlans.map((plan) => plan.id)).toEqual([3]);
+      expect(dialog.opened[0].isPlanned).toBe(false);
+      expect(dialog.opened[0].assignableSemesterPlans.map((plan) => plan.id)).toEqual([3]);
     });
 
     it('plant ein nicht eingeplantes Modul zuerst ein', () => {
       load([]);
-      dialog.result$ = of({ module: unplannedModule, semesterPlanId: 3, request });
+      dialog.result$ = of({ semesterPlanId: 3, request });
 
-      fixture.componentInstance.addAttempt();
+      fixture.componentInstance.addAttempt(unplannedModule);
       const enrollReq = httpMock.expectOne(`${API_URL}/semesterplans/3/enrollments`);
       expect(enrollReq.request.body).toEqual({ moduleId: 2 });
       enrollReq.flush({ id: 99 });
@@ -242,9 +254,9 @@ describe('ExamAttempts', () => {
 
     it('sagt, dass das Modul eingeplant wurde, wenn danach der Versuch scheitert', () => {
       load([]);
-      dialog.result$ = of({ module: unplannedModule, semesterPlanId: 3, request });
+      dialog.result$ = of({ semesterPlanId: 3, request });
 
-      fixture.componentInstance.addAttempt();
+      fixture.componentInstance.addAttempt(unplannedModule);
       httpMock.expectOne(`${API_URL}/semesterplans/3/enrollments`).flush({ id: 99 });
       httpMock
         .expectOne(`${API_URL}/semesterplans/3/enrollments/99/exam-attempts`)
@@ -256,16 +268,16 @@ describe('ExamAttempts', () => {
 
     it('speichert nichts, wenn der Dialog abgebrochen wird', () => {
       load([open]);
-      fixture.componentInstance.addAttempt(open);
+      fixture.componentInstance.addAttempt(plannedModule);
       httpMock.expectNone(createUrl);
     });
   });
 
   it('korrigiert einen Versuch', () => {
     load([open]);
-    dialog.result$ = of({ module: plannedModule, semesterPlanId: null, request });
+    dialog.result$ = of({ semesterPlanId: null, request });
 
-    fixture.componentInstance.editAttempt(open, attempt);
+    fixture.componentInstance.editAttempt(plannedModule, attempt);
 
     expect(dialog.opened[0].attempt).toEqual(attempt);
     httpMock.expectOne(`${API_URL}/exam-attempts/7`).flush(attempt);
@@ -275,26 +287,26 @@ describe('ExamAttempts', () => {
 
   it('zeigt die Meldung des Backends und behaelt den alten Stand, wenn eine Aenderung abgelehnt wird', () => {
     load([open]);
-    dialog.result$ = of({ module: plannedModule, semesterPlanId: null, request });
+    dialog.result$ = of({ semesterPlanId: null, request });
 
-    fixture.componentInstance.editAttempt(open, attempt);
+    fixture.componentInstance.editAttempt(plannedModule, attempt);
     httpMock
       .expectOne(`${API_URL}/exam-attempts/7`)
       .flush({ message: 'Unmoegliche Reihenfolge.' }, { status: 400, statusText: 'Bad Request' });
 
     expect(snackBar.messages).toEqual(['Unmoegliche Reihenfolge.']);
-    expect(shownModules()).toEqual(['B11']);
+    expect(shownModules()[0]).toBe('B11');
   });
 
   it('loescht einen Versuch erst nach der Sicherheitsabfrage', () => {
     load([open]);
     confirmService.answer = false;
-    fixture.componentInstance.confirmDeleteAttempt(open, attempt);
+    fixture.componentInstance.confirmDeleteAttempt(plannedModule, attempt);
     expect(confirmService.asked[0].message).toBe('Versuch 2 von Programmierung 1 wirklich löschen?');
     httpMock.expectNone(`${API_URL}/exam-attempts/7`);
 
     confirmService.answer = true;
-    fixture.componentInstance.confirmDeleteAttempt(open, attempt);
+    fixture.componentInstance.confirmDeleteAttempt(plannedModule, attempt);
     httpMock.expectOne(`${API_URL}/exam-attempts/7`).flush(null);
     load([]);
   });

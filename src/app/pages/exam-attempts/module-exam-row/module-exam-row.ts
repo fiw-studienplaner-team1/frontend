@@ -14,7 +14,7 @@ type AttemptDot = 'passed' | 'failed' | 'open' | 'locked';
 interface Badge {
   text: string;
   iconPath: string;
-  style: 'success' | 'info' | 'warning' | 'error';
+  style: 'success' | 'info' | 'neutral' | 'warning' | 'error';
 }
 
 // Status-Icons aus dem Design-System (Wiki: Design_System, Abschnitt 7), als SVG-Pfad im 24er Raster
@@ -33,6 +33,7 @@ const WARNING_ICON =
 })
 export class ModuleExamRow {
   overview = input.required<ModuleExamOverview>();
+  recommendedSemester = input<number>();
 
   addAttempt = output<void>();
   editAttempt = output<ExamAttempt>();
@@ -45,6 +46,7 @@ export class ModuleExamRow {
 
   usageText = computed(() => {
     const used = this.overview().usedAttempts;
+    if (used === 0) return 'Noch kein Versuch';
     const max = getMaxAttempts(this.overview());
     if (max === null) {
       return `${used} ${used === 1 ? 'Versuch' : 'Versuche'}, unbegrenzt`;
@@ -61,7 +63,10 @@ export class ModuleExamRow {
   });
 
   badge = computed<Badge>(() => {
-    const { moduleExamStatus, critical, remainingAttempts } = this.overview();
+    const { moduleExamStatus, critical, remainingAttempts, usedAttempts } = this.overview();
+    if (usedAttempts === 0) {
+      return { text: 'Offen', iconPath: CLOCK_ICON, style: 'neutral' };
+    }
     if (moduleExamStatus === 'BESTANDEN') {
       return { text: 'Bestanden', iconPath: CHECK_ICON, style: 'success' };
     }
