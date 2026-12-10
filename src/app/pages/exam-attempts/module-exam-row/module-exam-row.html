@@ -1,0 +1,64 @@
+<div class="module-row">
+  <div class="module">
+    <span class="pi-mod-code">{{ overview().moduleNumber }}</span>
+    <div>
+      <h3>{{ overview().moduleName }}</h3>
+      <p class="usage">{{ usageText() }}</p>
+    </div>
+  </div>
+
+  <div class="state">
+    <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
+    <span class="pi-chip" [class]="'pi-chip--' + badge().style">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path [attr.d]="badge().iconPath" />
+      </svg>
+      {{ badge().text }}
+    </span>
+    <!-- Nur optisch: Dieselben Angaben stehen als Text unter dem Modulnamen und in der Liste der Versuche -->
+    <div class="dots" aria-hidden="true">
+      @for (dot of dots(); track $index) {
+        <span class="dot" [class]="'dot-' + dot"></span>
+      }
+    </div>
+    <div class="action">
+      @if (blockedReason(); as reason) {
+        <span class="blocked">Kein weiterer Versuch: {{ reason }}</span>
+      } @else {
+        <button type="button" class="pi-btn pi-btn--primary pi-btn--sm" (click)="addAttempt.emit()"
+          [attr.aria-label]="'Versuch eintragen für ' + overview().moduleName">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Eintragen
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+<ul class="attempts">
+  @for (attempt of overview().examAttempts; track attempt.id) {
+    <li>
+      <span>Versuch {{ attempt.attemptNumber }}</span>
+      <span>
+        @if (attempt.grade !== null) {
+          <strong>{{ formatGrade(attempt.grade) }}</strong> ·
+        }
+        {{ statusLabel[attempt.status] }}
+      </span>
+      <span class="attempt-actions">
+        <button type="button" class="pi-btn pi-btn--sm attempt-action" (click)="editAttempt.emit(attempt)"
+          [attr.aria-label]="'Versuch ' + attempt.attemptNumber + ' von ' + overview().moduleName + ' bearbeiten'">
+          Bearbeiten
+        </button>
+        <button type="button" class="pi-btn pi-btn--sm attempt-action" (click)="deleteAttempt.emit(attempt)"
+          [attr.aria-label]="'Versuch ' + attempt.attemptNumber + ' von ' + overview().moduleName + ' löschen'">
+          Löschen
+        </button>
+      </span>
+    </li>
+  }
+</ul>

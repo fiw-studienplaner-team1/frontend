@@ -28,4 +28,9 @@ describe('Navbar', () => {
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Modulplaner');
     expect(links.map((link) => link.textContent?.trim()).join(' ')).toContain('Alle Module');
   });
+
+  it('enthaelt einen Link "Prüfungsversuche" auf /exam-attempts', () => {
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/exam-attempts"]')!;
+    expect(link.textContent).toContain('Prüfungsversuche');
+  });
 });

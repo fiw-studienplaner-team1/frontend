@@ -1,0 +1,83 @@
+<div class="pi-content">
+  <div class="pi-banner">
+    <!-- Deko-Planet: Ring, Kugel und davor die vordere Haelfte des Rings -->
+    <svg class="pi-banner__planet" aria-hidden="true" viewBox="0 0 220 110" fill="none">
+      <g transform="rotate(-10 110 55)" stroke-width="9">
+        <ellipse class="planet-ring" cx="110" cy="55" rx="102" ry="30" />
+        <circle class="planet-ball" cx="110" cy="55" r="46" />
+        <path class="planet-ring" d="M8 55a102 30 0 0 0 204 0" />
+      </g>
+    </svg>
+
+    <div>
+      <p class="pi-eyebrow">Deine Prüfungen</p>
+      <h1>Prüfungsversuche</h1>
+      <p class="pi-muted intro">
+        @if (maxAttempts() !== null) {
+          Pro benotetem Modul hast du {{ maxAttempts() }} Versuche.
+        }
+        Hier siehst du, wie viele Versuche du schon genutzt hast.
+      </p>
+    </div>
+
+    @if (overviews().length > 0) {
+      <label class="pi-field">
+        Anzeigen
+        <select class="pi-select pi-select--filter" (change)="onFilterChange($event)">
+          @for (option of filterOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === selectedFilter()">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+
+  @if (criticalModuleNames()) {
+    <p class="pi-alert pi-alert--warning" role="alert">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      </svg>
+      <span>
+        <strong>{{ criticalModuleNames() }}: letzter Versuch.</strong>
+        Die Studienberatung hilft dir gern bei der Vorbereitung.
+      </span>
+    </p>
+  }
+
+  <section class="pi-card" aria-labelledby="exam-modules-title">
+    <div class="pi-between">
+      <h2 id="exam-modules-title">Module mit Prüfungsversuchen</h2>
+      @if (status() === 'ok') {
+        <button type="button" class="pi-btn pi-btn--primary" (click)="addAttempt()">Versuch eintragen</button>
+      }
+    </div>
+
+    @if (status() === 'loading') {
+      <p class="hint">Prüfungsversuche werden geladen …</p>
+    } @else if (status() === 'error') {
+      <p class="hint">Die Prüfungsversuche konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+    } @else if (overviews().length === 0) {
+      <p class="hint">Du hast noch keine Prüfungsversuche eingetragen.</p>
+    } @else if (filteredOverviews().length === 0) {
+      <p class="hint">Keine Module mit diesem Stand.</p>
+    } @else {
+      <div>
+        <div class="column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
+        <ul class="pi-list">
+          @for (overview of filteredOverviews(); track overview.moduleNumber) {
+            <li>
+              <app-module-exam-row
+                [overview]="overview"
+                (addAttempt)="addAttempt(overview)"
+                (editAttempt)="editAttempt(overview, $event)"
+                (deleteAttempt)="confirmDeleteAttempt(overview, $event)" />
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+</div>
