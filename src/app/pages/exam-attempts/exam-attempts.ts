@@ -1,19 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { forkJoin, switchMap } from 'rxjs';
-import { ModuleExamOverview, getBlockedReason } from '../../models/exam-attempt';
+import { filter, forkJoin, switchMap } from 'rxjs';
+import {
+  ExamAttempt,
+  ExamAttemptRequest,
+  ModuleExamOverview,
+  getBlockedReason,
+} from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
 import { Module, fitsCycle } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
-import {
-  ExamAttemptDialogResult,
-  ExamAttemptDialogService,
-} from './exam-attempt-dialog/exam-attempt-dialog';
+import { ExamAttemptDialogService } from './exam-attempt-dialog/exam-attempt-dialog';
 
 // Stand eines Moduls als Chip. style ist das Ende der Klasse pi-chip--... aus planit.css
 interface StatusChip {
@@ -26,6 +29,7 @@ interface StatusChip {
 interface ModuleTile {
   module: Module;
   chip: StatusChip;
+  attempts: ExamAttempt[];
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
 }
 
@@ -47,6 +51,7 @@ export class ExamAttempts implements OnInit {
   private readonly moduleApi = inject(ModuleApi);
   private readonly semesterPlanApi = inject(SemesterPlanApi);
   private readonly examAttemptDialog = inject(ExamAttemptDialogService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly errorSnackbar = inject(ErrorSnackbar);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -59,8 +64,9 @@ export class ExamAttempts implements OnInit {
     this.loadModules();
   }
 
-  // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog. Das Backend liefert den Stand nur fuer Module mit Versuchen
-  // und ohne moduleId, deshalb werden beide ueber die Modulnummer verknuepft.
+  // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.
+  // Das Backend liefert den Stand nur fuer Module mit Versuchen und ohne moduleId,
+  // deshalb werden beide ueber die Modulnummer verknuepft.
   loadModules(): void {
     forkJoin({
       modules: this.moduleApi.getAllModules(),
@@ -102,30 +108,73 @@ export class ExamAttempts implements OnInit {
         ),
       })
       .subscribe((result) => {
-        if (result) this.saveAttempt(module, result);
+        if (result?.request) this.saveAttempt(module, result.semesterPlanId, result.request);
       });
   }
 
-  private saveAttempt(module: Module, result: ExamAttemptDialogResult): void {
+  // Oeffnet den Dialog mit den vorhandenen Versuchen: Note aendern oder Versuch loeschen
+  editAttempts({ module, attempts }: ModuleTile): void {
+    this.examAttemptDialog
+      .open({
+        title: 'Versuch bearbeiten',
+        grades: this.grades(),
+        module,
+        isPlanned: true,
+        assignableSemesterPlans: [],
+        attempts,
+      })
+      .subscribe((result) => {
+        if (!result?.attempt) return;
+        if (result.request) {
+          this.updateAttempt(result.attempt, result.request);
+        } else {
+          this.confirmDeleteAttempt(module, result.attempt);
+        }
+      });
+  }
+
+  private updateAttempt(attempt: ExamAttempt, request: ExamAttemptRequest): void {
+    this.examAttemptApi.updateExamAttempt(attempt.id, request).subscribe({
+      next: () => this.showMessageAndReload('Versuch wurde geändert.'),
+      error: (err: HttpErrorResponse) =>
+        this.errorSnackbar.showError(err, 'Der Versuch konnte nicht geändert werden.'),
+    });
+  }
+
+  private confirmDeleteAttempt(module: Module, attempt: ExamAttempt): void {
+    this.confirmService
+      .confirm({
+        title: 'Versuch löschen',
+        message: `Versuch ${attempt.attemptNumber} von ${module.name} wirklich löschen?`,
+        confirmText: 'Löschen',
+      })
+      .pipe(
+        filter((confirmed) => confirmed),
+        switchMap(() => this.examAttemptApi.deleteExamAttemptById(attempt.id)),
+      )
+      .subscribe({
+        next: () => this.showMessageAndReload('Versuch wurde gelöscht.'),
+        error: (err: HttpErrorResponse) =>
+          this.errorSnackbar.showError(err, 'Der Versuch konnte nicht gelöscht werden.'),
+      });
+  }
+
+  private saveAttempt(module: Module, newPlanId: number | null, request: ExamAttemptRequest): void {
     const enrollment = this.findEnrollment(module.id);
     if (enrollment) {
       this.examAttemptApi
-        .createExamAttempt(enrollment.semesterPlanId, enrollment.id, result.request)
+        .createExamAttempt(enrollment.semesterPlanId, enrollment.id, request)
         .subscribe({
           next: () => this.showMessageAndReload('Versuch wurde eingetragen.'),
           error: (err: HttpErrorResponse) => this.showSaveError(err),
         });
-    } else if (result.semesterPlanId !== null) {
-      this.enrollAndSaveAttempt(module, result.semesterPlanId, result);
+    } else if (newPlanId !== null) {
+      this.enrollAndSaveAttempt(module, newPlanId, request);
     }
   }
 
   // Modul ist noch nicht eingeplant: erst einplanen, dann den Versuch zur neuen Belegung eintragen
-  private enrollAndSaveAttempt(
-    module: Module,
-    planId: number,
-    { request }: ExamAttemptDialogResult,
-  ): void {
+  private enrollAndSaveAttempt(module: Module, planId: number, request: ExamAttemptRequest): void {
     let isEnrolled = false;
     this.semesterPlanApi
       .createEnrollment(planId, module.id)
@@ -168,6 +217,7 @@ export class ExamAttempts implements OnInit {
     return {
       module,
       chip: this.createChip(overview),
+      attempts: overview?.examAttempts ?? [],
       canAddAttempt: !overview || getBlockedReason(overview) === null,
     };
   }

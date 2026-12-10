@@ -1,7 +1,8 @@
-import { Component, Service, computed, inject, signal } from '@angular/core';
+import { Component, Service, computed, inject, linkedSignal, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import {
+  EXAM_STATUS_LABEL,
   ExamAttempt,
   ExamAttemptRequest,
   formatGrade,
@@ -16,15 +17,16 @@ export interface ExamAttemptDialogData {
   module: Module;
   isPlanned: boolean;
   assignableSemesterPlans: SemesterPlan[]; // zum Turnus passende Plaene, falls das Modul noch nicht eingeplant ist
-  attempt?: ExamAttempt; // gesetzt = Versuch korrigieren, sonst neuen Versuch eintragen
+  attempts?: ExamAttempt[]; // gesetzt = einen dieser Versuche bearbeiten, sonst neuen Versuch eintragen
 }
 
 export interface ExamAttemptDialogResult {
   semesterPlanId: number | null; // nur gesetzt, wenn das Modul erst noch eingeplant werden muss
-  request: ExamAttemptRequest;
+  attempt: ExamAttempt | null; // bearbeiteter Versuch, null beim Eintragen
+  request: ExamAttemptRequest | null; // null = Versuch loeschen
 }
 
-// Dialog zum Eintragen und Korrigieren eines Pruefungsversuchs.
+// Dialog zum Eintragen, Bearbeiten und Loeschen eines Pruefungsversuchs.
 // Er sammelt nur die Eingaben ein, gespeichert wird auf der Seite (ExamAttempts).
 @Component({
   selector: 'app-exam-attempt-dialog',
@@ -36,14 +38,17 @@ export class ExamAttemptDialog {
   readonly data = inject<ExamAttemptDialogData>(MAT_DIALOG_DATA);
 
   semesterPlanId = signal<number | null>(null);
-  grade = signal<number | null>(this.data.attempt?.grade ?? null);
-  passed = signal<boolean | null>(this.data.attempt?.passed ?? null);
+  // Versuch, der bearbeitet wird: zuerst der letzte. null beim Eintragen
+  attempt = signal<ExamAttempt | null>(this.data.attempts?.at(-1) ?? null);
+  // Werden neu vorbelegt, sobald ein anderer Versuch gewaehlt wird
+  grade = linkedSignal<number | null>(() => this.attempt()?.grade ?? null);
+  passed = linkedSignal<boolean | null>(() => this.attempt()?.passed ?? null);
 
   readonly formatGrade = formatGrade;
   readonly isPassingGrade = isPassingGrade;
 
-  // Beim Korrigieren gibt es schon eine Belegung, also nur beim Eintragen relevant
-  readonly mustBePlanned = !this.data.isPlanned && !this.data.attempt;
+  // Beim Bearbeiten gibt es schon eine Belegung, also nur beim Eintragen relevant
+  readonly mustBePlanned = !this.data.isPlanned && !this.data.attempts;
 
   // Fertige Eingabe, null solange etwas fehlt (dann ist "Speichern" gesperrt)
   result = computed<ExamAttemptDialogResult | null>(() => {
@@ -52,11 +57,29 @@ export class ExamAttemptDialog {
     if ((gradable ? this.grade() : this.passed()) === null) return null;
     return {
       semesterPlanId: this.mustBePlanned ? this.semesterPlanId() : null,
+      attempt: this.attempt(),
       request: gradable
         ? { grade: this.grade(), passed: null }
         : { grade: null, passed: this.passed() },
     };
   });
+
+  // Ergebnis fuer den Button "Loeschen"
+  deleteResult = computed<ExamAttemptDialogResult>(() => ({
+    semesterPlanId: null,
+    attempt: this.attempt(),
+    request: null,
+  }));
+
+  // Text in der Auswahl, z. B. "Versuch 1: 5,0" oder "Versuch 1: nicht bestanden"
+  getAttemptLabel({ attemptNumber, grade, status }: ExamAttempt): string {
+    return `Versuch ${attemptNumber}: ${grade === null ? EXAM_STATUS_LABEL[status] : formatGrade(grade)}`;
+  }
+
+  onAttemptChange(event: Event): void {
+    const id = this.selectedNumber(event);
+    this.attempt.set(this.data.attempts?.find((attempt) => attempt.id === id) ?? null);
+  }
 
   onSemesterPlanChange(event: Event): void {
     this.semesterPlanId.set(this.selectedNumber(event));

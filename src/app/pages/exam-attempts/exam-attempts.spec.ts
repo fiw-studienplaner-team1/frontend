@@ -3,10 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, of } from 'rxjs';
-import { ModuleExamOverview } from '../../models/exam-attempt';
+import { ExamAttempt, ModuleExamOverview } from '../../models/exam-attempt';
 import { Module } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { API_URL } from '../../services/api.config';
+import { ConfirmDialogData, ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import {
   ExamAttemptDialogData,
   ExamAttemptDialogResult,
@@ -32,6 +33,9 @@ const plans: SemesterPlan[] = [
   },
   { id: 4, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [] },
 ];
+const attempt: ExamAttempt = {
+  id: 7, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN',
+};
 const request = { grade: 1.3, passed: null };
 
 class FakeExamAttemptDialog {
@@ -41,6 +45,16 @@ class FakeExamAttemptDialog {
   open(data: ExamAttemptDialogData) {
     this.opened.push(data);
     return this.result$;
+  }
+}
+
+class FakeConfirmService {
+  answer = true;
+  asked: ConfirmDialogData[] = [];
+
+  confirm(data: ConfirmDialogData) {
+    this.asked.push(data);
+    return of(this.answer);
   }
 }
 
@@ -56,20 +70,23 @@ describe('ExamAttempts', () => {
   let fixture: ComponentFixture<ExamAttempts>;
   let httpMock: HttpTestingController;
   let dialog: FakeExamAttemptDialog;
+  let confirmService: FakeConfirmService;
   let snackBar: FakeSnackBar;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const tiles = () => Array.from(el().querySelectorAll('li.tile'));
-  const button = (index: number) => tiles()[index].querySelector('button')!;
+  const button = (index: number) => tiles()[index].querySelector<HTMLButtonElement>('.pi-btn--primary')!;
 
   beforeEach(() => {
     dialog = new FakeExamAttemptDialog();
+    confirmService = new FakeConfirmService();
     snackBar = new FakeSnackBar();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ExamAttemptDialogService, useValue: dialog },
+        { provide: ConfirmService, useValue: confirmService },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     });
@@ -153,7 +170,7 @@ describe('ExamAttempts', () => {
 
     it('traegt den Versuch zur vorhandenen Belegung ein und laedt neu', () => {
       load([module], []);
-      dialog.result$ = of({ semesterPlanId: null, request });
+      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
 
       button(0).click();
 
@@ -174,7 +191,7 @@ describe('ExamAttempts', () => {
 
     it('zeigt die Meldung des Backends, wenn der Versuch abgelehnt wird', () => {
       load([module], []);
-      dialog.result$ = of({ semesterPlanId: null, request });
+      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
 
       button(0).click();
       httpMock
@@ -186,7 +203,7 @@ describe('ExamAttempts', () => {
 
     it('plant ein nicht eingeplantes Modul zuerst ein und bietet nur Semester im Turnus an', () => {
       load([unplannedModule], []);
-      dialog.result$ = of({ semesterPlanId: 3, request });
+      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
 
       button(0).click();
 
@@ -201,7 +218,7 @@ describe('ExamAttempts', () => {
 
     it('sagt, dass das Modul eingeplant wurde, wenn danach der Versuch scheitert', () => {
       load([unplannedModule], []);
-      dialog.result$ = of({ semesterPlanId: 3, request });
+      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
 
       button(0).click();
       httpMock.expectOne(enrollUrl).flush({ id: 99 });
@@ -211,6 +228,61 @@ describe('ExamAttempts', () => {
 
       expect(snackBar.messages[0]).toContain('Das Modul wurde eingeplant, aber');
       load([unplannedModule], []);
+    });
+  });
+
+  describe('Bearbeiten', () => {
+    const attemptUrl = `${API_URL}/exam-attempts/7`;
+    const withAttempt = { ...overview, examAttempts: [attempt] };
+    const editButton = () => el().querySelector<HTMLButtonElement>('.tile .pi-btn--secondary');
+
+    it('zeigt den Button nur bei Modulen mit Versuchen', () => {
+      load([module, unplannedModule], [withAttempt]);
+
+      expect(tiles().map((tile) => tile.textContent!.includes('Bearbeiten'))).toEqual([true, false]);
+    });
+
+    it('aendert die Note und laedt neu', () => {
+      load([module], [withAttempt]);
+      dialog.result$ = of({ semesterPlanId: null, attempt, request });
+
+      editButton()!.click();
+
+      expect(dialog.opened[0].attempts).toEqual([attempt]);
+      const req = httpMock.expectOne({ method: 'PUT', url: attemptUrl });
+      expect(req.request.body).toEqual(request);
+      req.flush({});
+      load([module], [withAttempt]);
+      expect(snackBar.messages).toEqual(['Versuch wurde geändert.']);
+    });
+
+    it('zeigt die Meldung des Backends, wenn die Aenderung abgelehnt wird', () => {
+      load([module], [withAttempt]);
+      dialog.result$ = of({ semesterPlanId: null, attempt, request });
+
+      editButton()!.click();
+      httpMock
+        .expectOne(attemptUrl)
+        .flush({ message: 'Abgelehnt.' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(snackBar.messages).toEqual(['Abgelehnt.']);
+    });
+
+    it('loescht einen Versuch erst nach der Sicherheitsabfrage', () => {
+      load([module], [withAttempt]);
+      dialog.result$ = of({ semesterPlanId: null, attempt, request: null });
+
+      confirmService.answer = false;
+      editButton()!.click();
+      expect(confirmService.asked[0].message).toBe('Versuch 1 von Programmierung 1 wirklich löschen?');
+      httpMock.expectNone(attemptUrl);
+
+      confirmService.answer = true;
+      editButton()!.click();
+      httpMock.expectOne({ method: 'DELETE', url: attemptUrl }).flush(null);
+      load([module], []);
+      expect(snackBar.messages).toEqual(['Versuch wurde gelöscht.']);
+      expect(editButton()).toBeNull();
     });
   });
 });
