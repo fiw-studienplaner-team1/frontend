@@ -12,12 +12,13 @@ import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, range } from 'rxjs';
+import { concatMap, filter, range, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
 import { ModuleCatalog } from './module-catalog/module-catalog';
-import { MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
+import { DeleteSemesterPlanAction, MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
+import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
 
 // Seite Modulplaner: Semesterkacheln (SemesterPlanCard) links, Modulkatalog (ModuleCatalog) rechts.
 // Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
@@ -37,6 +38,7 @@ private readonly errorSnackbar = inject(ErrorSnackbar);
 private readonly moduleEnrollment = inject(ModuleEnrollment);
 private readonly confirmService = inject(ConfirmService);
 private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+private readonly clearSemesterPlanDialog = inject(ClearSemesterPlanDialogService);
 
 modules = signal<Module[]>([]);
 semesterPlans = signal<SemesterPlan[]>([]);
@@ -186,17 +188,119 @@ createSemesterPlans(): void {
     });
 }
 
-// Entfernen nur fuer das LETZTE Semester und nur, wenn es leer ist.
-// Das Backend kann auch Semester in der Mitte entfernen; GET /semesterplans liefert dort dann eine
-// Luecke (id null, mit semesterId), die per POST /semesterplans { semesterId } wieder gefuellt wird.
-// Bewusst nicht genutzt: Ein leeres Semester in der Mitte bleibt stehen. Gruende wie Urlaub,
-// Praxis oder Ausland sollen spaeter als Status am Semesterplan abgebildet werden, nicht als Luecke.
-// TODO: Bei der Abbildung des Studienverlaufs entscheiden, ob Luecken gebraucht werden;
-//  sonst die Luecken-Logik im Backend entfernen.
-canDeleteSemesterPlan(plan: SemesterPlan): boolean {
+// Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
+// das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
+// der Semesterplan gerade befindet. getTrashAction() trifft diese Entscheidung zentral an einer
+// Stelle (siehe TrashAction in semester-plan-card.ts fuer die vier moeglichen Zustaende).
+getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
+  if (plan.id === null) return 'disabled'; // Luecke, kein echter Plan, nichts zu entfernen siehe createEnrollment
+
   const plans = this.semesterPlans();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
-  return isLast && plan.modules.length === 0;
+  const isEmpty = plan.modules.length === 0;
+ 
+  if (isEmpty) {
+    return isLast ? 'deleteSemesterPlan' : 'disabled';
+  }
+  return isLast ? 'clearAndOrDeleteSemesterPlan' : 'clearSemesterPlan';
+}
+ 
+canDeleteSemesterPlan(plan: SemesterPlan): boolean {
+  return this.getTrashAction(plan) === 'deleteSemesterPlan';
+}
+ 
+onTrashClick(plan: SemesterPlan): void {
+  switch (this.getTrashAction(plan)) {
+    case 'clearSemesterPlan':
+      this.confirmClearSemesterPlan(plan);
+      break;
+    case 'deleteSemesterPlan':
+      this.confirmDeleteSemesterPlan(plan);
+      break;
+    case 'clearAndOrDeleteSemesterPlan':
+      this.confirmClearAndOrDeleteSemesterPlan(plan);
+      break;
+  }
+}
+ 
+confirmClearSemesterPlan(plan: SemesterPlan): void {
+  if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
+ 
+  this.confirmService
+    .confirm({
+      title: 'Module entfernen',
+      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen?`,
+      confirmText: 'Entfernen',
+    })
+    .pipe(filter(Boolean))
+    .subscribe(() => this.runClearEnrollments(plan));
+}
+ 
+// Fall "letztes Semester, hat noch Module": dreistufiger Dialog statt Ja/Nein - die Userin kann
+// zusaetzlich entscheiden, ob das (dann leere) Semester gleich mit entfernt werden soll.
+confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
+  if (this.getTrashAction(plan) !== 'clearAndOrDeleteSemesterPlan') return;
+ 
+  this.clearSemesterPlanDialog
+    .confirm({
+      title: 'Semester leeren oder ganz entfernen',
+      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?`,
+    })
+    .subscribe((result) => {
+      if (result === 'cancel') return;
+ 
+      if (result === 'enrollmentsOnly') {
+        this.runClearEnrollments(plan);
+        return;
+      }
+ 
+      // result === 'enrollmentsAndSemesterPlan': Semester wird nur geloescht, wenn das Leeren
+      // vollstaendig geklappt hat - deleteSemesterPlan() zeigt bei Erfolg bereits seine eigene
+      // Snackbar ("{semesterLabel} wurde entfernt.") und laedt neu.
+      this.clearEnrollments(plan).subscribe({
+        complete: () => this.deleteSemesterPlan(plan),
+        error: (err: HttpErrorResponse) => {
+          // Teilweise geleert: Ansicht zeigt den echten Stand, Plan wird NICHT geloescht.
+          this.loadSemesterPlans();
+          this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
+        },
+      });
+    });
+}
+ 
+// Entfernt nacheinander (nicht parallel) alle Belegungen eines Semesters: Es gibt keinen
+// Bulk-Endpunkt im Backend, nur DELETE pro Belegung (siehe semesterPlanApi.deleteEnrollmentById).
+// TODO: Falls Einzel-Loeschungen nicht mehr reichen (z. B. sehr viele Module pro Semester oder
+//  haeufige Teilfehler), im Backend einen Endpunkt zum Loeschen aller Belegungen eines
+//  Semesterplans in einem Schritt ergaenzen und hier darauf umstellen.
+// Schlaegt eine Loeschung mittendrin fehl, bleiben die bis dahin entfernten Module entfernt -
+// bewusst in Kauf genommen (selten, harmlos, per erneutem Klick wiederholbar).
+private clearEnrollments(plan: SemesterPlan): Observable<void> {
+  if (plan.id === null) return of(undefined); // Luecke, siehe createEnrollment
+  const planId = plan.id;
+ 
+  return from(plan.modules).pipe(
+    concatMap((enrollment) => this.semesterPlanApi.deleteEnrollmentById(planId, enrollment.id)),
+    map(() => undefined),
+  );
+}
+ 
+// Ohne anschliessendes Loeschen des Semesterplans) zeigt die Snackbar, wie viele Module entfernt wurden, und laedt die Semesterplaene neu. 
+private runClearEnrollments(plan: SemesterPlan): void {
+  const count = plan.modules.length;
+ 
+  this.clearEnrollments(plan).subscribe({
+    complete: () => {
+      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', {
+      duration: 3000,
+      });
+      this.loadSemesterPlans();
+    },
+    error: (err: HttpErrorResponse) => {
+      this.loadSemesterPlans();
+      this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
+    },
+  });
 }
 
 confirmDeleteSemesterPlan(plan: SemesterPlan): void {
@@ -205,7 +309,7 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
   this.confirmService
     .confirm({
       title: 'Semester entfernen',
-      message: `Möchtest du ${plan.semesterLabel} wirklich aus deinem Modulplan entfernen?`,
+      message: `Möchtest du den Semesterplan für das ${plan.semesterLabel} wirklich entfernen?`,
       confirmText: 'Entfernen',
     })
     .pipe(filter(Boolean))
@@ -217,7 +321,7 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
   if (planId === null) return; // Luecke, siehe createEnrollment
   this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
-      this.snackBar.open(`${plan.semesterLabel} wurde entfernt.`, 'OK', {
+      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
       // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
@@ -225,7 +329,7 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
       this.loadSemesterPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semester konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.'),
   });
 }
 
