@@ -17,6 +17,52 @@
     </div>
   </section>
 
-  <!-- Container 2: Module, kommen als Naechstes -->
-  <section class="pi-card modules" aria-label="Module"></section>
+  <!-- Container 2: Module -->
+  <section class="pi-card" aria-labelledby="modules-title">
+    <h2 id="modules-title">Alle Module</h2>
+
+    @if (status() === 'loading') {
+      <p class="hint">Module werden geladen …</p>
+    } @else if (status() === 'error') {
+      <p class="hint">Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+    } @else {
+      <div>
+        <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
+        <ul class="pi-list">
+          @for (tile of tiles(); track tile.id) {
+            <li class="tile">
+              <div class="module">
+                <span class="pi-mod-code">{{ tile.moduleNumber }}</span>
+                <div>
+                  <h3>{{ tile.name }}</h3>
+                  @if (tile.recommendedSemester) {
+                    <p class="semester">{{ tile.recommendedSemester }}. Fachsemester</p>
+                  }
+                </div>
+              </div>
+              <div class="state">
+                <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
+                <span class="pi-chip" [class]="'pi-chip--' + tile.chip.style">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path [attr.d]="tile.chip.iconPath" />
+                  </svg>
+                  {{ tile.chip.text }}
+                </span>
+                <!-- TODO: Dialog zum Eintragen anbinden, bis dahin deaktiviert -->
+                <button type="button" class="pi-btn pi-btn--primary pi-btn--sm" disabled
+                  [attr.aria-label]="'Versuch eintragen für ' + tile.name">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.6" stroke-linecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  Eintragen
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
 </div>

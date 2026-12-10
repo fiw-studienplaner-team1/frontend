@@ -17,9 +17,56 @@
   stroke: color-mix(in srgb, var(--pi-pink) 45%, var(--pi-surface));
 }
 
-/* Nur solange der Container leer ist, damit man ihn sieht */
-.modules {
-  min-height: 400px;
+.hint {
+  margin: 0;
+}
+
+/* Gleiche Spalten fuer die Ueberschriften und jede Kachel */
+.tile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--pi-space-3);
+}
+
+.column-titles {
+  padding-bottom: var(--pi-space-2);
+  font-size: var(--pi-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+.module {
+  display: flex;
+  align-items: center;
+  gap: var(--pi-space-3);
+}
+
+/* Lange Modulnamen duerfen auf dem Handy mitten im Wort umbrechen */
+.module h3 {
+  overflow-wrap: anywhere;
+}
+
+/* Neutral, bis die Modulfarben dazukommen */
+.pi-mod-code {
+  flex: none;
+  background: var(--pi-neutral-bg);
+}
+
+.semester {
+  margin: 0;
+  font-size: var(--pi-text-sm);
+  color: var(--pi-muted);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-space-2);
 }
 
 @media (max-width: 700px) {
@@ -31,5 +78,20 @@
     top: -14px;
     right: -40px;
     width: 120px;
+  }
+
+  .tile {
+    grid-template-columns: 1fr;
+  }
+
+  .column-titles {
+    display: none;
+  }
+
+  /* Eingerueckt bis zum Modulnamen: Breite des Modul-Kuerzels plus Abstand */
+  .state {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-left: calc(44px + var(--pi-space-3));
   }
 }
