@@ -32,7 +32,8 @@
             stroke-width="2" stroke-linecap="round">
             <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5" />
           </svg>
-          <input type="search" class="pi-input" placeholder="Modul suchen" aria-label="Modul suchen"
+          <input type="search" class="pi-input" placeholder="Name, Nummer oder Kürzel"
+            aria-label="Modul suchen nach Name, Nummer oder Kürzel"
             [value]="search()" (input)="onSearch($event)" />
         </div>
         <select class="pi-select pi-select--filter" name="semester" aria-label="Nach Fachsemester filtern"
