@@ -150,6 +150,63 @@ describe('ExamAttempts', () => {
     });
   }
 
+  describe('Suche und Filter', () => {
+    const numbers = () => tiles().map((tile) => tile.querySelector('.pi-mod-code')!.textContent);
+
+    function enter(selector: string, value: string): void {
+      const field = el().querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event(selector === 'input' ? 'input' : 'change'));
+      fixture.detectChanges();
+    }
+
+    beforeEach(() =>
+      load(
+        [
+          module,
+          { ...module, id: 2, moduleNumber: 'B21', name: 'Datenbanken', recommendedSemester: 2 },
+          { ...module, id: 3, moduleNumber: 'B22', name: 'Projekt', recommendedSemester: 2, gradable: false },
+        ],
+        [],
+      ),
+    );
+
+    it('sucht nach Modulnummer oder Name, ohne auf Gross- und Kleinschreibung zu achten', () => {
+      enter('input', 'b2');
+      expect(numbers()).toEqual(['B21', 'B22']);
+      enter('input', ' DATEN ');
+      expect(numbers()).toEqual(['B21']);
+    });
+
+    it('bietet jedes vorhandene Fachsemester einmal an und filtert danach', () => {
+      const options = Array.from(el().querySelectorAll('select[name=semester] option'));
+      expect(options.map((option) => option.textContent)).toEqual([
+        'Alle Semester', '1. Fachsemester', '2. Fachsemester',
+      ]);
+
+      enter('select[name=semester]', '2');
+      expect(numbers()).toEqual(['B21', 'B22']);
+      enter('select[name=semester]', '');
+      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
+    });
+
+    it('filtert nach benotet und unbenotet', () => {
+      enter('select[name=grading]', 'GRADED');
+      expect(numbers()).toEqual(['B11', 'B21']);
+      enter('select[name=grading]', 'UNGRADED');
+      expect(numbers()).toEqual(['B22']);
+    });
+
+    it('kombiniert Suche und Filter und sagt, wenn nichts passt', () => {
+      enter('select[name=semester]', '2');
+      enter('select[name=grading]', 'GRADED');
+      expect(numbers()).toEqual(['B21']);
+
+      enter('input', 'Projekt');
+      expect(el().querySelector('.module-list')!.textContent).toContain('Keine Module gefunden.');
+    });
+  });
+
   describe('Eintragen', () => {
     const createUrl = `${API_URL}/semesterplans/3/enrollments/42/exam-attempts`;
     const enrollUrl = `${API_URL}/semesterplans/3/enrollments`;

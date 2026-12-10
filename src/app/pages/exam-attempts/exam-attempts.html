@@ -26,10 +26,34 @@
     } @else if (status() === 'error') {
       <p class="hint">Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
     } @else {
+      <div class="filters">
+        <div class="pi-search">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5" />
+          </svg>
+          <input type="search" class="pi-input" placeholder="Modul suchen" aria-label="Modul suchen"
+            [value]="search()" (input)="onSearch($event)" />
+        </div>
+        <select class="pi-select pi-select--filter" name="semester" aria-label="Nach Fachsemester filtern"
+          (change)="onSemesterFilterChange($event)">
+          <option value="" [selected]="semesterFilter() === null">Alle Semester</option>
+          @for (semester of semesters(); track semester) {
+            <option [value]="semester" [selected]="semester === semesterFilter()">{{ semester }}. Fachsemester</option>
+          }
+        </select>
+        <select class="pi-select pi-select--filter" name="grading" aria-label="Nach Benotung filtern"
+          (change)="onGradingFilterChange($event)">
+          @for (option of gradingOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === gradingFilter()">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
       <div class="module-list">
         <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
         <ul class="pi-list">
-          @for (tile of tiles(); track tile.module.id) {
+          @for (tile of filteredTiles(); track tile.module.id) {
             <li class="tile">
               <div class="module">
                 <span class="pi-mod-code">{{ tile.module.moduleNumber }}</span>
@@ -68,6 +92,8 @@
                 </div>
               </div>
             </li>
+          } @empty {
+            <li class="hint">Keine Module gefunden.</li>
           }
         </ul>
       </div>
