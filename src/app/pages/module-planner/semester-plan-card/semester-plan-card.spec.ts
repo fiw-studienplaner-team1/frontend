@@ -12,10 +12,16 @@ const belegungen: Enrollment[] = [
   { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 },
   { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4 },
 ];
+<<<<<<< HEAD
 const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen };
 const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [] };
 const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [] };
 const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [] };
+=======
+const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'Semester 1', modules: belegungen };
+const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [] };
+const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'Semester 3', modules: [] };
+>>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
  
 describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
@@ -134,6 +140,7 @@ describe('SemesterPlanCard', () => {
  
       expect(emitted).toEqual([{ enrollment: belegungen[0], targetPlan: semester2 }]);
     });
+<<<<<<< HEAD
 
     it('bietet beim Verschieben nur Semester an, die zum Turnus passen', () => {
       setup();
@@ -163,6 +170,8 @@ describe('SemesterPlanCard', () => {
       expect(buttonWithText('Verschieben').disabled).toBe(true);
     });
 
+=======
+>>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
  
     it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
       setup(luecke);
@@ -170,6 +179,7 @@ describe('SemesterPlanCard', () => {
     });
   });
  
+<<<<<<< HEAD
   describe('Muelleimer (deleteSemesterPlanAction/deleteSemesterPlan)', () => {
     it('deaktiviert den Button bei "disabled"', () => {
       setup(semester2, { deleteSemesterPlanAction: 'disabled' });
@@ -216,12 +226,14 @@ describe('SemesterPlanCard', () => {
     });
   });
 
+=======
+>>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
   describe('Muelleimer (deleteSemesterPlanAction/deleteSemesterPlan)', () => {
     it('deaktiviert den Button bei "disabled"', () => {
       setup(semester2, { deleteSemesterPlanAction: 'disabled' });
       expect(trashButton().disabled).toBe(true);
     });
-
+ 
     it.each([
       ['clearSemesterPlan', 'Alle Module entfernen'],
       ['deleteSemesterPlan', 'Semester entfernen'],
@@ -231,26 +243,39 @@ describe('SemesterPlanCard', () => {
       expect(trashButton().disabled).toBe(false);
       expect(component.deleteSemesterPlanTooltip()).toBe(tooltip);
     });
-
-    it('nennt im aria-label Aktion und Semesterbezeichnung je nach Zustand', () => {
+ 
+    // ANGEPASST: war ein einzelner Test mit drei setup()-Aufrufen - TestBed erlaubt
+    // configureTestingModule nicht mehr mehrfach innerhalb desselben Tests, seit
+    // ("Cannot configure the test module when the test module has already been instantiated"),
+    // daher aufgeteilt in drei eigenstaendige Tests.
+    it('nennt bei "clearSemesterPlan" Aktion und Semesterbezeichnung im aria-label', () => {
       setup(semester1, { deleteSemesterPlanAction: 'clearSemesterPlan' });
       expect(trashButton().getAttribute('aria-label')).toBe('Alle Module aus Semester 1 entfernen');
-
+    });
+ 
+    it('nennt bei "deleteSemesterPlan" Aktion und Semesterbezeichnung im aria-label', () => {
       setup(semester1, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
       expect(trashButton().getAttribute('aria-label')).toBe('Semester 1 entfernen');
-
+    });
+ 
+    it('nennt bei "disabled" Semesterbezeichnung und Hinweis im aria-label', () => {
       setup(semester1, { deleteSemesterPlanAction: 'disabled' });
       expect(trashButton().getAttribute('aria-label')).toBe('Semester 1: Entfernen nicht möglich');
     });
-
+ 
     it('meldet einen Klick ueber deleteSemesterPlan, unabhaengig vom konkreten Zustand', () => {
       setup(semester2, { deleteSemesterPlanAction: 'deleteSemesterPlan' });
       let emitted = 0;
       component.deleteSemesterPlan.subscribe(() => emitted++);
-
+ 
       trashButton().click();
-
+ 
       expect(emitted).toBe(1);
     });
   });
+<<<<<<< HEAD
 }); 
+=======
+});
+ 
+>>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
