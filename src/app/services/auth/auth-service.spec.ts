@@ -2,29 +2,47 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { AuthService } from './auth-service';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+// Baut ein JWT im richtigen Format, das nach "expiresInMs" ablaeuft (Signatur ist egal)
+function createToken(expiresInMs: number): string {
+  const payload = btoa(JSON.stringify({ exp: Math.floor((Date.now() + expiresInMs) / 1000) }));
+  return `header.${payload}.signature`;
+}
 
 describe('AuthService', () => {
   let service: AuthService;
+  let nextToken: string;
+  const navigate = vi.fn();
 
   beforeEach(() => {
     localStorage.clear();
+    nextToken = 'test-token';
+    navigate.mockReset();
+    navigate.mockResolvedValue(true);
     TestBed.configureTestingModule({
       providers: [
         AuthService,
         {
           provide: HttpClient,
           useValue: {
-            post: (_url: string, _body: unknown) => of({ token: 'test-token' }),
+            // liefert das Token, das der jeweilige Test vorher in nextToken gesetzt hat
+            post: (_url: string, _body: unknown) => of({ token: nextToken }),
           },
         },
-        {
-          provide: Router,
-          useValue: { navigate: (_commands: unknown[]) => Promise.resolve(true) },
-        },
+        { provide: Router, useValue: { navigate } },
       ],
     });
     service = TestBed.inject(AuthService);
+  });
+
+  afterEach(() => {
+    // Echte Uhr wieder einschalten, damit andere Tests nicht beeinflusst werden
+    vi.useRealTimers();
   });
 
   it('should be created', () => {
@@ -48,5 +66,53 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('token')).toBeNull();
     expect(service.logoutReason()).toBe('manual');
+  });
+
+  it('sollte nach 30 Minuten ohne Aktivitaet automatisch abmelden', () => {
+    vi.useFakeTimers();
+    nextToken = createToken(8 * HOUR);
+    service.login({ email: 'test@example.com', password: 'secret' }).subscribe();
+
+    // 29 Minuten nichts tun: Sitzung gilt noch
+    vi.advanceTimersByTime(29 * MINUTE);
+    expect(service.isAuthenticated()).toBe(true);
+
+    // 2 Minuten spaeter (31 Minuten): automatisch abgemeldet
+    vi.advanceTimersByTime(2 * MINUTE);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.logoutReason()).toBe('expired');
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('sollte die 30 Minuten nach einer Aktivitaet neu zaehlen', () => {
+    vi.useFakeTimers();
+    nextToken = createToken(8 * HOUR);
+    service.login({ email: 'test@example.com', password: 'secret' }).subscribe();
+
+    // Nach 20 Minuten klickt die Userin: die Inaktivitaetszeit beginnt von vorn
+    vi.advanceTimersByTime(20 * MINUTE);
+    document.dispatchEvent(new Event('click'));
+
+    // 40 Minuten nach dem Login, aber nur 20 Minuten nach dem Klick: noch eingeloggt
+    vi.advanceTimersByTime(20 * MINUTE);
+    expect(service.isAuthenticated()).toBe(true);
+  });
+
+  it('sollte nach 8 Stunden auch bei Aktivitaet automatisch abmelden', () => {
+    vi.useFakeTimers();
+    nextToken = createToken(8 * HOUR);
+    service.login({ email: 'test@example.com', password: 'secret' }).subscribe();
+
+    // 7 Stunden 50 Minuten lang alle 10 Minuten klicken: die Inaktivitaets-Regel greift nie
+    for (let i = 0; i < 47; i++) {
+      vi.advanceTimersByTime(10 * MINUTE);
+      document.dispatchEvent(new Event('click'));
+    }
+    expect(service.isAuthenticated()).toBe(true);
+
+    // 11 Minuten spaeter ist das Token (8 Stunden) abgelaufen
+    vi.advanceTimersByTime(11 * MINUTE);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.logoutReason()).toBe('expired');
   });
 });

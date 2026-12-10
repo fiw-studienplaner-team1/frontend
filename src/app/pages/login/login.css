@@ -22,3 +22,7 @@ form {
 .switch {
   margin-top: 1rem;
 }
+
+button[type='submit'] {
+  margin-top: 1rem;
+}

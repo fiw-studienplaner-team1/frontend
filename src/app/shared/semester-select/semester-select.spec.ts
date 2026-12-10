@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
-import { SemesterSelect, buildSemesterOptions, getSemesterLabel } from './semester-select';
+import { SemesterSelect, buildSemesterOptions } from './semester-select';
 
 describe('SemesterSelect', () => {
   let component: SemesterSelect;
@@ -21,23 +21,32 @@ describe('SemesterSelect', () => {
     expect(component).toBeTruthy();
   });
 
-  it('sollte Winter- und Sommersemester mit Lesbarkeit formatieren', () => {
-    expect(getSemesterLabel('WISE', 2026)).toBe('WiSe 2026/27');
-    expect(getSemesterLabel('SOSE', 2026)).toBe('SoSe 2026');
-  });
-
   it('sollte fuer den gewaehlten Zeitraum absteigende Semester erzeugen', () => {
-    const options = buildSemesterOptions(2);
+    // 10. Dezember 2026: aktuelles Semester ist WiSe 2026/27
+    const options = buildSemesterOptions(2, new Date(2026, 11, 10));
 
     expect(options).toHaveLength(4);
-    expect(options[0]).toEqual({
-      label: `WiSe ${new Date().getFullYear()}/${String(new Date().getFullYear() + 1).slice(2)}`,
-      cycle: 'WISE',
-      year: new Date().getFullYear(),
-    });
+    expect(options.map((option) => option.label)).toEqual([
+      'WiSe 2026/27',
+      'SoSe 2026',
+      'WiSe 2025/26',
+      'SoSe 2025',
+    ]);
+    expect(options[0]).toEqual({ label: 'WiSe 2026/27', cycle: 'WISE', year: 2026 });
   });
 
-  it('sollte Semestereintrage ueber Zyklus und Jahr vergleichen', () => {
+  it('sollte im Januar noch mit dem Wintersemester des Vorjahres beginnen', () => {
+    expect(buildSemesterOptions(1, new Date(2027, 0, 15))[0].label).toBe('WiSe 2026/27');
+  });
+
+  it('sollte im Sommersemester mit dem aktuellen SoSe beginnen', () => {
+    const options = buildSemesterOptions(1, new Date(2027, 4, 1));
+
+    expect(options[0].label).toBe('SoSe 2027');
+    expect(options[1].label).toBe('WiSe 2026/27');
+  });
+
+  it('sollte Semestereintraege ueber Zyklus und Jahr vergleichen', () => {
     expect(component.isSameSemester(
       { label: 'WiSe 2026/27', cycle: 'WISE', year: 2026 },
       { label: 'Anderes Label', cycle: 'WISE', year: 2026 },

@@ -37,7 +37,7 @@
 
       <!-- Fehlermeldung vom Backend, z. B. falsches Passwort -->
       @if (error()) {
-        <p role="alert">{{ error() }}</p>
+        <mat-error>{{ error() }}</mat-error>
       }
 
       <button mat-flat-button type="submit" [disabled]="loading()">Anmelden</button>
@@ -50,7 +50,8 @@
     <!-- Formular 2: Registrieren -->
     <form [formGroup]="registerForm" (ngSubmit)="onRegister()">
       <h2>Registrieren</h2>
-
+      <!-- TODO: Bei der Registrierung spaeter zusaetzlich abfragen: "Vollzeit / Teilzeit" und
+        "bestandene Module". Die Felder kommen dann hier ins Formular. -->
       <mat-form-field>
         <mat-label>Benutzername</mat-label>
         <input matInput formControlName="username" autocomplete="username" />
@@ -77,6 +78,8 @@
           <mat-error>Bitte wähle ein Passwort.</mat-error>
         } @else if (registerForm.controls.password.hasError('minlength')) {
           <mat-error>Mindestens 8 Zeichen.</mat-error>
+        } @else if (registerForm.controls.password.hasError('maxlength')) {
+          <mat-error>Höchstens 64 Zeichen.</mat-error>
         }
       </mat-form-field>
 
@@ -93,12 +96,12 @@
 
       <!-- Gilt fuer das ganze Formular (nicht fuer ein einzelnes Feld) -->
       @if (registerForm.hasError('mismatch') && registerForm.controls.passwordRepeat.touched) {
-        <p role="alert">Die Passwörter stimmen nicht überein.</p>
+        <mat-error>Die Passwörter stimmen nicht überein.</mat-error>
       }
 
       <!-- Fehlermeldung vom Backend, z. B. E-Mail schon registriert -->
       @if (error()) {
-        <p role="alert">{{ error() }}</p>
+        <mat-error>{{ error() }}</mat-error>
       }
 
       <button mat-flat-button type="submit" [disabled]="loading()">Registrieren</button>

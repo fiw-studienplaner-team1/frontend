@@ -5,7 +5,7 @@ import { Header } from '../../shared/header/header';
 
 @Component({
   imports: [RouterOutlet, Navbar, Header],
-  selector: 'app-app-layout',
+  selector: 'app-layout',
   styleUrl: './app-layout.css',
   templateUrl: './app-layout.html',
 })

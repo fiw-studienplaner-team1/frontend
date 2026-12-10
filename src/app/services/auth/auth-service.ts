@@ -2,6 +2,8 @@ import { Service, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
+import {API_URL} from '../api.config';
+import { SemesterCycle } from '../../models/semester-plan';
 
 export interface LoginRequest {
   email: string;
@@ -10,7 +12,7 @@ export interface LoginRequest {
 
 export interface RegisterRequest {
   username: string;
-  matriculationCycle: 'WISE' | 'SOSE';
+  matriculationCycle: SemesterCycle;
   matriculationYear: number;
   email: string;
   password: string;
@@ -31,9 +33,8 @@ const ACTIVITY_EVENTS = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'
 
 @Service()
 export class AuthService {
-  private http = inject(HttpClient);
-  private router = inject(Router);
-  private baseUrl = 'http://localhost:8080/auth';
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
   private token = signal<string | null>(null); // null = nicht eingeloggt, sonst JWT-Token
 
@@ -59,13 +60,13 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.baseUrl}/login`, request)
+      .post<AuthResponse>(`${API_URL}/auth/login`, request)
       .pipe(tap((response) => this.saveSession(response.token)));
   }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.baseUrl}/register`, request)
+      .post<AuthResponse>(`${API_URL}/auth/register`, request)
       .pipe(tap((response) => this.saveSession(response.token)));
   }
 

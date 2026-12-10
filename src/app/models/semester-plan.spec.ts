@@ -1,4 +1,4 @@
-import { getSemesterLabelByDate } from './semester-plan';
+import { getSemesterByDate, getSemesterLabel, getSemesterLabelByDate } from './semester-plan';
 
 describe('getSemesterLabelByDate', () => {
   // Monate in new Date zaehlen ab 0: 0 = Januar, 3 = April, 9 = Oktober
@@ -18,5 +18,20 @@ describe('getSemesterLabelByDate', () => {
 
   it('schreibt das Folgejahr beim Jahrhundertwechsel zweistellig', () => {
     expect(getSemesterLabelByDate(new Date(2099, 9, 1))).toBe('WiSe 2099/00');
+  });
+});
+
+describe('getSemesterByDate', () => {
+  it('liefert Zyklus und Startjahr zu einem Datum', () => {
+    expect(getSemesterByDate(new Date(2027, 0, 15))).toEqual({ cycle: 'WISE', year: 2026 }); // Januar
+    expect(getSemesterByDate(new Date(2027, 3, 1))).toEqual({ cycle: 'SOSE', year: 2027 }); // 1. April
+    expect(getSemesterByDate(new Date(2027, 9, 1))).toEqual({ cycle: 'WISE', year: 2027 }); // 1. Oktober
+  });
+});
+
+describe('getSemesterLabel', () => {
+  it('formatiert Winter- und Sommersemester lesbar', () => {
+    expect(getSemesterLabel('WISE', 2026)).toBe('WiSe 2026/27');
+    expect(getSemesterLabel('SOSE', 2026)).toBe('SoSe 2026');
   });
 });
