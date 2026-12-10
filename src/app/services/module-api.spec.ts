@@ -21,7 +21,7 @@ describe('ModuleApi', () => {
 
   it('ruft GET /modules auf und liefert die Module', () => {
     const testDaten: Module[] = [
-      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+      { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE', gradable: true },
     ];
     let ergebnis: Module[] = [];
 
@@ -36,7 +36,7 @@ describe('ModuleApi', () => {
 
   it('getModuleWithDetails ruft /modules/{id}/details auf und liefert Modul und Beschreibung', () => {
     const details: ModuleWithDetails = {
-      module: { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
+      module: { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE', gradable: true },
       moduleDescription: {
         learningContent: ['Variablen und Datentypen', 'Kontrollstrukturen'],
         tools: ['Java'],

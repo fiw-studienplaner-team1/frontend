@@ -8,8 +8,8 @@ import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-st
 import { DragState } from '../../../shared/drag-state/drag-state';
 import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
-const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' };
-const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' };
+const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true };
+const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ', gradable: true };
 
 // ANGEPASST (Task #228): hasExamAttempt auf allen Belegungen ergaenzt (Pflichtfeld seit Option B)
 const belegungen: Enrollment[] = [
