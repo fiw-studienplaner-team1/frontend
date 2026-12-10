@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ExamAttemptDialog, ExamAttemptDialogData } from './exam-attempt-dialog';
+import { ExamAttempt } from '../../../models/exam-attempt';
 import { Module } from '../../../models/module';
 
 const graded: Module = {
@@ -8,6 +9,11 @@ const graded: Module = {
   moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true,
 };
 const ungraded: Module = { ...graded, id: 2, name: 'Arbeitswelt IT', moduleNumber: 'B34.2', gradable: false };
+
+const attempts: ExamAttempt[] = [
+  { id: 7, enrollmentId: 1, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' },
+  { id: 8, enrollmentId: 1, attemptNumber: 2, grade: 4, passed: true, status: 'BESTANDEN' },
+];
 
 const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [] };
 
@@ -47,7 +53,7 @@ describe('ExamAttemptDialog', () => {
     expect(el().querySelector('.grade-result')!.textContent).not.toContain('nicht bestanden');
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()).toEqual({
-      semesterPlanId: null, request: { grade: 1.3, passed: null },
+      semesterPlanId: null, attempt: null, request: { grade: 1.3, passed: null },
     });
   });
 
@@ -61,13 +67,39 @@ describe('ExamAttemptDialog', () => {
     expect(fixture.componentInstance.result()!.request).toEqual({ grade: null, passed: false });
   });
 
-  it('zeigt beim Bearbeiten die aktuelle Note', () => {
-    open({
-      attempt: { id: 7, enrollmentId: 1, attemptNumber: 1, grade: 4, passed: true, status: 'BESTANDEN' },
-    });
+  it('zeigt beim Bearbeiten zuerst den letzten Versuch mit seiner Note', () => {
+    open({ attempts });
 
+    expect(select('attempt')!.value).toBe('8');
     expect(select('grade')!.value).toBe('4');
     expect(saveButton().disabled).toBe(false);
+  });
+
+  it('uebernimmt die Note, wenn ein anderer Versuch gewaehlt wird', () => {
+    open({ attempts });
+
+    choose('attempt', '7');
+    expect(select('grade')!.value).toBe('5');
+
+    choose('grade', '1.3');
+    expect(fixture.componentInstance.result()).toEqual({
+      semesterPlanId: null, attempt: attempts[0], request: { grade: 1.3, passed: null },
+    });
+  });
+
+  it('bietet Loeschen nur beim Bearbeiten an', () => {
+    open({});
+    expect(el().querySelector('.delete')).toBeNull();
+  });
+
+  it('liefert beim Loeschen den gewaehlten Versuch ohne neue Daten', () => {
+    open({ attempts });
+    choose('attempt', '7');
+
+    expect(el().querySelector('.delete')).toBeTruthy();
+    expect(fixture.componentInstance.deleteResult()).toEqual({
+      semesterPlanId: null, attempt: attempts[0], request: null,
+    });
   });
 
   it('warnt bei nicht eingeplanten Modulen und verlangt ein Semester', () => {

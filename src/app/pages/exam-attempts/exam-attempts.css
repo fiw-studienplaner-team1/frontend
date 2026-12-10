@@ -69,6 +69,14 @@
   gap: var(--pi-space-2);
 }
 
+/* Eintragen steht immer ganz rechts, auch ohne Bearbeiten */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pi-space-2);
+  margin-left: auto;
+}
+
 @media (max-width: 700px) {
   .pi-banner {
     padding: var(--pi-space-5) var(--pi-space-4);
@@ -93,5 +101,9 @@
     flex-direction: column;
     align-items: flex-start;
     padding-left: calc(44px + var(--pi-space-3));
+  }
+
+  .actions {
+    margin-left: 0;
   }
 }

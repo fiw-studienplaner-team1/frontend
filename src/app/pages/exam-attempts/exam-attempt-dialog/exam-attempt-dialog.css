@@ -20,6 +20,11 @@ mat-dialog-actions {
   padding: var(--pi-space-4) var(--pi-space-6);
 }
 
+/* Loeschen steht links, getrennt von Abbrechen und Speichern */
+.delete {
+  margin-right: auto;
+}
+
 .module-name,
 .grade-result {
   margin: 0;

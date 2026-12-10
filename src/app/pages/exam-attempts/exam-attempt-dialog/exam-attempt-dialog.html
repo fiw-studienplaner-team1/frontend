@@ -32,6 +32,17 @@
       }
     }
 
+    @if (data.attempts; as attempts) {
+      <label class="pi-field">
+        Versuch
+        <select class="pi-select" name="attempt" (change)="onAttemptChange($event)">
+          @for (option of attempts; track option.id) {
+            <option [value]="option.id" [selected]="option.id === attempt()?.id">{{ getAttemptLabel(option) }}</option>
+          }
+        </select>
+      </label>
+    }
+
     @if (data.module.gradable) {
       <label class="pi-field">
         Note
@@ -65,6 +76,9 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
+  @if (attempt()) {
+    <button type="button" class="pi-btn pi-btn--danger delete" [mat-dialog-close]="deleteResult()">Löschen</button>
+  }
   <button type="button" class="pi-btn pi-btn--secondary" mat-dialog-close>Abbrechen</button>
   <button type="button" class="pi-btn pi-btn--primary" [mat-dialog-close]="result()" [disabled]="result() === null">
     Speichern
