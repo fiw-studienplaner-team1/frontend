@@ -794,7 +794,7 @@ describe('ModulePlanner', () => {
       component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
       expect(clearDialog.confirmed).toEqual([{
         title: 'Semester leeren oder ganz entfernen',
-        message: 'Möchtest du alle Module aus dem Semesterplan entfernen oder auch den Semesterplan mit entfernen?',
+        message: 'Möchtest du alle Module aus dem Semesterplan für das Semester D entfernen oder auch den Semesterplan mit entfernen?',
       }]);
     });
 

@@ -188,8 +188,6 @@ createSemesterPlans(): void {
     });
 }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 // Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
 // das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
 // der Semesterplan gerade befindet. getTrashAction() trifft diese Entscheidung zentral an einer
@@ -197,22 +195,6 @@ createSemesterPlans(): void {
 getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
   if (plan.id === null) return 'disabled'; // Luecke, kein echter Plan, nichts zu entfernen siehe createEnrollment
 
-=======
-// Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines
-// Semesters, das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
-// der Semesterplan gerade befindet. getTrashAction() trifft diese Entscheidung zentral an einer
-// Stelle (siehe TrashAction in semester-plan-card.ts fuer die vier moeglichen Zustaende).
-getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
-// Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
-// das ganze (leere) Semester, oder beides - je nachdem, in welchem Zustand sich
-// der Semesterplan gerade befindet. getTrashAction() trifft diese Entscheidung zentral an einer
-// Stelle (siehe TrashAction in semester-plan-card.ts fuer die vier moeglichen Zustaende).
-getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
-  if (plan.id === null) return 'disabled'; // Luecke, kein echter Plan, nichts zu entfernen siehe createEnrollment
-
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
   const plans = this.semesterPlans();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
   const isEmpty = plan.modules.length === 0;
@@ -243,13 +225,6 @@ onTrashClick(plan: SemesterPlan): void {
  
 confirmClearSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-  const count = plan.modules.length;
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
  
   this.confirmService
     .confirm({
@@ -265,13 +240,6 @@ confirmClearSemesterPlan(plan: SemesterPlan): void {
 // zusaetzlich entscheiden, ob das (dann leere) Semester gleich mit entfernt werden soll.
 confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearAndOrDeleteSemesterPlan') return;
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-  const count = plan.modules.length;
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
  
   this.clearSemesterPlanDialog
     .confirm({
@@ -323,16 +291,8 @@ private runClearEnrollments(plan: SemesterPlan): void {
  
   this.clearEnrollments(plan).subscribe({
     complete: () => {
-<<<<<<< HEAD
-<<<<<<< HEAD
       this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', {
-=======
-      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus ${plan.semesterLabel} entfernt.`, 'OK', {
->>>>>>> e52846f (refactor: Muelleimer-Funktion erweitern)
-=======
-      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', {
->>>>>>> 1223140 (refactor: Snackbar und Messages ueberarbeiten)
-        duration: 3000,
+      duration: 3000,
       });
       this.loadSemesterPlans();
     },
