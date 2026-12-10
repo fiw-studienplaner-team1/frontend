@@ -1,29 +1,32 @@
-<nav class="main-menu">
+<nav class="main-menu" aria-label="Hauptnavigation">
 
-  <span class="menu-brand">planIT-Logo</span>
+  <span class="menu-brand">plan<span class="menu-brand-accent">IT</span></span>
 
   <!-- Hauptnavigation: Icon + Text, aktiver Eintrag wird hervorgehoben -->
   <ul class="menu-links">
     <li>
-      <a routerLink="/home" routerLinkActive="active">
-        <mat-icon>home</mat-icon>
+      <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon fontSet="material-symbols-outlined">home</mat-icon>
         <span>Übersicht</span>
       </a>
     </li>
     <li>
-      <a routerLink="/module-planner" routerLinkActive="active">
-        <mat-icon>calendar_today</mat-icon>
+      <a routerLink="/module-planner" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon fontSet="material-symbols-outlined">calendar_today</mat-icon>
         <span>Modulplaner</span>
       </a>
     </li>
     <li>
-      <a routerLink="/module" routerLinkActive="active">
-        <mat-icon>list_alt</mat-icon>
+      <a routerLink="/module" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon fontSet="material-symbols-outlined">list_alt</mat-icon>
         <span>Alle Module</span>
       </a>
     </li>
     <li>
-      <a routerLink="/exam-attempts" routerLinkActive="active">Prüfungsversuche</a>
+      <a routerLink="/exam-attempts" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon fontSet="material-symbols-outlined">assignment_turned_in</mat-icon>
+        <span>Prüfungsversuche</span>
+      </a>
     </li>
   </ul>
 </nav>

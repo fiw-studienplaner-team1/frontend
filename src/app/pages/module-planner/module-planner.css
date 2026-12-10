@@ -101,8 +101,9 @@ mat-card {
     }
 }
 
-/* Desktop: Semester links (2/3), Modulkatalog rechts (1/3) */
-@media (min-width: 900px) {
+/* Desktop: Semester links (2/3), Modulkatalog rechts (1/3).
+   1150px statt 900px, weil die Navigation links 248px der Breite belegt */
+@media (min-width: 1150px) {
     .module-planner-container {
         padding: 3rem;
     }

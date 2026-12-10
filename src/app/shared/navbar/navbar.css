@@ -1,81 +1,115 @@
-/* TODO Design: Beim Einfuehren des zentralen Designs (styles.css / material-theme.scss) pruefen:
-   Abstaende und Breakpoints (600px / 900px) an zentrale Werte anpassen.
-   Seitenabstaende wie bei den Seiten (Modulplaner, Moduldetail): mobil 1rem, ab 600px 2rem, ab 900px 3rem.
-   Klassennamen bewusst nicht "navbar"/"nav", damit sie nicht mit Bootstrap-Klassen kollidieren. */
+/* Farben und Abstaende kommen aus planit.css, Aussehen wie pi-sidebar, pi-nav-link und pi-bottom-nav.
+   Breakpoint 600px wie in app-layout.css, dort wird die Leiste auch positioniert. */
 
-/* Desktop: vertikale Seitenleiste am linken Rand */
+/* Desktop: vertikale Seitenleiste am linken Rand, von oben bis unten */
 .main-menu {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: 15rem;
+  gap: var(--pi-space-6);
+  width: var(--pi-sidebar-w);
   height: 100%;
-  padding: 1.5rem 1rem;
-  border-right: 1px solid #ccc; /* Trennlinie zum Inhalt (Platzhalterfarbe) */
+  padding: var(--pi-space-6) var(--pi-space-4);
+  overflow-y: auto;
+  background: var(--pi-surface-muted);
+  border-right: 1px solid var(--pi-border);
 }
 
 .menu-brand {
-  text-decoration: none;
-  font: var(--mat-sys-title-large);
-  color: var(--mat-sys-primary);
+  padding-left: 12px;
+  font-size: 22px;
+  font-weight: 700;
 }
 
-/* Abschnittstitel ueber den Links */
-.menu-section {
-  margin: 1.5rem 0 0.5rem 0.75rem;
+.menu-brand-accent {
+  color: var(--pi-green-text);
 }
 
 .menu-links {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Jeder Eintrag: Icon links, Text rechts, mit Schatten */
+/* Jeder Eintrag: Icon links, Text rechts */
 .menu-links a {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  color: inherit;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--pi-radius);
+  font-size: var(--pi-text-md);
+  font-weight: 500;
+  color: var(--pi-ink);
   text-decoration: none;
 }
 
-/* Aktuelle Seite: vorerst nur fett (Farbe kommt mit dem Design) */
+.menu-links a:hover {
+  background: var(--pi-surface-sunken);
+}
+
+/* Aktuelle Seite */
 .menu-links a.active {
-  font-weight: bold;
+  background: var(--pi-green);
+  font-weight: 700;
+  color: var(--pi-green-ink);
+}
+
+mat-icon {
+  flex: none;
 }
 
 /* Mobil: Leiste unten, Icon ueber dem Text */
 @media (max-width: 599px) {
   .main-menu {
-    flex-direction: row;
     width: auto;
     height: auto;
-    padding: 0.5rem;
+    padding: 6px 8px 10px;
     border-right: none;
-    border-top: 1px solid #ccc;
+    border-top: 1px solid var(--pi-border);
   }
 
-  .menu-brand,
-  .menu-section {
+  .menu-brand {
     display: none;
   }
 
   .menu-links {
-    flex: 1;
     flex-direction: row;
-    justify-content: space-around;
+  }
+
+  .menu-links li {
+    flex: 1;
+    min-width: 0;
   }
 
   .menu-links a {
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem 0.75rem;
+    gap: 2px;
+    height: auto;
+    min-height: 48px;
+    padding: 4px 0 0;
+    font-size: var(--pi-text-xs);
+    font-weight: 600;
+  }
+
+  /* Nur das Icon wird gruen hinterlegt, nicht der ganze Eintrag */
+  .menu-links a:hover,
+  .menu-links a.active {
+    background: none;
+    color: var(--pi-ink);
+  }
+
+  mat-icon {
+    box-sizing: content-box;
+    padding: 2px 16px;
+    border-radius: var(--pi-radius-pill);
+  }
+
+  .menu-links a.active mat-icon {
+    background: var(--pi-green);
+    color: var(--pi-green-ink);
   }
 }
