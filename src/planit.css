@@ -4,7 +4,7 @@
    Stand: Dezember 2026 · passt zum Design-Prototyp "planIT – Design-Prototyp"
 
    Quelle:     Orga-Wiki, Seite CSS_style_code. Abschnitt 9 (Modulfarben) fehlt hier noch bewusst.
-   Einbinden:  angular.json (styles), die Schrift Inter in index.html
+   Einbinden:  per @import in styles.css, die Schrift Inter in index.html
 
    Aufbau:
      1. Design Tokens (CSS-Variablen)     6. Formulare

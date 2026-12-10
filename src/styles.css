@@ -1,3 +1,6 @@
+/* Design-System planIT, gilt fuer alle Seiten. Muss ganz oben stehen. */
+@import './planit.css';
+
 /* Aussehen der Material-Karten global ueber die Variablen von Angular Material anpassen.
    Ein Selektor wie "mat-card { ... }" greift hier nicht, weil Material die Karte ueber die
    staerkere Klasse .mat-mdc-card stylt. */
