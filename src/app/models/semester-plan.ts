@@ -1,3 +1,14 @@
+import {Cycle} from './module';
+
+// Ein Semester ist immer Winter- oder Sommersemester ('SONST' gibt es nur bei Modulen)
+export type SemesterCycle = Exclude<Cycle, 'SONST'>;
+
+// Ein Semester als Zyklus und Jahr. Beim Wintersemester ist das Jahr das Startjahr
+// (WiSe 2026/27 = 2026), wie matriculationYear im Backend.
+export interface SemesterPeriod {
+  cycle: SemesterCycle;
+  year: number;
+}
 export interface Enrollment {
     id: number;
     semesterPlanId: number; 
@@ -27,17 +38,32 @@ export interface SemesterPlan {
 const SUMMER_START_MONTH = 4;
 const WINTER_START_MONTH = 10;
 
-// Semesterbezeichnung zu einem Datum, z. B. "SoSe 2027" oder "WiSe 2026/27".
-// Gleiche Regel wie SemesterService.getOrCreateSemesterByDate im Backend. Das Format muss zu
-// Semester.getSemesterLabel() im Backend passen, sonst wird im Modulplaner kein Semester als aktuell erkannt.
-export function getSemesterLabelByDate(date: Date): string {
+// Zu welchem Semester gehoert ein Datum? Gleiche Regel wie
+// SemesterService.getOrCreateSemesterByDate im Backend.
+export function getSemesterByDate(date: Date): SemesterPeriod {
   const month = date.getMonth() + 1; // getMonth zaehlt ab 0 (Januar = 0)
   const year = date.getFullYear();
   const isSummer = month >= SUMMER_START_MONTH && month < WINTER_START_MONTH;
   if (isSummer) {
+    return { cycle: 'SOSE', year };
+  }
+  // Januar bis Maerz gehoeren noch zum Wintersemester des Vorjahres
+  return { cycle: 'WISE', year: month >= WINTER_START_MONTH ? year : year - 1 };
+}
+
+// Einzige Stelle, die die Bezeichnung baut: "WiSe 2026/27" bzw. "SoSe 2026".
+// Das Format muss zu Semester.getSemesterLabel() im Backend passen, sonst wird im
+// Modulplaner kein Semester als aktuell erkannt.
+export function getSemesterLabel(cycle: SemesterCycle, year: number): string {
+  if (cycle === 'SOSE') {
     return `SoSe ${year}`;
   }
-  const winterStartYear = month >= WINTER_START_MONTH ? year : year - 1;
-  const nextYearTwoDigits = String((winterStartYear + 1) % 100).padStart(2, '0');
-  return `WiSe ${winterStartYear}/${nextYearTwoDigits}`;
+  const nextYearTwoDigits = String((year + 1) % 100).padStart(2, '0');
+  return `WiSe ${year}/${nextYearTwoDigits}`;
+}
+
+// Semesterbezeichnung zu einem Datum, z. B. "SoSe 2027" oder "WiSe 2026/27"
+export function getSemesterLabelByDate(date: Date): string {
+  const { cycle, year } = getSemesterByDate(date);
+  return getSemesterLabel(cycle, year);
 }

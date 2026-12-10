@@ -11,7 +11,7 @@ import { AuthService } from '../../services/auth/auth-service';
   styleUrl: './header.css',
 })
 export class Header {
-  private auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
 
   // Klick auf "Abmelden": Sitzung beenden, der AuthService leitet zur Login-Seite
   logout(): void {

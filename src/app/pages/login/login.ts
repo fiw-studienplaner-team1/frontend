@@ -16,7 +16,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../services/auth/auth-service';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
-// gleiche Pruefung wie im Backend
+// gleiche Pruefung wie im Backend TODO: ergaenzen wenn email-verifizierung implementiert wird
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  
 // Formular-weite Pruefung: beide Passwoerter muessen gleich sein
@@ -34,10 +34,10 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   styleUrl: './login.css',
 })
 export class Login {
-  protected auth = inject(AuthService);
-  private router = inject(Router);
-  private fb = inject(FormBuilder).nonNullable;
-  private snackBar = inject(MatSnackBar);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly snackBar = inject(MatSnackBar);
  
   // Welches Formular gerade sichtbar ist
   mode = signal<'login' | 'register'>('login');
@@ -53,10 +53,10 @@ export class Login {
  
   registerForm = this.fb.group(
     {
-      username: ['', Validators.required],
+      username: ['', [Validators.required, Validators.pattern(/\S/)]],
       semester: [null as SemesterOption | null, Validators.required],
       email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN)]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
       passwordRepeat: ['', Validators.required],
     },
     { validators: passwordsMatch }
@@ -113,13 +113,13 @@ export class Login {
     });
   }
 
-  // Zeigt kurz (4 Sekunden) eine Erfolgsmeldung als Pop-up am oberen Rand
+  // Zeigt kurz (3 Sekunden) eine Erfolgsmeldung als Pop-up am oberen Rand
   private showSuccess(mode: 'login' | 'register'): void {
     const message =
       mode === 'register'
         ? 'Du hast dich erfolgreich registriert und bist nun eingeloggt.'
         : 'Du hast dich erfolgreich eingeloggt.';
-    this.snackBar.open(message, undefined, { duration: 1500, verticalPosition: 'top'});
+    this.snackBar.open(message, undefined, { duration: 3000, verticalPosition: 'top'});
   }
   
   // Uebersetzt den Statuscode des Backends in eine lesbare Meldung

@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { authInterceptor } from './auth-interceptor';
 import { AuthService } from './auth-service';
+import {API_URL} from '../api.config';
+
 
 describe('authInterceptor', () => {
   const authMock: {
@@ -26,7 +28,7 @@ describe('authInterceptor', () => {
   });
 
   it('sollte den Token an das eigene Backend anhaengen', () => {
-    const request = new HttpRequest('GET', 'http://localhost:8080/module');
+    const request = new HttpRequest('GET', `${API_URL}/module`);
     let forwarded: HttpRequest<unknown> | undefined;
 
     interceptor(request, (req) => {
@@ -52,7 +54,7 @@ describe('authInterceptor', () => {
   it('sollte bei 401 ausserhalb der Auth-Routen den abgelaufenen Logout ausloesen', () => {
     let reason: 'manual' | 'expired' | undefined;
     authMock.logout = (value: 'manual' | 'expired') => { reason = value; };
-    const request = new HttpRequest('GET', 'http://localhost:8080/module');
+    const request = new HttpRequest('GET', `${API_URL}/module`);
 
     interceptor(request, () => throwError(() => ({ status: 401 }))).subscribe({
       error: () => undefined,

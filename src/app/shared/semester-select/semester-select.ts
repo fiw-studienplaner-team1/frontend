@@ -2,10 +2,10 @@ import { Component, computed, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { Cycle } from '../../models/module';
+import { getSemesterByDate, getSemesterLabel, SemesterCycle } from '../../models/semester-plan';
 
-// Ein Semester ist immer Winter- oder Sommersemester ('SONST' gibt es nur bei Modulen)
-export type SemesterCycle = Exclude<Cycle, 'SONST'>;
+// Bisheriger Importpfad bleibt gueltig (z. B. fuer andere Dateien, die SemesterCycle von hier holen)
+export type { SemesterCycle } from '../../models/semester-plan';
 
 // Ein Eintrag im Dropdown
 export interface SemesterOption {
@@ -14,19 +14,24 @@ export interface SemesterOption {
   year: number;
 }
 
-// Kurzschreibweise wie im Backend: "WiSe 2026/27" bzw. "SoSe 2026"
-export function getSemesterLabel(cycle: SemesterCycle, year: number): string {
-  return cycle === 'WISE' ? `WiSe ${year}/${String(year + 1).slice(2)}` : `SoSe ${year}`;
-}
-
-// Erzeugt die Eintraege fuer die letzten Jahre, neueste zuerst
-// (WiSe 2026/27, SoSe 2026, WiSe 2025/26, ...)
-export function buildSemesterOptions(yearsBack = 10): SemesterOption[] {
+// Erzeugt die Eintraege, beginnend mit dem aktuellen Semester, dann zurueck in die Vergangenheit
+// (z. B. im Dezember 2026: WiSe 2026/27, SoSe 2026, WiSe 2025/26, ...).
+// "today" ist nur fuer Tests gedacht.
+export function buildSemesterOptions(yearsBack = 10, today = new Date()): SemesterOption[] {
   const options: SemesterOption[] = [];
-  const thisYear = new Date().getFullYear();
-  for (let year = thisYear; year > thisYear - yearsBack; year--) {
-    options.push({ label: getSemesterLabel('WISE', year), cycle: 'WISE', year });
-    options.push({ label: getSemesterLabel('SOSE', year), cycle: 'SOSE', year });
+  const start = getSemesterByDate(today);
+  let cycle: SemesterCycle = start.cycle;
+  let year = start.year;
+  for (let i = 0; i < yearsBack * 2; i++) {
+    options.push({ label: getSemesterLabel(cycle, year), cycle, year });
+    // Ein Semester zurueck: vor dem Winter liegt der Sommer (gleiches Jahr),
+    // vor dem Sommer liegt der Winter des Vorjahres
+    if (cycle === 'WISE') {
+      cycle = 'SOSE';
+    } else {
+      cycle = 'WISE';
+      year -= 1;
+    }
   }
   return options;
 }

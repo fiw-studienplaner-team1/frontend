@@ -2,8 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth-service';
-
-const API_URL = 'http://localhost:8080';
+import {API_URL} from '../api.config';
 
 // Ein Interceptor ist ein Abfangpunkt fuer alle HTTP-Anfragen und -Antworten.
 // Jede Anfrage, die ueber HttpClient rausgeht, laeuft hier durch, bevor sie das Backend erreicht, und jede Antwort, bevor sie bei der Komponente ankommt. 
@@ -16,9 +15,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const isOwnApi = request.url.startsWith(API_URL);
   const isAuthCall = request.url.startsWith(`${API_URL}/auth/`);
 
-  // Token nur an unser Backend schicken, nie an fremde Adressen
+  // Token nur an unser Backend schicken, nie an fremde Adressen nicht an Login/Registrierung
   const token = auth.getToken();
-  if (token && isOwnApi) {
+  if (token && isOwnApi && !isAuthCall) {
     request = request.clone({
       setHeaders: { Authorization: `Bearer ${token}` },
     });
