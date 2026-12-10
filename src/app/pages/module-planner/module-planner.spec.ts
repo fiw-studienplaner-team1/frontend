@@ -172,11 +172,12 @@ describe('ModulePlanner', () => {
       const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
 
       expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
-      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
+      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Datenbanken');
+      // Im Katalog steht Datenbanken zuerst, weil Programmierung 1 eingeplant und dort ausgeblendet ist.
       // toBe oben stellt sicher, dass die Nummer nicht im versteckten Teil steckt;
       // der ganze Link enthaelt weiterhin beides (fuer Screenreader)
-      expect(catalogLink.textContent).toContain('B11');
-      expect(catalogLink.textContent).toContain('Programmierung 1');
+      expect(catalogLink.textContent).toContain('B63');
+      expect(catalogLink.textContent).toContain('Datenbanken');
     });
 
     it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
@@ -185,7 +186,7 @@ describe('ModulePlanner', () => {
       const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
 
       expect(semesterLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
-      expect(catalogLink.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
+      expect(catalogLink.getAttribute('href')).toBe('/module/2/b63-datenbanken');
     });
 
     it('verlinkt eingeplante Module ohne Slug, solange der Modulkatalog noch laedt', () => {
@@ -208,23 +209,13 @@ describe('ModulePlanner', () => {
       expect(fixture.nativeElement.textContent).toContain('Noch keine Module geplant.');
     });
 
-    it('zeigt "eingeplant" nur bei bereits eingeplanten Modulen', () => {
-      const { fixture } = setup();
-      const labels = fixture.nativeElement.querySelectorAll('.planned-label');
-      expect(labels.length).toBe(1);
-      expect(labels[0].textContent).toContain('eingeplant in Semester 1');
-    });
-
-    it('graut eingeplante Module im Katalog aus und zeigt bei ihnen keinen Button', () => {
+    it('blendet eingeplante Module im Katalog aus', () => {
       const { fixture } = setup();
       const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range mat-list-item'));
-      const planned = items.filter(item => item.classList.contains('planned-module'));
-      const open = items.filter(item => !item.classList.contains('planned-module'));
 
-      expect(planned.length).toBe(1);
-      expect(planned[0].textContent).toContain('Programmierung 1');
-      expect(planned[0].querySelector('button')).toBeNull();
-      expect(open.every(item => item.querySelector('button')?.textContent?.includes('Einplanen'))).toBe(true);
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.some(item => item.textContent?.includes('Programmierung 1'))).toBe(false);
+      expect(items.every(item => item.querySelector('button')?.textContent?.includes('Einplanen'))).toBe(true);
     });
   });
 

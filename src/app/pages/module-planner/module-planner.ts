@@ -47,10 +47,10 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
 
-// Ordnet jeder eingeplanten Modul-ID ihre Belegung und ihren Semesterplan zu.
-// Damit kann der Modulkatalog eingeplante Module ausgrauen und zeigen, in welchem Semester sie liegen.
-enrollmentByModuleId = computed(() => new Map(
-  this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => [enrollment.moduleId, { enrollment, plan }] as const))
+// IDs aller eingeplanten Module (ueber alle Semesterplaene).
+// Damit blendet der Modulkatalog bereits eingeplante Module aus.
+plannedModuleIds = computed(() => new Set(
+  this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => enrollment.moduleId))
 ));
 
 // Ordnet jeder Modul-ID ihr Modul aus dem Modulkatalog zu.

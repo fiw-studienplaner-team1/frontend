@@ -1,5 +1,10 @@
-<button mat-button 
-        [matMenuTriggerFor]="semesterMenu" 
+@if (enrolledSemesterPlan(); as plan) {
+<button mat-button disabled>
+    Eingeplant in {{ plan.semesterLabel }}
+</button>
+} @else {
+<button mat-button
+        [matMenuTriggerFor]="semesterMenu"
         [disabled]="assignableSemesterPlans().length === 0">
     Einplanen
 </button>
@@ -10,3 +15,4 @@
     </button>
     }
 </mat-menu>
+}

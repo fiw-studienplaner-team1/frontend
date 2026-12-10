@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Module } from '../../models/module';
+import { Module, fitsCycle } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -21,9 +21,13 @@ export class EnrollButton {
   // Standard false, weil der Link im Modulplaner selbst keinen Sinn ergibt.
   showPlannerLink = input(false);
 
-  // Nur echte Semesterplaene: Luecken (id null) aus GET /semesterplans kann man nicht befuellen.
-  // Einen neuen Plan legt man im Modulplaner an.
-  assignableSemesterPlans = computed(() => this.semesterPlans().filter((plan) => plan.id !== null));
+  // Nur Semesterplaene, in die man das Modul einplanen kann zeigen.
+  // Methode ausgelagert in die Models/module.ts, weil sie auch in der Modulplaner-Seite genutzt wird.
+  assignableSemesterPlans = computed(() =>
+    this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(this.module().cycle, plan.semesterLabel)));
+
+  enrolledSemesterPlan = computed(() =>
+    this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
 
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   createEnrollment(module: Module, plan: SemesterPlan): void {

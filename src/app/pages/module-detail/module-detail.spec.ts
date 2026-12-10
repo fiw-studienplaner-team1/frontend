@@ -8,6 +8,8 @@ import { ModuleDetail } from './module-detail';
 import { ModulePrerequisites } from './module-prerequisites/module-prerequisites';
 import { Module, ModuleWithDetails } from '../../models/module';
 import { API_URL } from '../../services/api.config';
+import { By } from '@angular/platform-browser';
+import { EnrollButton } from '../../shared/enroll-button/enroll-button';
 
 const URL = `${API_URL}/modules/1/details`;
 
@@ -250,5 +252,15 @@ describe('ModuleDetail', () => {
   it('gibt den Workload pro Woche vom Service weiter', () => {
     httpMock.expectOne(URL);
     expect(fixture.componentInstance.getWorkloadPerWeek(5)).toBe(10);
+  });
+
+  it('laedt die Semesterplaene neu, wenn ueber den EnrollButton eingeplant wurde', () => {
+    httpMock.expectOne(URL).flush(withDetails(testModul));
+    fixture.detectChanges();
+
+    const enrollButton = fixture.debugElement.query(By.directive(EnrollButton)).componentInstance as EnrollButton;
+    enrollButton.enrolled.emit();
+
+    httpMock.expectOne(`${API_URL}/semesterplans`).flush([]);
   });
 });

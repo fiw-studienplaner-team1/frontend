@@ -1,4 +1,4 @@
-import { CYCLE_SHORT_LABEL, getModuleLink, getModuleShortLabel, getModuleSlug, Module } from './module';
+import { CYCLE_SHORT_LABEL, fitsCycle, getModuleLink, getModuleShortLabel, getModuleSlug, Module } from './module';
 
 const testModul: Module = {
   id: 1,
@@ -51,5 +51,24 @@ describe('CYCLE_SHORT_LABEL', () => {
     expect(CYCLE_SHORT_LABEL.WISE).toBe('WiSe');
     expect(CYCLE_SHORT_LABEL.SOSE).toBe('SoSe');
     expect(CYCLE_SHORT_LABEL.SONST).toBe('kein fester Turnus');
+  });
+});
+
+describe('fitsCycle', () => {
+  it('laesst WiSe-Module nur in Wintersemester', () => {
+    expect(fitsCycle('WISE', 'WiSe 2026/27')).toBe(true);
+    expect(fitsCycle('WISE', 'SoSe 2027')).toBe(false);
+  });
+
+  it('laesst SoSe-Module nur in Sommersemester', () => {
+    expect(fitsCycle('SOSE', 'SoSe 2027')).toBe(true);
+    expect(fitsCycle('SOSE', 'WiSe 2026/27')).toBe(false);
+  });
+
+  it('laesst Module ohne festen Turnus (SONST oder null) in jedes Semester', () => {
+    expect(fitsCycle('SONST', 'WiSe 2026/27')).toBe(true);
+    expect(fitsCycle('SONST', 'SoSe 2027')).toBe(true);
+    expect(fitsCycle(null, 'WiSe 2026/27')).toBe(true);
+    expect(fitsCycle(null, 'SoSe 2027')).toBe(true);
   });
 });

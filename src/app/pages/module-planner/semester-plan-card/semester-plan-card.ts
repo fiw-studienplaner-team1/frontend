@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
-import { Module, getModuleLink } from '../../../models/module';
+import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
 
@@ -72,6 +72,14 @@ export class SemesterPlanCard {
     const planId = this.plan().id;
     if (planId === null) return; // Luecken haben keinen echten Plan, nichts zu speichern
     this.semesterPlanTypeStorage.setSemesterPlanType(planId, type);
+  }
+
+  // Ziele fuer "Verschieben": alle anderen Semester, die zum Turnus des Moduls passen.
+  // Die Belegung kennt den Turnus nicht, deshalb ueber moduleById; solange der Katalog laedt, passen alle Semester.
+  getMoveTargets(enrollment: Enrollment): SemesterPlan[] {
+    const cycle = this.moduleById().get(enrollment.moduleId)?.cycle ?? null;
+    return this.assignableSemesterPlans().filter(
+      (targetPlan) => targetPlan.id !== this.plan().id && fitsCycle(cycle, targetPlan.semesterLabel));
   }
 
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist

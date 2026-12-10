@@ -20,6 +20,12 @@ export const CYCLE_SHORT_LABEL: Record<Cycle, string> = {
   SONST: 'kein fester Turnus',
 };
 
+// Passt ein Semester zum Turnus eines Moduls? Genutzt beim Einplanen (EnrollButton) und Verschieben (SemesterPlanCard).
+// Ohne festen Turnus (SONST oder null) passt jedes Semester.
+export function fitsCycle(cycle: Cycle | null, semesterLabel: string): boolean {
+  return cycle === null || cycle === 'SONST' || semesterLabel.startsWith(CYCLE_SHORT_LABEL[cycle]);
+}
+
 export const MODULE_FORM_LABEL: Record<ModuleForm, string> = {
     SL: 'Seminaristischer Lehrvortrag',
     PS: 'Projekt(-Seminar)',

@@ -110,7 +110,9 @@ export class ModuleDetail implements OnInit {
     }
   }
 
-  private loadSemesterPlans(): void {
+  // Wird auch von der HTML-Datei aufgerufen (nach dem Einplanen ueber den EnrollButton), deshalb nicht mehr private, sondern protected
+  // TODO: Methoden, die nur die eigene HTML-Datei nutzt, einheitlich auf protected umstellen. Betrifft auch andere Seiten, z. B. den Modulplaner.
+  protected loadSemesterPlans(): void {
     this.semesterPlanApi.getAllSemesterPlans().subscribe({
       next: (data) => {
         this.semesterPlans.set(data);
