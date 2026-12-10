@@ -31,6 +31,13 @@
   flex: 1;
 }
 
+/* Aufgeklappte Auswahl in hellem Gruen, sonst uebernimmt sie das kraeftige Gruen des Filters */
+.pi-select--filter option {
+  background: var(--pi-success-bg);
+  color: var(--pi-ink);
+  font-weight: 400;
+}
+
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel */
 .tile {
   display: grid;
