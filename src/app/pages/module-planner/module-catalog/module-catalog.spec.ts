@@ -19,9 +19,9 @@ class FakeSemesterPlanApi {
 }
 
 const katalog: Module[] = [
-  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' },
-  { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' },
-  { id: 3, name: 'AWE-Modul', moduleNumber: 'B99', shortName: null, ects: 2, weeklyHours: 2, moduleType: null, cycle: null, moduleForm: null },
+  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true },
+  { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ', gradable: true },
+  { id: 3, name: 'AWE-Modul', moduleNumber: 'B99', shortName: null, ects: 2, weeklyHours: 2, moduleType: null, cycle: null, moduleForm: null, gradable: true },
 ];
 
 const plaene = [

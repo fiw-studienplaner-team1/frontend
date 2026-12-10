@@ -22,6 +22,7 @@ function createModule(id: number, moduleNumber: string, name: string, recommende
     moduleType: 'PFLICHT',
     cycle: 'WISE',
     moduleForm: null,
+    gradable: true,
   };
 }
 

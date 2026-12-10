@@ -38,6 +38,7 @@ const testModul: Module = {
   moduleType: 'PFLICHT',
   cycle: 'WISE',
   moduleForm: 'SL',
+  gradable: true,
 };
 const testPlan = { id: 7, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [] } as SemesterPlan;
 // Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null

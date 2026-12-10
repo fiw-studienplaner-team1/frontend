@@ -9,9 +9,9 @@ import { API_URL } from '../../services/api.config';
 const URL = `${API_URL}/modules`;
 
 const testDaten: Module[] = [
-  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE' },
-  { id: 2, name: 'AWE-Modul 1', moduleNumber: 'B63', shortName: null, recommendedSemester: 6, ects: 2, weeklyHours: 2, moduleForm: null, moduleType: 'WAHLPFLICHT', cycle: null },
-  { id: 3, name: 'Softwareentwicklungsprojekt', moduleNumber: 'B34.1', shortName: 'Projekt', recommendedSemester: 3, ects: 0, weeklyHours: 4, moduleForm: 'PS', moduleType: null, cycle: 'WISE' },
+  { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', recommendedSemester: 1, ects: 6, weeklyHours: 6, moduleForm: 'SL', moduleType: 'PFLICHT', cycle: 'WISE', gradable: true },
+  { id: 2, name: 'AWE-Modul 1', moduleNumber: 'B63', shortName: null, recommendedSemester: 6, ects: 2, weeklyHours: 2, moduleForm: null, moduleType: 'WAHLPFLICHT', cycle: null, gradable: true },
+  { id: 3, name: 'Softwareentwicklungsprojekt', moduleNumber: 'B34.1', shortName: 'Projekt', recommendedSemester: 3, ects: 0, weeklyHours: 4, moduleForm: 'PS', moduleType: null, cycle: 'WISE', gradable: true },
 ];
 
 describe('ModuleList', () => {

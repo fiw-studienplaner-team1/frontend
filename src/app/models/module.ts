@@ -48,6 +48,7 @@ export interface Module {
   cycle: Cycle | null;
   moduleForm: ModuleForm | null;
   recommendedSemester?: number;
+  gradable: boolean; // benotet (Note 1,0 bis 5,0) oder nur bestanden/nicht bestanden
 }
 
 export interface ModuleDescription {
