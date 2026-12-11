@@ -149,8 +149,10 @@
 /* Nur die Liste der Module scrollt, Navigation und Banner bleiben stehen.
    Auf sehr niedrigen Bildschirmen (z. B. Handy quer) scrollt die ganze Seite, sonst bliebe kaum Platz fuer die Liste. */
 @media (min-height: 501px) {
+  /* Fuellt genau den Platz unter dem Header (main in app-layout.css) */
   .pi-content {
-    height: 100dvh;
+    position: absolute;
+    inset: 0;
   }
 
   .pi-banner,
@@ -168,9 +170,9 @@
   }
 }
 
-/* Platz fuer die Navigation unten, wie .pi-main in planit.css */
-@media (min-height: 501px) and (max-width: 700px) {
+/* Platz fuer die Navigation unten, gleicher Breakpoint wie in app-layout.css */
+@media (min-height: 501px) and (max-width: 599px) {
   .pi-content {
-    height: calc(100dvh - 84px);
+    bottom: 72px;
   }
 }

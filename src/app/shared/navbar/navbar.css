@@ -80,9 +80,9 @@ mat-icon {
     flex-direction: row;
   }
 
+  /* Breite nach Textlaenge, damit auch "Pruefungsversuche" passt */
   .menu-links li {
-    flex: 1;
-    min-width: 0;
+    flex: auto;
   }
 
   .menu-links a {

@@ -19,6 +19,7 @@ describe('App routes', () => {
       'module-planner',
       'module/:id',
       'module/:id/:slug',
+      'exam-attempts',
       '',
       '**',
     ]);

@@ -22,6 +22,7 @@ app-navbar {
 
 main {
   flex: 1;
+  position: relative; /* damit eine Seite den Platz unter dem Header genau ausfuellen kann (exam-attempts.css) */
   padding: 1rem;
 }
 
