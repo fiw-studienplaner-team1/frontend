@@ -111,6 +111,19 @@ describe('ExamAttempts', () => {
     load([], []);
   });
 
+  it('nennt im Banner die Anzahl der Versuche aus den Daten', () => {
+    const ungraded = { ...overview, moduleNumber: 'B20', gradable: false, remainingAttempts: null };
+    load([module], [ungraded, overview]);
+
+    expect(el().querySelector('.pi-banner')!.textContent).toContain('Pro benotetem Modul hast du 4 Versuche.');
+  });
+
+  it('nennt keine Anzahl, solange es keinen Versuch bei einem benoteten Modul gibt', () => {
+    load([module], [{ ...overview, gradable: false, remainingAttempts: null }]);
+
+    expect(el().querySelector('.pi-banner')!.textContent).not.toContain('Pro benotetem Modul');
+  });
+
   it('zeigt eine Fehlermeldung, wenn das Laden fehlschlaegt', () => {
     httpMock.expectOne(`${API_URL}/exam-attempts/by-module`);
     httpMock.expectOne(`${API_URL}/semesterplans`);

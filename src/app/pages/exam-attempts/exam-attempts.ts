@@ -7,6 +7,7 @@ import {
   ExamAttemptRequest,
   ModuleExamOverview,
   getBlockedReason,
+  getMaxAttempts,
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
 import { Module, fitsCycle } from '../../models/module';
@@ -62,6 +63,9 @@ export class ExamAttempts implements OnInit {
   tiles = signal<ModuleTile[]>([]);
   semesterPlans = signal<SemesterPlan[]>([]);
   grades = signal<number[]>([]);
+  // Erlaubte Versuche pro benotetem Modul, aus den Daten statt fest im Code.
+  // null, solange es noch kein benotetes Modul mit Versuch gibt: Dann nennt der Banner keine Zahl.
+  maxAttempts = signal<number | null>(null);
 
   search = signal('');
   semesterFilter = signal<number | null>(null); // null = alle Fachsemester
@@ -133,6 +137,7 @@ export class ExamAttempts implements OnInit {
       next: ({ modules, overviews, semesterPlans, grades }) => {
         this.semesterPlans.set(semesterPlans);
         this.grades.set(grades);
+        this.maxAttempts.set(overviews.map(getMaxAttempts).find((max) => max !== null) ?? null);
         this.tiles.set(
           modules
             .map((module) =>

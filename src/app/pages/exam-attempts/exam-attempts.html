@@ -13,7 +13,12 @@
     <div>
       <p class="pi-eyebrow">Deine Prüfungen</p>
       <h1>Prüfungsversuche</h1>
-      <p class="pi-muted intro">Hier siehst du, wie viele Versuche du schon genutzt hast.</p>
+      <p class="pi-muted intro">
+        @if (maxAttempts() !== null) {
+          Pro benotetem Modul hast du {{ maxAttempts() }} Versuche.
+        }
+        Hier siehst du, wie viele du schon genutzt hast.
+      </p>
     </div>
   </section>
 
