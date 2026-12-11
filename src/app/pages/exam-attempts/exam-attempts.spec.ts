@@ -232,20 +232,6 @@ describe('ExamAttempts', () => {
     const createUrl = `${API_URL}/semesterplans/3/enrollments/42/exam-attempts`;
     const enrollUrl = `${API_URL}/semesterplans/3/enrollments`;
 
-    it('sperrt den Button nur, wenn kein weiterer Versuch moeglich ist', () => {
-      const numbers = ['B11', 'B12', 'B13', 'B14'];
-      load(
-        numbers.map((moduleNumber, i) => ({ ...module, id: i + 1, moduleNumber })),
-        [
-          overview,
-          { ...overview, moduleNumber: 'B12', moduleExamStatus: 'BESTANDEN' },
-          { ...overview, moduleNumber: 'B13', moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN' },
-        ],
-      );
-
-      expect(numbers.map((_, i) => button(i).disabled)).toEqual([false, true, true, false]);
-    });
-
     it('traegt den Versuch zur vorhandenen Belegung ein und laedt neu', () => {
       load([module], []);
       dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
@@ -314,10 +300,35 @@ describe('ExamAttempts', () => {
     const withAttempt = { ...overview, examAttempts: [attempt] };
     const editButton = () => el().querySelector<HTMLButtonElement>('.tile .pi-btn--secondary');
 
-    it('zeigt den Button nur bei Modulen mit Versuchen', () => {
+    it('zeigt pro Modul einen Button: Eintragen ohne Versuche, sonst Bearbeiten', () => {
       load([module, unplannedModule], [withAttempt]);
 
-      expect(tiles().map((tile) => tile.textContent!.includes('Bearbeiten'))).toEqual([true, false]);
+      const buttons = tiles().map((tile) =>
+        Array.from(tile.querySelectorAll('button')).map((b) => b.textContent!.trim()),
+      );
+      expect(buttons).toEqual([['Bearbeiten'], ['Eintragen']]);
+    });
+
+    it('bietet im Dialog nur dann einen neuen Versuch an, wenn noch einer moeglich ist', () => {
+      const passed = { ...withAttempt, moduleNumber: 'B20', moduleExamStatus: 'BESTANDEN' as const };
+      load([module, unplannedModule], [withAttempt, passed]);
+
+      tiles().forEach((tile) => tile.querySelector('button')!.click());
+
+      expect(dialog.opened.map((data) => data.canAddAttempt)).toEqual([true, false]);
+    });
+
+    it('traegt ueber Bearbeiten einen weiteren Versuch ein', () => {
+      load([module], [withAttempt]);
+      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+
+      editButton()!.click();
+
+      const req = httpMock.expectOne(`${API_URL}/semesterplans/3/enrollments/42/exam-attempts`);
+      expect(req.request.body).toEqual(request);
+      req.flush({});
+      load([module], [withAttempt]);
+      expect(snackBar.messages).toEqual(['Versuch wurde eingetragen.']);
     });
 
     it('aendert die Note und laedt neu', () => {

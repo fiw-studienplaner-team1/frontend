@@ -39,6 +39,9 @@
           @for (option of attempts; track option.id) {
             <option [value]="option.id" [selected]="option.id === attempt()?.id">{{ getAttemptLabel(option) }}</option>
           }
+          @if (data.canAddAttempt) {
+            <option value="">Neuer Versuch</option>
+          }
         </select>
       </label>
     }

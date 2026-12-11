@@ -18,6 +18,7 @@ export interface ExamAttemptDialogData {
   isPlanned: boolean;
   assignableSemesterPlans: SemesterPlan[]; // zum Turnus passende Plaene, falls das Modul noch nicht eingeplant ist
   attempts?: ExamAttempt[]; // gesetzt = einen dieser Versuche bearbeiten, sonst neuen Versuch eintragen
+  canAddAttempt?: boolean; // beim Bearbeiten auch "Neuer Versuch" anbieten
 }
 
 export interface ExamAttemptDialogResult {
@@ -38,7 +39,7 @@ export class ExamAttemptDialog {
   readonly data = inject<ExamAttemptDialogData>(MAT_DIALOG_DATA);
 
   semesterPlanId = signal<number | null>(null);
-  // Versuch, der bearbeitet wird: zuerst der letzte. null beim Eintragen
+  // Versuch, der bearbeitet wird: zuerst der letzte. null = neuer Versuch
   attempt = signal<ExamAttempt | null>(this.data.attempts?.at(-1) ?? null);
   // Werden neu vorbelegt, sobald ein anderer Versuch gewaehlt wird
   grade = linkedSignal<number | null>(() => this.attempt()?.grade ?? null);
@@ -76,6 +77,7 @@ export class ExamAttemptDialog {
     return `Versuch ${attemptNumber}: ${grade === null ? EXAM_STATUS_LABEL[status] : formatGrade(grade)}`;
   }
 
+  // "Neuer Versuch" hat den leeren Wert
   onAttemptChange(event: Event): void {
     const id = this.selectedNumber(event);
     this.attempt.set(this.data.attempts?.find((attempt) => attempt.id === id) ?? null);

@@ -168,24 +168,24 @@ export class ExamAttempts implements OnInit {
       });
   }
 
-  // Oeffnet den Dialog mit den vorhandenen Versuchen: Note aendern oder Versuch loeschen
-  editAttempts({ module, attempts }: ModuleTile): void {
+  // Oeffnet den Dialog mit den vorhandenen Versuchen: Note aendern, Versuch loeschen oder neuen eintragen
+  editAttempts({ module, attempts, canAddAttempt }: ModuleTile): void {
     this.examAttemptDialog
       .open({
-        title: 'Versuch bearbeiten',
+        title: 'Versuche bearbeiten',
         grades: this.grades(),
         module,
         isPlanned: true,
         assignableSemesterPlans: [],
         attempts,
+        canAddAttempt,
       })
       .subscribe((result) => {
-        if (!result?.attempt) return;
-        if (result.request) {
-          this.updateAttempt(result.attempt, result.request);
-        } else {
-          this.confirmDeleteAttempt(module, result.attempt);
-        }
+        if (!result) return;
+        const { attempt, request } = result;
+        if (attempt && request) this.updateAttempt(attempt, request);
+        else if (attempt) this.confirmDeleteAttempt(module, attempt);
+        else if (request) this.saveAttempt(module, null, request);
       });
   }
 

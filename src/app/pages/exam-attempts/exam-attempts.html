@@ -87,15 +87,14 @@
                   </svg>
                   {{ tile.chip.text }}
                 </span>
-                <div class="actions">
-                  @if (tile.attempts.length > 0) {
-                    <button type="button" class="pi-btn pi-btn--secondary pi-btn--sm" (click)="editAttempts(tile)"
-                      [attr.aria-label]="'Versuche bearbeiten von ' + tile.module.name">
-                      Bearbeiten
-                    </button>
-                  }
-                  <button type="button" class="pi-btn pi-btn--primary pi-btn--sm"
-                    [disabled]="!tile.canAddAttempt" (click)="addAttempt(tile.module)"
+                <!-- Ein Button: ohne Versuche "Eintragen", danach "Bearbeiten" (dort auch weitere Versuche) -->
+                @if (tile.attempts.length > 0) {
+                  <button type="button" class="pi-btn pi-btn--secondary pi-btn--sm" (click)="editAttempts(tile)"
+                    [attr.aria-label]="'Versuche bearbeiten von ' + tile.module.name">
+                    Bearbeiten
+                  </button>
+                } @else {
+                  <button type="button" class="pi-btn pi-btn--primary pi-btn--sm" (click)="addAttempt(tile.module)"
                     [attr.aria-label]="'Versuch eintragen für ' + tile.module.name">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                       stroke-width="2.6" stroke-linecap="round">
@@ -103,7 +102,7 @@
                     </svg>
                     Eintragen
                   </button>
-                </div>
+                }
               </div>
             </li>
           } @empty {

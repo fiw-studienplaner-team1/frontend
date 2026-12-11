@@ -87,6 +87,25 @@ describe('ExamAttemptDialog', () => {
     });
   });
 
+  it('bietet beim Bearbeiten einen neuen Versuch an, wenn noch einer moeglich ist', () => {
+    open({ attempts, canAddAttempt: true });
+
+    choose('attempt', '');
+    expect(select('grade')!.value).toBe('');
+    expect(saveButton().disabled).toBe(true);
+    expect(el().querySelector('.delete')).toBeNull();
+
+    choose('grade', '1.3');
+    expect(fixture.componentInstance.result()).toEqual({
+      semesterPlanId: null, attempt: null, request: { grade: 1.3, passed: null },
+    });
+  });
+
+  it('bietet keinen neuen Versuch an, wenn keiner mehr moeglich ist', () => {
+    open({ attempts, canAddAttempt: false });
+    expect(select('attempt')!.textContent).not.toContain('Neuer Versuch');
+  });
+
   it('bietet Loeschen nur beim Bearbeiten an', () => {
     open({});
     expect(el().querySelector('.delete')).toBeNull();
