@@ -1,0 +1,13 @@
+<header class="app-header">
+  <!-- Logo/Name: nur in der mobilen Ansicht sichtbar (Desktop: steht in der Navbar) -->
+  <span class="header-brand">planIT-Logo</span>
+
+  <!-- Aktionen rechts -->
+  <div class="header-actions">
+    <!-- TODO:Profil-Einstellungen: Seite folgt spaeter, daher noch ohne Aktion -->
+    <button mat-icon-button type="button" aria-label="Profil-Einstellungen">
+      <mat-icon>person</mat-icon> 
+    </button>
+    <button mat-stroked-button type="button" (click)="logout()">Abmelden</button>
+  </div>
+</header>

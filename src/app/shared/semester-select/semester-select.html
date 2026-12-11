@@ -1,0 +1,10 @@
+<!-- Dropdown mit WiSe/SoSe-Eintraegen; die Auswahl landet im uebergebenen Formularfeld -->
+<mat-form-field>
+  <mat-label>{{ label() }}</mat-label>
+  <mat-select [formControl]="control()" [compareWith]="isSameSemester">
+    @for (option of options(); track option.label) {
+      <mat-option [value]="option">{{ option.label }}</mat-option>
+    }
+  </mat-select>
+  <mat-error>Bitte wähle ein Semester.</mat-error>
+</mat-form-field>

@@ -1,0 +1,114 @@
+<div class="auth-page">
+  <h1>planIT</h1>
+
+  <!-- Meldungen nach einem Logout (Grund kommt aus dem AuthService) -->
+  @if (auth.logoutReason() === 'manual') {
+    <p role="status">Du wurdest abgemeldet.</p>
+  }
+  @if (auth.logoutReason() === 'expired') {
+    <p role="alert">Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.</p>
+  }
+
+  @if (mode() === 'login') {
+    <!-- Formular 1: Anmelden -->
+    <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
+      <h2>Anmelden</h2>
+
+      <mat-form-field>
+        <mat-label>E-Mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @if (loginForm.controls.email.hasError('required')) {
+          <mat-error>Bitte gib deine E-Mail ein.</mat-error>
+        } @else if (loginForm.controls.email.hasError('pattern')) {
+          <mat-error>Bitte eine gültige E-Mail-Adresse eingeben.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Passwort</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+        />
+        <mat-error>Bitte gib dein Passwort ein.</mat-error>
+      </mat-form-field>
+
+      <!-- Fehlermeldung vom Backend, z. B. falsches Passwort -->
+      @if (error()) {
+        <mat-error>{{ error() }}</mat-error>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="loading()">Anmelden</button>
+    </form>
+    <p class="switch">
+      Noch kein Konto?
+      <button mat-button type="button" (click)="switchMode('register')">Zur Registrierung</button>
+    </p>
+  } @else {
+    <!-- Formular 2: Registrieren -->
+    <form [formGroup]="registerForm" (ngSubmit)="onRegister()">
+      <h2>Registrieren</h2>
+      <!-- TODO: Bei der Registrierung spaeter zusaetzlich abfragen: "Vollzeit / Teilzeit" und
+        "bestandene Module". Die Felder kommen dann hier ins Formular. -->
+      <mat-form-field>
+        <mat-label>Benutzername</mat-label>
+        <input matInput formControlName="username" autocomplete="username" />
+        <mat-error>Bitte gib einen Benutzernamen ein.</mat-error>
+      </mat-form-field>
+
+      <!-- Startsemester: fertiges Dropdown aus dem shared-Ordner -->
+      <app-semester-select [control]="registerForm.controls.semester" />
+
+      <mat-form-field>
+        <mat-label>E-Mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @if (registerForm.controls.email.hasError('required')) {
+          <mat-error>Bitte gib deine E-Mail ein.</mat-error>
+        } @else if (registerForm.controls.email.hasError('pattern')) {
+          <mat-error>Bitte eine gültige E-Mail-Adresse eingeben.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Passwort</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" />
+        @if (registerForm.controls.password.hasError('required')) {
+          <mat-error>Bitte wähle ein Passwort.</mat-error>
+        } @else if (registerForm.controls.password.hasError('minlength')) {
+          <mat-error>Mindestens 8 Zeichen.</mat-error>
+        } @else if (registerForm.controls.password.hasError('maxlength')) {
+          <mat-error>Höchstens 64 Zeichen.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Passwort wiederholen</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="passwordRepeat"
+          autocomplete="new-password"
+        />
+        <mat-error>Bitte wiederhole dein Passwort.</mat-error>
+      </mat-form-field>
+
+      <!-- Gilt fuer das ganze Formular (nicht fuer ein einzelnes Feld) -->
+      @if (registerForm.hasError('mismatch') && registerForm.controls.passwordRepeat.touched) {
+        <mat-error>Die Passwörter stimmen nicht überein.</mat-error>
+      }
+
+      <!-- Fehlermeldung vom Backend, z. B. E-Mail schon registriert -->
+      @if (error()) {
+        <mat-error>{{ error() }}</mat-error>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="loading()">Registrieren</button>
+    </form>
+    <p class="switch">
+      Schon registriert?
+      <button mat-button type="button" (click)="switchMode('login')">Zum Login</button>
+    </p>
+  }
+</div>
