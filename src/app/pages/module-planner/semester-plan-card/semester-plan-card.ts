@@ -50,6 +50,7 @@ export class SemesterPlanCard {
   moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
   deleteEnrollment = output<Enrollment>();
   deleteSemesterPlan = output<void>();
+  toggleLocked = output<void>();
 
   // Semestertypen fuer das Auswahlmenue und ihre Anzeigetexte
   readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
@@ -78,7 +79,10 @@ export class SemesterPlanCard {
   }
 
   // Ziele fuer "Verschieben": alle anderen Semester, die zum Turnus des Moduls passen.
-  // Die Belegung kennt den Turnus nicht, deshalb ueber moduleById; solange der Katalog laedt, passen alle Semester.
+  // Die Belegung kennt den Turnus nicht, deshalb ueber moduleById; solange der Katalog laedt, 
+  // passen alle Semester.
+  // Gesperrte Zielsemester bleiben in der Liste, werden im Template aber
+  // deaktiviert und mit einem Hinweis versehen (siehe moveMenu in semester-plan-card.html) 
   getMoveTargets(enrollment: Enrollment): SemesterPlan[] {
     const cycle = this.moduleById().get(enrollment.moduleId)?.cycle ?? null;
     return this.assignableSemesterPlans().filter(
@@ -122,6 +126,15 @@ export class SemesterPlanCard {
       default:
         return `${semesterLabel}: Entfernen nicht möglich`;
     }
+  });
+
+  lockIcon = computed<string>(() => this.plan().locked ? 'lock' : 'lock_open');
+ 
+  lockTooltip = computed<string>(() => this.plan().locked ? 'Semesterplan entsperren' : 'Semesterplan sperren');
+ 
+  lockAriaLabel = computed<string>(() => {
+    const semesterLabel = this.plan().semesterLabel;
+    return this.plan().locked ? `Semesterplan für ${semesterLabel} entsperren` : `Semesterplan für ${semesterLabel} sperren`;
   });
 
 }
