@@ -16,6 +16,7 @@ export interface Enrollment {
     moduleName: string; 
     ects: number;
     weeklyHours: number;
+    hasExamAttempt: boolean;
 }
 // Art eines Semesterplans. Gehoert zum Semesterplan der Studentin, nicht zum Semester (das ist fuer alle gleich).
 // Werte wie im spaeteren Backend-Enum SemesterPlanType.
@@ -32,6 +33,7 @@ export interface SemesterPlan {
     semesterId: number;
     semesterLabel: string;
     modules: Enrollment[];
+    locked: boolean; // true = Plan ist gesperrt, keine Aenderungen moeglich
 }
 
 // Semesterbeginn als Monat (1 = Januar): Sommersemester ab April, Wintersemester ab Oktober

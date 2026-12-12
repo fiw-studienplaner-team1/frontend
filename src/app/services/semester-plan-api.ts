@@ -4,6 +4,10 @@ import { Observable } from "rxjs";
 import { Enrollment, SemesterPlan } from "../models/semester-plan";
 import { API_URL } from "./api.config";
 
+export interface ClearEnrollmentsResponse {
+    removedCount: number; // Anzahl der geloeschten Belegungen
+}
+
 @Service()
 export class SemesterPlanApi {
     private readonly http = inject(HttpClient);
@@ -39,5 +43,15 @@ export class SemesterPlanApi {
 
     deleteEnrollmentById(planId: number, enrollmentId: number): Observable<void> {
         return this.http.delete<void>(`${this.baseUrl}/semesterplans/${planId}/enrollments/${enrollmentId}`);
+    }
+    
+    setLocked(planId: number, locked: boolean): Observable<SemesterPlan> {
+        return this.http.put<SemesterPlan>(`${this.baseUrl}/semesterplans/${planId}/locked`, { locked });
+    }
+ 
+    // Entfernt in einem Aufruf alle Belegungen aus allen ungesperrten
+    // Semesterplaenen, die keinen Pruefungsversuch haben (Task #228, globaler "Plan leeren"-Button).
+    clearEnrollments(): Observable<ClearEnrollmentsResponse> {
+        return this.http.post<ClearEnrollmentsResponse>(`${this.baseUrl}/semesterplans/clear-enrollments`, null);
     }
 }
