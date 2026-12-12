@@ -124,6 +124,43 @@ describe('ExamAttempts', () => {
     expect(el().querySelector('.pi-banner')!.textContent).not.toContain('Pro benotetem Modul');
   });
 
+  describe('Punkte pro Versuch', () => {
+    const dots = (index: number) =>
+      Array.from(tiles()[index].querySelectorAll('.dot')).map((dot) => dot.className.replace('dot dot-', ''));
+    const failed = { id: 1, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' as const };
+    const passed = { ...failed, id: 2, attemptNumber: 2, grade: 1.3, passed: true, status: 'BESTANDEN' as const };
+
+    it('zeigt genutzte Versuche farbig und offene leer', () => {
+      load([module], [{ ...overview, usedAttempts: 1, remainingAttempts: 3, examAttempts: [failed] }]);
+
+      expect(dots(0)).toEqual(['failed', 'open', 'open', 'open']);
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 von 4 Versuchen genutzt');
+    });
+
+    it('graut nach dem Bestehen die uebrigen Punkte aus', () => {
+      load([module], [{ ...overview, usedAttempts: 2, remainingAttempts: 2, moduleExamStatus: 'BESTANDEN', examAttempts: [failed, passed] }]);
+
+      expect(dots(0)).toEqual(['failed', 'passed', 'locked', 'locked']);
+    });
+
+    it('zeigt bei Modulen ohne Versuch so viele leere Punkte, wie es Versuche gibt', () => {
+      load([module, { ...module, id: 2, moduleNumber: 'B20' }], [overview]);
+
+      expect(dots(1)).toEqual(['open', 'open', 'open', 'open']);
+      expect(tiles()[1].querySelector('.dots')!.getAttribute('aria-label')).toBe('0 von 4 Versuchen genutzt');
+    });
+
+    it('zeigt bei unbenoteten Modulen nur die genutzten Versuche', () => {
+      load(
+        [{ ...module, gradable: false }],
+        [{ ...overview, gradable: false, remainingAttempts: null, examAttempts: [failed] }],
+      );
+
+      expect(dots(0)).toEqual(['failed']);
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 Versuch genutzt');
+    });
+  });
+
   it('zeigt eine Fehlermeldung, wenn das Laden fehlschlaegt', () => {
     httpMock.expectOne(`${API_URL}/exam-attempts/by-module`);
     httpMock.expectOne(`${API_URL}/semesterplans`);

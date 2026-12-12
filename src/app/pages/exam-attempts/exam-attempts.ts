@@ -28,10 +28,15 @@ interface StatusChip {
 
 type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
 
+// Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
+type AttemptDot = 'passed' | 'failed' | 'open' | 'locked';
+
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
   module: Module;
   chip: StatusChip;
+  dots: AttemptDot[];
+  usageText: string; // z. B. "2 von 4 Versuchen genutzt", fuer Screenreader statt der Punkte
   attempts: ExamAttempt[];
   isCritical: boolean; // nur noch ein Versuch uebrig
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
@@ -278,10 +283,33 @@ export class ExamAttempts implements OnInit {
     return {
       module,
       chip: this.createChip(overview),
+      dots: this.createDots(module, overview),
+      usageText: this.createUsageText(module, overview),
       attempts: overview?.examAttempts ?? [],
       isCritical: overview?.critical ?? false,
       canAddAttempt: !overview || getBlockedReason(overview) === null,
     };
+  }
+
+  // Erst ein Punkt pro Versuch, dann einer pro uebrigem Versuch. Unbenotete Module haben keine Grenze,
+  // dort gibt es nur Punkte fuer die genutzten Versuche.
+  private createDots(module: Module, overview?: ModuleExamOverview): AttemptDot[] {
+    if (!overview) {
+      const max = module.gradable ? (this.maxAttempts() ?? 0) : 0;
+      return Array<AttemptDot>(max).fill('open');
+    }
+    const used = overview.examAttempts.map((attempt): AttemptDot =>
+      attempt.passed ? 'passed' : 'failed',
+    );
+    const unused: AttemptDot = overview.moduleExamStatus === 'BESTANDEN' ? 'locked' : 'open';
+    return [...used, ...Array<AttemptDot>(overview.remainingAttempts ?? 0).fill(unused)];
+  }
+
+  private createUsageText(module: Module, overview?: ModuleExamOverview): string {
+    const used = overview?.usedAttempts ?? 0;
+    const max = overview ? getMaxAttempts(overview) : module.gradable ? this.maxAttempts() : null;
+    const attempts = used === 1 ? 'Versuch' : 'Versuche';
+    return max === null ? `${used} ${attempts} genutzt` : `${used} von ${max} Versuchen genutzt`;
   }
 
   // Ohne overview gibt es fuer das Modul noch keinen Versuch

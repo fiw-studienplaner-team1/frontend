@@ -85,13 +85,21 @@
               </div>
               <div class="state">
                 <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
-                <span class="pi-chip" [class]="'pi-chip--' + tile.chip.style">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path [attr.d]="tile.chip.iconPath" />
-                  </svg>
-                  {{ tile.chip.text }}
-                </span>
+                <div class="status">
+                  <!-- Punkte nur optisch, Screenreader lesen stattdessen den Text -->
+                  <span class="dots" role="img" [attr.aria-label]="tile.usageText">
+                    @for (dot of tile.dots; track $index) {
+                      <span class="dot" [class]="'dot-' + dot"></span>
+                    }
+                  </span>
+                  <span class="pi-chip" [class]="'pi-chip--' + tile.chip.style">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path [attr.d]="tile.chip.iconPath" />
+                    </svg>
+                    {{ tile.chip.text }}
+                  </span>
+                </div>
                 <!-- Ein Button: ohne Versuche "Eintragen", danach "Bearbeiten" (dort auch weitere Versuche) -->
                 @if (tile.attempts.length > 0) {
                   <button type="button" class="pi-btn pi-btn--secondary pi-btn--sm" (click)="editAttempts(tile)"

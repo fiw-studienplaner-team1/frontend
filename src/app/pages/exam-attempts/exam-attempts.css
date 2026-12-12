@@ -91,6 +91,43 @@
   gap: var(--pi-space-2);
 }
 
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pi-space-2) var(--pi-space-3);
+}
+
+/* Platz fuer 4 Punkte, damit die Chips in allen Zeilen untereinander stehen */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 74px;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pi-muted);
+  border-radius: 50%;
+}
+
+.dot-passed {
+  border-color: var(--pi-chart-1);
+  background: var(--pi-chart-1);
+}
+
+.dot-failed {
+  border-color: var(--pi-error-fg);
+  background: var(--pi-error-fg);
+}
+
+.dot-locked {
+  border-color: var(--pi-chart-track);
+  background: var(--pi-chart-track);
+}
+
 /* Eintragen und Bearbeiten gleich breit, damit die Buttons untereinander stehen */
 .state .pi-btn {
   justify-content: center;
