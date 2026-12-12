@@ -4,6 +4,15 @@
    Das Layout (Grid, Spalten) darf hier bleiben.
    Aufbau wie in der Moduldetailseite: mobil zuerst, ab 600px und 900px mehr Abstand bzw. zwei Spalten.
    Styles der Semesterkachel und des Modulkatalogs stehen in semester-plan-card.css und module-catalog.css. */
+
+.module-planner-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
 .module-planner-container {
     padding: 1rem;
     display: flex;
@@ -14,6 +23,10 @@
 /* Kopie aus semester-plan-card.css (hier fuer die gestrichelten Kacheln), spaeter in globale styles.css */
 mat-card {
     border-radius: 1rem;
+}
+
+.module-planner-header-actions {
+    flex-shrink: 0;
 }
 
 .module-planner-header {

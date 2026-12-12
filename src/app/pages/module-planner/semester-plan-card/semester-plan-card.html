@@ -10,7 +10,8 @@
     [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
     cdkDropList
     [cdkDropListData]="plan()"
-    [cdkDropListDisabled]="plan().id === null"
+    [cdkDropListDisabled]="plan().id === null || plan().locked"
+    [cdkDropListEnterPredicate]="canEnterDropList"
     (cdkDropListDropped)="dropped.emit($event)">
     <div class="semester-plan-card-header">
         <div>
@@ -86,7 +87,7 @@
         } @else {
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
-                <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }">
+                    <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" [cdkDragDisabled]="plan().locked">
                     <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
                          Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                     <a matListItemTitle class="module-link"

@@ -70,6 +70,15 @@ assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => pla
 // Wird einmal beim Oeffnen berechnet.
 readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
 
+// "Plaene leeren" (globaler Button im Header) ist nur aktiv, wenn es ueberhaupt etwas zu leeren gibt -
+// mindestens ein ungesperrter Plan mit mindestens einer Belegung ohne Pruefungsversuch (siehe
+// clearEnrollments in SemesterPlanService im Backend, das genau diese Belegungen entfernt).
+canClearEnrollments = computed(() =>
+  this.semesterPlans().some(plan =>
+    !plan.locked && plan.modules.some(enrollment => !enrollment.hasExamAttempt)
+  )
+);
+
 // Unterscheidet, ob beim ziehen ein Modul aus dem Katalog gezogen und neu 
 // eingeplant werden muss oder ob es sich um eine bereits bestehende Belegung handelt, 
 // die nur in einen anderen Plan verschoben werden muss.
@@ -194,6 +203,7 @@ createSemesterPlans(): void {
 // Stelle (siehe TrashAction in semester-plan-card.ts fuer die vier moeglichen Zustaende).
 getTrashAction(plan: SemesterPlan): DeleteSemesterPlanAction {
   if (plan.id === null) return 'disabled'; // Luecke, kein echter Plan, nichts zu entfernen siehe createEnrollment
+  if (plan.locked) return 'disabled'; // Gesperrte Semesterplaene lassen sich nicht leeren oder entfernen.
 
   const plans = this.semesterPlans();
   const isLast = plans.length > 0 && plans[plans.length - 1].id === plan.id;
@@ -222,6 +232,26 @@ onTrashClick(plan: SemesterPlan): void {
       break;
   }
 }
+
+// Sperrt/entsperrt einen einzelnen Semesterplan - Reaktion auf das
+// Schloss-Icon in der Semesterkachel (siehe toggleLocked-Output in semester-plan-card.ts).
+toggleLocked(plan: SemesterPlan): void {
+  if (plan.id === null) return; // Luecke, siehe createEnrollment
+  const planId = plan.id;
+  const nextLocked = !plan.locked;
+ 
+  this.semesterPlanApi.setLocked(planId, nextLocked).subscribe({
+    next: () => {
+      this.snackBar.open(
+        nextLocked ? `Der Semesterplan für ${plan.semesterLabel} wurde gesperrt.` : `Der Semesterplan für ${plan.semesterLabel} wurde entsperrt.`,
+        'OK',
+        { duration: 3000 },
+      );
+      this.loadSemesterPlans();
+    },
+    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.'),
+  });
+}
  
 confirmClearSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
@@ -243,7 +273,7 @@ confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
  
   this.clearSemesterPlanDialog
     .confirm({
-      title: 'Semester leeren oder ganz entfernen',
+      title: 'Semesterplan leeren oder ganz entfernen',
       message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?`,
     })
     .subscribe((result) => {
@@ -299,6 +329,37 @@ private runClearEnrollments(plan: SemesterPlan): void {
     error: (err: HttpErrorResponse) => {
       this.loadSemesterPlans();
       this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
+    },
+  });
+}
+
+// Bestaetigungsdialog fuer den globalen "Semesterplaene leeren"-Button im Header.
+// Anders als confirmClearSemesterPlan (ein Semester) betrifft dies alle ungesperrten Semester auf einmal.
+confirmClearEnrollments(): void {
+  if (!this.canClearEnrollments()) return;
+ 
+  this.confirmService
+    .confirm({
+      title: 'Alle Semesterpläne leeren',
+      message: 'Möchtest du alle ungesperrten Semesterpläne leeren? ' +
+        'Gesperrte Semesterpläne und Module mit Prüfungsversuchen werden nicht gelöscht.',
+      confirmText: 'Leeren',
+    })
+    .pipe(filter(Boolean))
+    .subscribe(() => this.runClearAllEnrollments());
+}
+ 
+// Ruft den Bulk-Endpunkt im Backend auf (ein Request statt pro Plan/Belegung einzeln,
+// anders als runClearEnrollments oben - das Backend entscheidet selbst, was gesperrt/geschuetzt ist).
+private runClearAllEnrollments(): void {
+  this.semesterPlanApi.clearEnrollments().subscribe({
+    next: () => {
+      this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK', { duration: 3000 });
+      this.loadSemesterPlans();
+    },
+    error: (err: HttpErrorResponse) => {
+      this.loadSemesterPlans();
+      this.errorSnackbar.showError(err, 'Pläne konnte nicht geleert werden.');
     },
   });
 }

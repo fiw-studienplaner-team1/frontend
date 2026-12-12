@@ -89,6 +89,10 @@ export class SemesterPlanCard {
       (targetPlan) => targetPlan.id !== this.plan().id && fitsCycle(cycle, targetPlan.semesterLabel));
   }
 
+  // Zusaetzliche Absicherung zu cdkDropListDisabled - verhindert das Eintreten in ein
+  // gesperrtes Semester explizit, unabhaengig vom CDK-internen disabled-Handling.
+  canEnterDropList = (): boolean => this.plan().id !== null && !this.plan().locked;
+
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
   getModuleNumber(enrollment: Enrollment): string {
     return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';
