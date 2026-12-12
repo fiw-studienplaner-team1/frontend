@@ -21,7 +21,7 @@
   margin: 0;
 }
 
-/* Suche nimmt den Platz, den die beiden Filter uebrig lassen */
+/* Suche nimmt den Platz, den die Filter uebrig lassen */
 .filters {
   display: flex;
   gap: var(--pi-space-3);
@@ -160,7 +160,7 @@
     width: 120px;
   }
 
-  /* Suche in der ersten Zeile, darunter beide Filter nebeneinander */
+  /* Suche in der ersten Zeile, darunter die Filter */
   .filters {
     flex-wrap: wrap;
     gap: var(--pi-space-2);
@@ -170,8 +170,9 @@
     flex-basis: 100%;
   }
 
+  /* Mindestens 120px, sonst wird der Text abgeschnitten: Dann rutscht der dritte Filter in eine eigene Zeile */
   .filters .pi-select {
-    flex: 1;
+    flex: 1 1 120px;
     min-width: 0;
     font-size: var(--pi-text-sm);
   }

@@ -280,6 +280,27 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B22']);
     });
 
+    it('filtert nach dem Stand, z. B. nur kritische Module', () => {
+      const attempt = { id: 1, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' as const };
+      fixture.componentInstance.loadModules(); // neu laden, diesmal mit Versuchen
+      load(
+        [module, { ...module, id: 2, moduleNumber: 'B21' }, { ...module, id: 3, moduleNumber: 'B22' }, { ...module, id: 4, moduleNumber: 'B23' }],
+        [
+          { ...overview, examAttempts: [attempt] },
+          { ...overview, moduleNumber: 'B21', usedAttempts: 3, remainingAttempts: 1, critical: true, examAttempts: [attempt] },
+          { ...overview, moduleNumber: 'B22', moduleExamStatus: 'BESTANDEN', examAttempts: [attempt] },
+        ],
+      );
+      const expected: Record<string, string[]> = {
+        CRITICAL: ['B21'], OPEN: ['B11'], PASSED: ['B22'], NONE: ['B23'], FAILED: [], ALL: ['B11', 'B21', 'B22', 'B23'],
+      };
+
+      for (const [value, modules] of Object.entries(expected)) {
+        enter('select[name=status]', value);
+        expect(numbers()).toEqual(modules);
+      }
+    });
+
     it('kombiniert Suche und Filter und sagt, wenn nichts passt', () => {
       enter('select[name=semester]', '2');
       enter('select[name=grading]', 'GRADED');

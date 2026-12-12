@@ -29,6 +29,10 @@ interface StatusChip {
 
 type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
 
+// Stand eines Moduls, bestimmt Chip und Filter. OPEN = noch nicht bestanden, mehr als ein Versuch uebrig
+type ExamState = 'NONE' | 'OPEN' | 'CRITICAL' | 'PASSED' | 'FAILED';
+type StatusFilter = 'ALL' | ExamState;
+
 // Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
 interface AttemptDot {
   style: 'passed' | 'failed' | 'open' | 'locked';
@@ -38,6 +42,7 @@ interface AttemptDot {
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
   module: Module;
+  state: ExamState;
   chip: StatusChip;
   dots: AttemptDot[];
   usageText: string; // fuer Screenreader statt der Punkte, z. B. "1 von 4 Versuchen genutzt, Ergebnisse: 5,0"
@@ -79,11 +84,21 @@ export class ExamAttempts implements OnInit {
   search = signal('');
   semesterFilter = signal<number | null>(null); // null = alle Fachsemester
   gradingFilter = signal<GradingFilter>('ALL');
+  statusFilter = signal<StatusFilter>('ALL');
 
   readonly gradingOptions: { value: GradingFilter; label: string }[] = [
     { value: 'ALL', label: 'Alle Prüfungen' },
     { value: 'GRADED', label: 'Benotet' },
     { value: 'UNGRADED', label: 'Unbenotet' },
+  ];
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'ALL', label: 'Alle Stände' },
+    { value: 'NONE', label: 'Noch kein Versuch' },
+    { value: 'OPEN', label: 'Noch nicht bestanden' },
+    { value: 'CRITICAL', label: 'Kritisch' },
+    { value: 'PASSED', label: 'Bestanden' },
+    { value: 'FAILED', label: 'Endgültig nicht bestanden' },
   ];
 
   // Fachsemester zur Auswahl, aus den geladenen Modulen
@@ -100,18 +115,20 @@ export class ExamAttempts implements OnInit {
       .join(', '),
   );
 
-  // Suche und beide Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
+  // Suche und alle Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
   filteredTiles = computed(() => {
     const query = this.search().toLowerCase().trim();
     const semester = this.semesterFilter();
     const grading = this.gradingFilter();
+    const status = this.statusFilter();
     return this.tiles().filter(
-      ({ module }) =>
+      ({ module, state }) =>
         [module.moduleNumber, module.name, module.shortName].some((text) =>
           text?.toLowerCase().includes(query),
         ) &&
         (semester === null || module.recommendedSemester === semester) &&
-        (grading === 'ALL' || module.gradable === (grading === 'GRADED')),
+        (grading === 'ALL' || module.gradable === (grading === 'GRADED')) &&
+        (status === 'ALL' || state === status),
     );
   });
 
@@ -131,6 +148,10 @@ export class ExamAttempts implements OnInit {
 
   onGradingFilterChange(event: Event): void {
     this.gradingFilter.set((event.target as HTMLSelectElement).value as GradingFilter);
+  }
+
+  onStatusFilterChange(event: Event): void {
+    this.statusFilter.set((event.target as HTMLSelectElement).value as StatusFilter);
   }
 
   // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.
@@ -311,9 +332,11 @@ export class ExamAttempts implements OnInit {
 
   // Baut die Kachel fuer ein Modul. Jede Kachel entsteht hier, dadurch sehen alle gleich aus.
   private createTile(module: Module, overview?: ModuleExamOverview): ModuleTile {
+    const state = this.getState(overview);
     return {
       module,
-      chip: this.createChip(overview),
+      state,
+      chip: this.createChip(state, overview),
       dots: this.createDots(module, overview),
       usageText: this.createUsageText(module, overview),
       attempts: overview?.examAttempts ?? [],
@@ -354,22 +377,29 @@ export class ExamAttempts implements OnInit {
   }
 
   // Ohne overview gibt es fuer das Modul noch keinen Versuch
-  private createChip(overview?: ModuleExamOverview): StatusChip {
-    if (!overview) {
+  private getState(overview?: ModuleExamOverview): ExamState {
+    if (!overview) return 'NONE';
+    if (overview.moduleExamStatus === 'BESTANDEN') return 'PASSED';
+    if (overview.moduleExamStatus === 'ENDGUELTIG_NICHT_BESTANDEN') return 'FAILED';
+    return overview.critical ? 'CRITICAL' : 'OPEN';
+  }
+
+  private createChip(state: ExamState, overview?: ModuleExamOverview): StatusChip {
+    if (state === 'NONE') {
       return { text: 'Noch kein Versuch', iconPath: CLOCK_ICON, style: 'neutral' };
     }
-    if (overview.moduleExamStatus === 'BESTANDEN') {
+    if (state === 'PASSED') {
       return { text: 'Bestanden', iconPath: CHECK_ICON, style: 'success' };
     }
-    if (overview.moduleExamStatus === 'ENDGUELTIG_NICHT_BESTANDEN') {
+    if (state === 'FAILED') {
       return { text: 'Endgültig nicht bestanden', iconPath: CROSS_ICON, style: 'error' };
     }
-    if (overview.critical) {
+    if (state === 'CRITICAL') {
       return { text: 'Letzter Versuch', iconPath: WARNING_ICON, style: 'warning' };
     }
     // Unbenotete Module haben keine Begrenzung (remainingAttempts ist null)
     const text =
-      overview.remainingAttempts === null
+      overview?.remainingAttempts == null
         ? 'Noch nicht bestanden'
         : `Noch ${overview.remainingAttempts} Versuche`;
     return { text, iconPath: CLOCK_ICON, style: 'info' };

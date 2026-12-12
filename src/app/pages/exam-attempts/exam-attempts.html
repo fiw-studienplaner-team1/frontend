@@ -67,6 +67,12 @@
             <option [value]="option.value" [selected]="option.value === gradingFilter()">{{ option.label }}</option>
           }
         </select>
+        <select class="pi-select pi-select--filter" name="status" aria-label="Nach Stand filtern"
+          (change)="onStatusFilterChange($event)">
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === statusFilter()">{{ option.label }}</option>
+          }
+        </select>
       </div>
 
       <div class="module-list">
