@@ -383,13 +383,14 @@ describe('ExamAttempts', () => {
     const withAttempt = { ...overview, examAttempts: [attempt] };
     const editButton = () => el().querySelector<HTMLButtonElement>('.tile .pi-btn--secondary');
 
-    it('zeigt pro Modul einen Button: Eintragen ohne Versuche, sonst Bearbeiten', () => {
-      load([module, unplannedModule], [withAttempt]);
+    it('zeigt pro Modul einen Button, der zum Stand passt', () => {
+      const passed = { ...withAttempt, moduleNumber: 'B30', moduleExamStatus: 'BESTANDEN' as const };
+      load([module, unplannedModule, { ...module, id: 3, moduleNumber: 'B30' }], [withAttempt, passed]);
 
       const buttons = tiles().map((tile) =>
         Array.from(tile.querySelectorAll('button')).map((b) => b.textContent!.trim()),
       );
-      expect(buttons).toEqual([['Bearbeiten'], ['Eintragen']]);
+      expect(buttons).toEqual([['Noch einen Versuch eintragen'], ['Eintragen'], ['Bearbeiten']]);
     });
 
     it('bietet im Dialog nur dann einen neuen Versuch an, wenn noch einer moeglich ist', () => {
@@ -401,7 +402,7 @@ describe('ExamAttempts', () => {
       expect(dialog.opened.map((data) => data.canAddAttempt)).toEqual([true, false]);
     });
 
-    it('traegt ueber Bearbeiten einen weiteren Versuch ein', () => {
+    it('traegt einen weiteren Versuch ein', () => {
       load([module], [withAttempt]);
       dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
 

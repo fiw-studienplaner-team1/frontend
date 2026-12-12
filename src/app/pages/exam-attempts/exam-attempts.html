@@ -105,11 +105,12 @@
                     {{ tile.chip.text }}
                   </span>
                 </div>
-                <!-- Ein Button: ohne Versuche "Eintragen", danach "Bearbeiten" (dort auch weitere Versuche) -->
+                <!-- Ein Button: ohne Versuche "Eintragen", nach einem Fehlversuch "Noch einen Versuch eintragen",
+                     sonst "Bearbeiten". Die letzten beiden oeffnen denselben Dialog. -->
                 @if (tile.attempts.length > 0) {
                   <button type="button" class="pi-btn pi-btn--secondary pi-btn--sm" (click)="editAttempts(tile)"
-                    [attr.aria-label]="'Versuche bearbeiten von ' + tile.module.name">
-                    Bearbeiten
+                    [attr.aria-label]="(tile.canAddAttempt ? 'Noch einen Versuch eintragen für ' : 'Versuche bearbeiten von ') + tile.module.name">
+                    {{ tile.canAddAttempt ? 'Noch einen Versuch eintragen' : 'Bearbeiten' }}
                   </button>
                 } @else {
                   <button type="button" class="pi-btn pi-btn--primary pi-btn--sm" (click)="addAttempt(tile.module)"

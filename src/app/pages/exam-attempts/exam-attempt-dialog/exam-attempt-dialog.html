@@ -40,7 +40,7 @@
             <option [value]="option.id" [selected]="option.id === attempt()?.id">{{ getAttemptLabel(option) }}</option>
           }
           @if (data.canAddAttempt) {
-            <option value="">Neuer Versuch</option>
+            <option value="" [selected]="attempt() === null">Neuer Versuch</option>
           }
         </select>
       </label>

@@ -186,7 +186,7 @@ export class ExamAttempts implements OnInit {
   editAttempts({ module, attempts, canAddAttempt }: ModuleTile): void {
     this.examAttemptDialog
       .open({
-        title: 'Versuche bearbeiten',
+        title: canAddAttempt ? 'Noch einen Versuch eintragen' : 'Versuche bearbeiten',
         grades: this.grades(),
         module,
         isPlanned: true,

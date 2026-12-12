@@ -67,8 +67,8 @@ describe('ExamAttemptDialog', () => {
     expect(fixture.componentInstance.result()!.request).toEqual({ grade: null, passed: false });
   });
 
-  it('zeigt beim Bearbeiten zuerst den letzten Versuch mit seiner Note', () => {
-    open({ attempts });
+  it('zeigt zuerst den letzten Versuch mit seiner Note, wenn kein neuer moeglich ist', () => {
+    open({ attempts, canAddAttempt: false });
 
     expect(select('attempt')!.value).toBe('8');
     expect(select('grade')!.value).toBe('4');
@@ -87,10 +87,10 @@ describe('ExamAttemptDialog', () => {
     });
   });
 
-  it('bietet beim Bearbeiten einen neuen Versuch an, wenn noch einer moeglich ist', () => {
+  it('startet mit einem neuen Versuch, wenn noch einer moeglich ist', () => {
     open({ attempts, canAddAttempt: true });
 
-    choose('attempt', '');
+    expect(select('attempt')!.selectedOptions[0].textContent).toBe('Neuer Versuch');
     expect(select('grade')!.value).toBe('');
     expect(saveButton().disabled).toBe(true);
     expect(el().querySelector('.delete')).toBeNull();

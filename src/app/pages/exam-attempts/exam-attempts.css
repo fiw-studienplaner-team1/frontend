@@ -38,10 +38,10 @@
   font-weight: 400;
 }
 
-/* Gleiche Spalten fuer die Ueberschriften und jede Kachel */
+/* Gleiche Spalten fuer die Ueberschriften und jede Kachel. Rechts mehr Platz fuer Punkte, Status und Button */
 .tile {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 2fr 3fr;
   align-items: center;
   gap: var(--pi-space-3);
 }
@@ -143,7 +143,7 @@
   background: var(--pi-chart-track);
 }
 
-/* Eintragen und Bearbeiten gleich breit, damit die Buttons untereinander stehen */
+/* Eintragen und Bearbeiten gleich breit. Der laengere Button nach einem Fehlversuch darf breiter sein */
 .state .pi-btn {
   justify-content: center;
   min-width: 112px;

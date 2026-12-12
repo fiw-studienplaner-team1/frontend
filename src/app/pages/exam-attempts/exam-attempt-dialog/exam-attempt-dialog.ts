@@ -41,8 +41,11 @@ export class ExamAttemptDialog {
   readonly data = inject<ExamAttemptDialogData>(MAT_DIALOG_DATA);
 
   semesterPlanId = signal<number | null>(null);
-  // Versuch, der bearbeitet wird: zuerst der letzte. null = neuer Versuch
-  attempt = signal<ExamAttempt | null>(this.data.attempts?.at(-1) ?? null);
+  // Versuch, der bearbeitet wird. null = neuer Versuch, damit startet der Dialog, solange noch einer moeglich ist.
+  // Sonst startet er mit dem letzten Versuch.
+  attempt = signal<ExamAttempt | null>(
+    this.data.canAddAttempt ? null : (this.data.attempts?.at(-1) ?? null),
+  );
   // Werden neu vorbelegt, sobald ein anderer Versuch gewaehlt wird
   grade = linkedSignal<number | null>(() => this.attempt()?.grade ?? null);
   passed = linkedSignal<boolean | null>(() => this.attempt()?.passed ?? null);
