@@ -106,7 +106,7 @@
   min-width: 106px;
 }
 
-/* Punkt und darunter die Note */
+/* Punkt und darunter die Note oder ✓ / ✗ */
 .attempt {
   display: flex;
   flex-direction: column;
@@ -115,7 +115,7 @@
   width: 22px;
 }
 
-.grade {
+.label {
   font-size: var(--pi-text-xs);
   font-weight: 600;
   line-height: 1.2;

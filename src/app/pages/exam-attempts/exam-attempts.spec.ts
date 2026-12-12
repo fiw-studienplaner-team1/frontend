@@ -134,7 +134,7 @@ describe('ExamAttempts', () => {
       load([module], [{ ...overview, usedAttempts: 1, remainingAttempts: 3, examAttempts: [failed] }]);
 
       expect(dots(0)).toEqual(['failed', 'open', 'open', 'open']);
-      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 von 4 Versuchen genutzt, Noten: 5,0');
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 von 4 Versuchen genutzt, Ergebnisse: 5,0');
     });
 
     it('zeigt unter jedem genutzten Versuch die Note', () => {
@@ -157,14 +157,19 @@ describe('ExamAttempts', () => {
       expect(tiles()[1].querySelector('.dots')!.getAttribute('aria-label')).toBe('0 von 4 Versuchen genutzt');
     });
 
-    it('zeigt bei unbenoteten Modulen nur die genutzten Versuche', () => {
+    it('zeigt bei unbenoteten Modulen nur die genutzten Versuche, darunter ✓ oder ✗', () => {
+      const ungraded = [{ ...failed, grade: null }, { ...passed, grade: null }];
       load(
         [{ ...module, gradable: false }],
-        [{ ...overview, gradable: false, remainingAttempts: null, examAttempts: [{ ...failed, grade: null }] }],
+        [{ ...overview, gradable: false, usedAttempts: 2, remainingAttempts: null, examAttempts: ungraded }],
       );
 
-      expect(dots(0)).toEqual(['failed']);
-      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 Versuch genutzt');
+      expect(dots(0)).toEqual(['failed', 'passed']);
+      const labels = Array.from(tiles()[0].querySelectorAll('.attempt')).map((a) => a.textContent!.trim());
+      expect(labels).toEqual(['✗', '✓']);
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe(
+        '2 Versuche genutzt, Ergebnisse: nicht bestanden und bestanden',
+      );
     });
   });
 

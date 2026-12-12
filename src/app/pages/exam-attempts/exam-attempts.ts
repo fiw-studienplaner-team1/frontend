@@ -32,7 +32,7 @@ type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
 // Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
 interface AttemptDot {
   style: 'passed' | 'failed' | 'open' | 'locked';
-  grade: string | null; // z. B. "1,3", null bei offenen Versuchen und unbenoteten Modulen
+  label: string | null; // Note (z. B. "1,3") oder bei unbenoteten Modulen ✓ / ✗, null bei offenen Versuchen
 }
 
 // Alles, was eine Modul-Kachel anzeigt
@@ -40,7 +40,7 @@ interface ModuleTile {
   module: Module;
   chip: StatusChip;
   dots: AttemptDot[];
-  usageText: string; // fuer Screenreader statt der Punkte, z. B. "1 von 4 Versuchen genutzt, Noten: 5,0"
+  usageText: string; // fuer Screenreader statt der Punkte, z. B. "1 von 4 Versuchen genutzt, Ergebnisse: 5,0"
   attempts: ExamAttempt[];
   isCritical: boolean; // nur noch ein Versuch uebrig
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
@@ -327,15 +327,15 @@ export class ExamAttempts implements OnInit {
   private createDots(module: Module, overview?: ModuleExamOverview): AttemptDot[] {
     if (!overview) {
       const max = module.gradable ? (this.maxAttempts() ?? 0) : 0;
-      return Array<AttemptDot>(max).fill({ style: 'open', grade: null });
+      return Array<AttemptDot>(max).fill({ style: 'open', label: null });
     }
     const used = overview.examAttempts.map(({ passed, grade }): AttemptDot => ({
       style: passed ? 'passed' : 'failed',
-      grade: grade === null ? null : formatGrade(grade),
+      label: grade === null ? (passed ? '✓' : '✗') : formatGrade(grade),
     }));
     const unused: AttemptDot = {
       style: overview.moduleExamStatus === 'BESTANDEN' ? 'locked' : 'open',
-      grade: null,
+      label: null,
     };
     return [...used, ...Array<AttemptDot>(overview.remainingAttempts ?? 0).fill(unused)];
   }
@@ -346,10 +346,11 @@ export class ExamAttempts implements OnInit {
     const attempts = used === 1 ? 'Versuch' : 'Versuche';
     const usage =
       max === null ? `${used} ${attempts} genutzt` : `${used} von ${max} Versuchen genutzt`;
-    const grades = (overview?.examAttempts ?? []).flatMap(({ grade }) =>
-      grade === null ? [] : [formatGrade(grade)],
+    // Note oder bei unbenoteten Modulen das Ergebnis in Worten
+    const results = (overview?.examAttempts ?? []).map(({ grade, passed }) =>
+      grade === null ? (passed ? 'bestanden' : 'nicht bestanden') : formatGrade(grade),
     );
-    return grades.length > 0 ? `${usage}, Noten: ${grades.join(' und ')}` : usage;
+    return results.length > 0 ? `${usage}, Ergebnisse: ${results.join(' und ')}` : usage;
   }
 
   // Ohne overview gibt es fuer das Modul noch keinen Versuch

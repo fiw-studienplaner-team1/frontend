@@ -86,13 +86,13 @@
               <div class="state">
                 <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
                 <div class="status">
-                  <!-- Ein Punkt pro Versuch, darunter die Note. Screenreader lesen stattdessen den Text -->
+                  <!-- Ein Punkt pro Versuch, darunter die Note oder ✓ / ✗. Screenreader lesen stattdessen den Text -->
                   <span class="dots" role="img" [attr.aria-label]="tile.usageText">
                     @for (dot of tile.dots; track $index) {
                       <span class="attempt">
                         <span class="dot" [class]="'dot-' + dot.style"></span>
-                        @if (dot.grade) {
-                          <span class="grade">{{ dot.grade }}</span>
+                        @if (dot.label) {
+                          <span class="label">{{ dot.label }}</span>
                         }
                       </span>
                     }
