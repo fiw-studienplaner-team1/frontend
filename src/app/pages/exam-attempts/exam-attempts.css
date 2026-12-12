@@ -103,7 +103,22 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-width: 74px;
+  min-width: 106px;
+}
+
+/* Punkt und darunter die Note */
+.attempt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 22px;
+}
+
+.grade {
+  font-size: var(--pi-text-xs);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .dot {

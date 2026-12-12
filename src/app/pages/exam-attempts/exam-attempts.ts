@@ -6,6 +6,7 @@ import {
   ExamAttempt,
   ExamAttemptRequest,
   ModuleExamOverview,
+  formatGrade,
   getBlockedReason,
   getMaxAttempts,
 } from '../../models/exam-attempt';
@@ -29,14 +30,17 @@ interface StatusChip {
 type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
 
 // Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
-type AttemptDot = 'passed' | 'failed' | 'open' | 'locked';
+interface AttemptDot {
+  style: 'passed' | 'failed' | 'open' | 'locked';
+  grade: string | null; // z. B. "1,3", null bei offenen Versuchen und unbenoteten Modulen
+}
 
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
   module: Module;
   chip: StatusChip;
   dots: AttemptDot[];
-  usageText: string; // z. B. "2 von 4 Versuchen genutzt", fuer Screenreader statt der Punkte
+  usageText: string; // fuer Screenreader statt der Punkte, z. B. "1 von 4 Versuchen genutzt, Noten: 5,0"
   attempts: ExamAttempt[];
   isCritical: boolean; // nur noch ein Versuch uebrig
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
@@ -323,12 +327,16 @@ export class ExamAttempts implements OnInit {
   private createDots(module: Module, overview?: ModuleExamOverview): AttemptDot[] {
     if (!overview) {
       const max = module.gradable ? (this.maxAttempts() ?? 0) : 0;
-      return Array<AttemptDot>(max).fill('open');
+      return Array<AttemptDot>(max).fill({ style: 'open', grade: null });
     }
-    const used = overview.examAttempts.map((attempt): AttemptDot =>
-      attempt.passed ? 'passed' : 'failed',
-    );
-    const unused: AttemptDot = overview.moduleExamStatus === 'BESTANDEN' ? 'locked' : 'open';
+    const used = overview.examAttempts.map(({ passed, grade }): AttemptDot => ({
+      style: passed ? 'passed' : 'failed',
+      grade: grade === null ? null : formatGrade(grade),
+    }));
+    const unused: AttemptDot = {
+      style: overview.moduleExamStatus === 'BESTANDEN' ? 'locked' : 'open',
+      grade: null,
+    };
     return [...used, ...Array<AttemptDot>(overview.remainingAttempts ?? 0).fill(unused)];
   }
 
@@ -336,7 +344,12 @@ export class ExamAttempts implements OnInit {
     const used = overview?.usedAttempts ?? 0;
     const max = overview ? getMaxAttempts(overview) : module.gradable ? this.maxAttempts() : null;
     const attempts = used === 1 ? 'Versuch' : 'Versuche';
-    return max === null ? `${used} ${attempts} genutzt` : `${used} von ${max} Versuchen genutzt`;
+    const usage =
+      max === null ? `${used} ${attempts} genutzt` : `${used} von ${max} Versuchen genutzt`;
+    const grades = (overview?.examAttempts ?? []).flatMap(({ grade }) =>
+      grade === null ? [] : [formatGrade(grade)],
+    );
+    return grades.length > 0 ? `${usage}, Noten: ${grades.join(' und ')}` : usage;
   }
 
   // Ohne overview gibt es fuer das Modul noch keinen Versuch

@@ -134,7 +134,14 @@ describe('ExamAttempts', () => {
       load([module], [{ ...overview, usedAttempts: 1, remainingAttempts: 3, examAttempts: [failed] }]);
 
       expect(dots(0)).toEqual(['failed', 'open', 'open', 'open']);
-      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 von 4 Versuchen genutzt');
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe('1 von 4 Versuchen genutzt, Noten: 5,0');
+    });
+
+    it('zeigt unter jedem genutzten Versuch die Note', () => {
+      load([module], [{ ...overview, usedAttempts: 2, remainingAttempts: 2, examAttempts: [failed, passed] }]);
+
+      const grades = Array.from(tiles()[0].querySelectorAll('.attempt')).map((a) => a.textContent!.trim());
+      expect(grades).toEqual(['5,0', '1,3', '', '']);
     });
 
     it('graut nach dem Bestehen die uebrigen Punkte aus', () => {
@@ -153,7 +160,7 @@ describe('ExamAttempts', () => {
     it('zeigt bei unbenoteten Modulen nur die genutzten Versuche', () => {
       load(
         [{ ...module, gradable: false }],
-        [{ ...overview, gradable: false, remainingAttempts: null, examAttempts: [failed] }],
+        [{ ...overview, gradable: false, remainingAttempts: null, examAttempts: [{ ...failed, grade: null }] }],
       );
 
       expect(dots(0)).toEqual(['failed']);
