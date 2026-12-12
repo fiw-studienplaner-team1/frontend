@@ -12,14 +12,14 @@
         </svg>
         <span>
           <strong>Das Modul ist noch nicht eingeplant.</strong>
-          @if (data.assignableSemesterPlans.length > 0) {
+          @if (mustChooseSemester) {
             Wähle das Semester der Prüfung. Das Modul wird beim Speichern dort eingeplant.
           } @else {
-            Lege zuerst im Modulplaner ein passendes Semester an.
+            Beim Speichern wird das nächste passende Semester angelegt und das Modul dort eingeplant.
           }
         </span>
       </p>
-      @if (data.assignableSemesterPlans.length > 0) {
+      @if (mustChooseSemester) {
         <label class="pi-field">
           Semester
           <select class="pi-select" name="semesterPlan" (change)="onSemesterPlanChange($event)">

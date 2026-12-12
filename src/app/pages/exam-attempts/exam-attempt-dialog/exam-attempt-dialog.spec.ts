@@ -133,11 +133,13 @@ describe('ExamAttemptDialog', () => {
     expect(fixture.componentInstance.result()!.semesterPlanId).toBe(5);
   });
 
-  it('verweist auf den Modulplaner, wenn es kein passendes Semester gibt', () => {
+  it('laesst ohne passendes Semester speichern und sagt, dass eins angelegt wird', () => {
     open({ isPlanned: false });
     choose('grade', '1');
 
-    expect(text()).toContain('Lege zuerst im Modulplaner ein passendes Semester an');
-    expect(saveButton().disabled).toBe(true);
+    expect(text()).toContain('wird das nächste passende Semester angelegt');
+    expect(select('semesterPlan')).toBeNull();
+    expect(saveButton().disabled).toBe(false);
+    expect(fixture.componentInstance.result()!.semesterPlanId).toBeNull();
   });
 });

@@ -330,6 +330,32 @@ describe('ExamAttempts', () => {
       load([unplannedModule], []);
     });
 
+    it('legt ein Semester an, wenn es kein passendes gibt, und plant das Modul dort ein', () => {
+      load([{ ...unplannedModule, cycle: 'SOSE' }], []);
+      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+
+      button(0).click();
+      const createPlan = () => httpMock.expectOne({ method: 'POST', url: `${API_URL}/semesterplans` });
+      createPlan().flush({ ...plans[0], id: 8, semesterLabel: 'WiSe 2027/28' }); // passt nicht zum Turnus
+      createPlan().flush({ ...plans[1], id: 9, semesterLabel: 'SoSe 2028' });
+      httpMock.expectOne(`${API_URL}/semesterplans/9/enrollments`).flush({ id: 99 });
+      httpMock.expectOne(`${API_URL}/semesterplans/9/enrollments/99/exam-attempts`).flush({});
+      load([unplannedModule], []);
+    });
+
+    it('zeigt den Fehler und laedt neu, wenn das Einplanen scheitert', () => {
+      load([unplannedModule], []);
+      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
+
+      button(0).click();
+      httpMock
+        .expectOne(enrollUrl)
+        .flush({ message: 'Nicht angeboten.' }, { status: 409, statusText: 'Conflict' });
+
+      expect(snackBar.messages).toEqual(['Nicht angeboten.']);
+      load([unplannedModule], []);
+    });
+
     it('sagt, dass das Modul eingeplant wurde, wenn danach der Versuch scheitert', () => {
       load([unplannedModule], []);
       dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { filter, forkJoin, switchMap } from 'rxjs';
+import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import {
   ExamAttempt,
   ExamAttemptRequest,
@@ -234,31 +234,58 @@ export class ExamAttempts implements OnInit {
           next: () => this.showMessageAndReload('Versuch wurde eingetragen.'),
           error: (err: HttpErrorResponse) => this.showSaveError(err),
         });
-    } else if (newPlanId !== null) {
+    } else {
       this.enrollAndSaveAttempt(module, newPlanId, request);
     }
   }
 
-  // Modul ist noch nicht eingeplant: erst einplanen, dann den Versuch zur neuen Belegung eintragen
-  private enrollAndSaveAttempt(module: Module, planId: number, request: ExamAttemptRequest): void {
+  // Modul ist noch nicht eingeplant: erst einplanen, dann den Versuch zur neuen Belegung eintragen.
+  // newPlanId null = es gibt noch kein passendes Semester, dann wird es vorher angelegt.
+  private enrollAndSaveAttempt(
+    module: Module,
+    newPlanId: number | null,
+    request: ExamAttemptRequest,
+  ): void {
     let isEnrolled = false;
-    this.semesterPlanApi
-      .createEnrollment(planId, module.id)
+    const planId$ = newPlanId === null ? this.createSuitablePlan(module) : of(newPlanId);
+    planId$
       .pipe(
-        switchMap((enrollment) => {
-          isEnrolled = true;
-          return this.examAttemptApi.createExamAttempt(planId, enrollment.id, request);
-        }),
+        switchMap((planId) =>
+          this.semesterPlanApi.createEnrollment(planId, module.id).pipe(
+            switchMap((enrollment) => {
+              isEnrolled = true;
+              return this.examAttemptApi.createExamAttempt(planId, enrollment.id, request);
+            }),
+          ),
+        ),
       )
       .subscribe({
         next: () => this.showMessageAndReload('Modul wurde eingeplant und Versuch eingetragen.'),
-        error: (err: HttpErrorResponse) =>
-          isEnrolled
-            ? this.showMessageAndReload(
-                'Das Modul wurde eingeplant, aber der Versuch konnte nicht eingetragen werden.',
-              )
-            : this.showSaveError(err),
+        error: (err: HttpErrorResponse) => {
+          if (isEnrolled) {
+            this.showMessageAndReload(
+              'Das Modul wurde eingeplant, aber der Versuch konnte nicht eingetragen werden.',
+            );
+            return;
+          }
+          this.showSaveError(err);
+          this.loadModules(); // vielleicht wurde schon ein Semester angelegt
+        },
       });
+  }
+
+  // Legt das naechste Semester an, in dem das Modul angeboten wird, und liefert die id des Plans.
+  // Das Backend legt immer das naechste Semester an. WiSe und SoSe wechseln sich ab:
+  // Passt das erste nicht zum Turnus, passt das zweite.
+  private createSuitablePlan(module: Module): Observable<number> {
+    return this.semesterPlanApi.createSemesterPlan().pipe(
+      switchMap((plan) =>
+        fitsCycle(module.cycle, plan.semesterLabel)
+          ? of(plan)
+          : this.semesterPlanApi.createSemesterPlan(),
+      ),
+      map((plan) => plan.id!), // ein angelegter Plan hat immer eine id
+    );
   }
 
   // Ist ein Modul mehrfach eingeplant (Wiederholung), gehoert ein neuer Versuch zur letzten Belegung

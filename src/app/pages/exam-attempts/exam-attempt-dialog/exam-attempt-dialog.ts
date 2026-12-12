@@ -22,7 +22,9 @@ export interface ExamAttemptDialogData {
 }
 
 export interface ExamAttemptDialogResult {
-  semesterPlanId: number | null; // nur gesetzt, wenn das Modul erst noch eingeplant werden muss
+  // Gewaehlter Plan, wenn das Modul erst noch eingeplant werden muss. null = schon eingeplant oder es gibt
+  // noch kein passendes Semester, dann legt die Seite eins an.
+  semesterPlanId: number | null;
   attempt: ExamAttempt | null; // bearbeiteter Versuch, null beim Eintragen
   request: ExamAttemptRequest | null; // null = Versuch loeschen
 }
@@ -51,13 +53,16 @@ export class ExamAttemptDialog {
   // Beim Bearbeiten gibt es schon eine Belegung, also nur beim Eintragen relevant
   readonly mustBePlanned = !this.data.isPlanned && !this.data.attempts;
 
+  // Ohne passendes Semester gibt es nichts auszuwaehlen
+  readonly mustChooseSemester = this.mustBePlanned && this.data.assignableSemesterPlans.length > 0;
+
   // Fertige Eingabe, null solange etwas fehlt (dann ist "Speichern" gesperrt)
   result = computed<ExamAttemptDialogResult | null>(() => {
-    if (this.mustBePlanned && this.semesterPlanId() === null) return null;
+    if (this.mustChooseSemester && this.semesterPlanId() === null) return null;
     const { gradable } = this.data.module;
     if ((gradable ? this.grade() : this.passed()) === null) return null;
     return {
-      semesterPlanId: this.mustBePlanned ? this.semesterPlanId() : null,
+      semesterPlanId: this.semesterPlanId(),
       attempt: this.attempt(),
       request: gradable
         ? { grade: this.grade(), passed: null }
