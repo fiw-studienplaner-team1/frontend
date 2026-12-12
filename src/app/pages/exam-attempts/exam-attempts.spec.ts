@@ -201,7 +201,7 @@ describe('ExamAttempts', () => {
   const cases: [string, string, Partial<ModuleExamOverview>][] = [
     ['Bestanden', 'success', { moduleExamStatus: 'BESTANDEN' }],
     ['Endgültig nicht bestanden', 'error', { moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN' }],
-    ['Letzter Versuch', 'warning', { remainingAttempts: 1, critical: true }],
+    ['Kritisch – letzter Versuch', 'warning', { remainingAttempts: 1, critical: true }],
     ['Noch nicht bestanden', 'info', { gradable: false, remainingAttempts: null }],
   ];
   for (const [label, style, changes] of cases) {

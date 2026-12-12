@@ -395,7 +395,7 @@ export class ExamAttempts implements OnInit {
       return { text: 'Endgültig nicht bestanden', iconPath: CROSS_ICON, style: 'error' };
     }
     if (state === 'CRITICAL') {
-      return { text: 'Letzter Versuch', iconPath: WARNING_ICON, style: 'warning' };
+      return { text: 'Kritisch – letzter Versuch', iconPath: WARNING_ICON, style: 'warning' };
     }
     // Unbenotete Module haben keine Begrenzung (remainingAttempts ist null)
     const text =
