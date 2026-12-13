@@ -5,9 +5,11 @@ import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { ModuleCatalog } from './module-catalog';
 import { By } from '@angular/platform-browser';
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { of } from 'rxjs';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 import { SemesterPlanApi } from '../../../services/semester-plan-api';
+import { DragState } from '../../../shared/drag-state/drag-state';
 
 // Der EnrollButton im Katalog plant selbst im Backend ein; der Fake merkt sich die Aufrufe
 class FakeSemesterPlanApi {
@@ -25,8 +27,8 @@ const katalog: Module[] = [
 ];
 
 const plaene = [
-  { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [] },
-  { id: 200, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [] },
+  { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [], locked: false },
+  { id: 200, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [], locked: false },
 ] as SemesterPlan[];
 
 describe('ModuleCatalog', () => {
@@ -157,6 +159,22 @@ describe('ModuleCatalog', () => {
 
       expect(api.enrollCalls).toEqual([[200, 2]]);
       expect(emitted).toBe(1);
+    });
+  });
+
+  describe('Drag-and-Drop (DragState)', () => {
+    it('meldet beim Start des Ziehens eines Moduls isDragging() = true, beim Ende wieder false', () => {
+      setup();
+      const dragState = TestBed.inject(DragState);
+      const cdkDrag = fixture.debugElement.query(By.directive(CdkDrag)).injector.get(CdkDrag);
+
+      expect(dragState.isDragging()).toBe(false);
+
+      cdkDrag.started.emit({ source: cdkDrag } as any);
+      expect(dragState.isDragging()).toBe(true);
+
+      cdkDrag.ended.emit({ source: cdkDrag } as any);
+      expect(dragState.isDragging()).toBe(false);
     });
   });
 });
