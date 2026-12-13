@@ -10,6 +10,7 @@ import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
+import { DragState } from '../../../shared/drag-state/drag-state';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
 // Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
@@ -36,6 +37,8 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 })
 export class SemesterPlanCard {
   private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+  // Hover/Klicks auf Module in einem gesperrten Semesterplan sollen ignoriert werden.
+  readonly dragState = inject(DragState);
 
   plan = input.required<SemesterPlan>();
   // Ziele fuer "Verschieben" (ohne Luecken)
@@ -89,8 +92,8 @@ export class SemesterPlanCard {
       (targetPlan) => targetPlan.id !== this.plan().id && fitsCycle(cycle, targetPlan.semesterLabel));
   }
 
-  // Zusaetzliche Absicherung zu cdkDropListDisabled - verhindert das Eintreten in ein
-  // gesperrtes Semester explizit, unabhaengig vom CDK-internen disabled-Handling.
+  // Zusaetzliche Absicherung zu cdkDropListDisabled - verhindert das Eintreten in einen
+  // gesperrten Semesterplan explizit, unabhaengig vom CDK-internen disabled-Handling.
   canEnterDropList = (): boolean => this.plan().id !== null && !this.plan().locked;
 
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist

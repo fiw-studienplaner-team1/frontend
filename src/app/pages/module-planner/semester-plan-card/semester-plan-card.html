@@ -62,7 +62,7 @@
             }
 
             @if (plan().id !== null) {
-                <button mat-icon-button class="toggle-locked"
+                <button mat-icon-button class="toggle-locked" [class.locked]="plan().locked"
                     [matTooltip]="lockTooltip()"
                     [attr.aria-label]="lockAriaLabel()"
                     (click)="toggleLocked.emit()">
@@ -81,13 +81,16 @@
         </div>
     </div>
 
-    <mat-card-content>
+    <mat-card-content [class.drag-interaction-blocked]="plan().locked && dragState.isDragging()">
         @if (plan().modules.length === 0) {
             <p class="hint drop-hint">Noch keine Module geplant.</p>
         } @else {
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
-                    <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" [cdkDragDisabled]="plan().locked">
+                    <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" 
+                    [cdkDragDisabled]="plan().locked"
+                    (cdkDragStarted)="dragState.startDragging()"
+                    (cdkDragEnded)="dragState.stopDragging()">
                     <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
                          Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                     <a matListItemTitle class="module-link"
