@@ -359,7 +359,7 @@ private runClearAllEnrollments(): void {
     },
     error: (err: HttpErrorResponse) => {
       this.loadSemesterPlans();
-      this.errorSnackbar.showError(err, 'Pläne konnte nicht geleert werden.');
+      this.errorSnackbar.showError(err, 'Semesterpläne konnten nicht geleert werden.');
     },
   });
 }

@@ -121,9 +121,11 @@
                             }
                         </mat-menu>
                     }
-                    <button mat-button [disabled]="plan().locked" (click)="deleteEnrollment.emit(enrollment)">
-                        Entfernen
-                    </button>
+                    <span [matTooltip]="plan().locked ? 'Semesterplan ist gesperrt - Entfernen nicht möglich.' : ''">
+                        <button mat-button [disabled]="plan().locked" (click)="deleteEnrollment.emit(enrollment)">
+                            Entfernen
+                        </button>
+                    </span>
                 </span>
             </mat-list-item>
             }
