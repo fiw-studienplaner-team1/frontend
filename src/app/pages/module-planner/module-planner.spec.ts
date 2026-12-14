@@ -3,7 +3,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
-import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { Enrollment, SemesterPlan } from '../../models/semester-plan';
 import { Module } from '../../models/module';
@@ -45,6 +45,28 @@ const planMitZweiModulenLetztes = {
     { id: 21, moduleId: 1, moduleName: 'Modul D1', ects: 5, weeklyHours: 4 },
     { id: 22, moduleId: 2, moduleName: 'Modul D2', ects: 4, weeklyHours: 4 },
   ],
+} as unknown as SemesterPlan;
+
+// NEU: Fixtures fuer die Sperr-Tests (Task #228) - "as unknown as" wie oben, damit nicht
+// jedes bestehende Fixture um locked/hasExamAttempt ergaenzt werden muss.
+const planGesperrtLeer = { id: 404, semesterLabel: 'Semester E', modules: [], locked: true } as unknown as SemesterPlan;
+const planGesperrtMitModulen = {
+  id: 405,
+  semesterLabel: 'Semester F',
+  locked: true,
+  modules: [{ id: 23, moduleId: 1, moduleName: 'Modul F1', ects: 5, weeklyHours: 4, hasExamAttempt: false }],
+} as unknown as SemesterPlan;
+const planUngesperrtOhneEntfernbareModule = {
+  id: 406,
+  semesterLabel: 'Semester G',
+  locked: false,
+  modules: [{ id: 24, moduleId: 2, moduleName: 'Modul G1', ects: 5, weeklyHours: 4, hasExamAttempt: true }],
+} as unknown as SemesterPlan;
+const planUngesperrtMitEntfernbaremModul = {
+  id: 407,
+  semesterLabel: 'Semester H',
+  locked: false,
+  modules: [{ id: 25, moduleId: 1, moduleName: 'Modul H1', ects: 5, weeklyHours: 4, hasExamAttempt: false }],
 } as unknown as SemesterPlan;
 
 class FakeApi {
@@ -105,6 +127,21 @@ class FakeApi {
   deleteSemesterPlanById(planId: number) {
     this.deleteSemesterPlanCalls.push(planId);
     return this.deleteSemesterPlan$;
+  }
+
+  // NEU (Task #228): Sperren/Entsperren und globales Leeren
+  setLocked$: Observable<SemesterPlan> = of({ id: 100, semesterLabel: 'Semester 1', modules: [], locked: true } as unknown as SemesterPlan);
+  setLockedCalls: [number, boolean][] = [];
+  setLocked(planId: number, locked: boolean) {
+    this.setLockedCalls.push([planId, locked]);
+    return this.setLocked$;
+  }
+
+  clearEnrollments$: Observable<ClearEnrollmentsResponse> = of({ removedCount: 0 });
+  clearEnrollmentsCalls = 0;
+  clearEnrollments() {
+    this.clearEnrollmentsCalls++;
+    return this.clearEnrollments$;
   }
 }
 
@@ -334,6 +371,16 @@ describe('ModulePlanner', () => {
       cards(fixture)[1].deleteSemesterPlan.emit();
 
       expect(spy).toHaveBeenCalledWith(plaene[1]);
+    });
+
+    // NEU (Task #228): Schloss-Icon der Kachel meldet toggleLocked an den Modulplaner
+    it('ruft toggleLocked auf, wenn eine Semesterkachel "toggleLocked" meldet', () => {
+      const { component, fixture } = setup();
+      const spy = vi.spyOn(component, 'toggleLocked');
+
+      cards(fixture)[0].toggleLocked.emit();
+
+      expect(spy).toHaveBeenCalledWith(plaene[0]);
     });
   });
 
@@ -709,6 +756,14 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
       expect(component.getTrashAction(planMitZweiModulenLetztes)).toBe('clearAndOrDeleteSemesterPlan');
     });
+
+    // NEU (Task #228): gesperrte Semester sind immer "disabled", egal ob leer, letztes oder mit Modulen -
+    // schliesst die Luecke aus der PR-Review zu #127 (Trash-Icon muss bei gesperrten Plaenen komplett aus sein).
+    it('ist bei einem gesperrten Semester immer "disabled" - leer, letztes oder mit Modulen', () => {
+      const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen, planGesperrtLeer]); });
+      expect(component.getTrashAction(planGesperrtMitModulen)).toBe('disabled');
+      expect(component.getTrashAction(planGesperrtLeer)).toBe('disabled'); // auch als letztes, leeres Semester
+    });
   });
 
   describe('Muelleimer-Klick (onTrashClick)', () => {
@@ -793,7 +848,7 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => { a.plans$ = of([planMitZweiModulenLetztes]); });
       component.confirmClearAndOrDeleteSemesterPlan(planMitZweiModulenLetztes);
       expect(clearDialog.confirmed).toEqual([{
-        title: 'Semester leeren oder ganz entfernen',
+        title: 'Semesterplan leeren oder ganz entfernen',
         message: 'Möchtest du alle Module aus dem Semesterplan für das Semester D entfernen oder auch den Semesterplan mit entfernen?',
       }]);
     });
@@ -930,6 +985,143 @@ describe('ModulePlanner', () => {
 
       expect(api.enrollCalls).toEqual([]);
       expect(api.moveCalls).toEqual([]);
+    });
+  });
+
+  // NEU (ganzer Block, Task #228): Sperren/Entsperren eines einzelnen Semesters ueber das Schloss-Icon
+  describe('Sperren (toggleLocked)', () => {
+    it('sperrt ein ungesperrtes Semester, zeigt Snackbar und laedt neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+
+      component.toggleLocked(plaene[0]); // plaene[0].locked ist nicht gesetzt -> falsy, also "sperren"
+
+      expect(api.setLockedCalls).toEqual([[100, true]]);
+      expect(snack.messages).toEqual(['Der Semesterplan für Semester 1 wurde gesperrt.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('entsperrt ein gesperrtes Semester und zeigt die passende Snackbar', () => {
+      const { component } = setup((a) => { a.plans$ = of([planGesperrtLeer]); });
+
+      component.toggleLocked(planGesperrtLeer);
+
+      expect(api.setLockedCalls).toEqual([[404, false]]);
+      expect(snack.messages).toEqual(['Der Semesterplan für Semester E wurde entsperrt.']);
+    });
+
+    it('tut nichts bei einer Luecke', () => {
+      const gap = { id: null, semesterLabel: 'Semester X', modules: [] } as unknown as SemesterPlan;
+      const { component } = setup();
+
+      component.toggleLocked(gap);
+
+      expect(api.setLockedCalls.length).toBe(0);
+    });
+
+    it('zeigt bei einem Fehler die Backend-Meldung und laedt nicht neu', () => {
+      const { component } = setup((a) => {
+        a.setLocked$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Geht nicht' } }));
+      });
+      const vorher = api.semesterPlanLoads;
+
+      component.toggleLocked(plaene[0]);
+
+      expect(snack.messages).toEqual(['Geht nicht']);
+      expect(api.semesterPlanLoads).toBe(vorher);
+    });
+  });
+
+  // NEU (ganzer Block, Task #228): Deaktivierungs-Bedingung und Aufruf des globalen "Plan leeren"-Buttons
+  describe('Plan leeren (canClearEnrollments/confirmClearEnrollments)', () => {
+    it('ist aktiv, wenn mindestens eine ungesperrte Belegung ohne Pruefungsversuch existiert', () => {
+      const { component } = setup((a) => { a.plans$ = of([planUngesperrtMitEntfernbaremModul]); });
+      expect(component.canClearEnrollments()).toBe(true);
+    });
+
+    it('ist inaktiv, wenn alle Plaene gesperrt sind', () => {
+      const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });
+      expect(component.canClearEnrollments()).toBe(false);
+    });
+
+    it('ist inaktiv, wenn alle Belegungen bereits einen Pruefungsversuch haben', () => {
+      const { component } = setup((a) => { a.plans$ = of([planUngesperrtOhneEntfernbareModule]); });
+      expect(component.canClearEnrollments()).toBe(false);
+    });
+
+    it('ist inaktiv, wenn es gar keine Plaene oder Belegungen gibt', () => {
+      const { component } = setup((a) => { a.plans$ = of([planLeerLetztes]); });
+      expect(component.canClearEnrollments()).toBe(false);
+    });
+
+    it('oeffnet die Sicherheitsabfrage und leert danach ueber den Bulk-Endpunkt', () => {
+      const { component } = setup(
+        (a) => {
+          a.plans$ = of([planUngesperrtMitEntfernbaremModul]);
+          a.clearEnrollments$ = of({ removedCount: 1 });
+        },
+      );
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmClearEnrollments();
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(api.clearEnrollmentsCalls).toBe(1);
+      expect(snack.messages).toEqual(['Deine Semesterpläne wurden geleert.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('tut nichts, wenn es nichts zu leeren gibt', () => {
+      const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });
+
+      component.confirmClearEnrollments();
+
+      expect(confirmService.confirmed.length).toBe(0);
+      expect(api.clearEnrollmentsCalls).toBe(0);
+    });
+
+    it('leert NICHT, wenn die Sicherheitsabfrage abgebrochen wird', () => {
+      const { component } = setup(
+        (a) => { a.plans$ = of([planUngesperrtMitEntfernbaremModul]); },
+        (c) => { c.result$ = of(false); },
+      );
+
+      component.confirmClearEnrollments();
+
+      expect(api.clearEnrollmentsCalls).toBe(0);
+    });
+
+    it('zeigt bei einem Fehler die Backend-Meldung und laedt trotzdem neu', () => {
+      const { component } = setup((a) => {
+        a.plans$ = of([planUngesperrtMitEntfernbaremModul]);
+        a.clearEnrollments$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Konflikt beim Leeren' } }));
+      });
+      const vorher = api.semesterPlanLoads;
+
+      component.confirmClearEnrollments();
+
+      expect(snack.messages).toEqual(['Konflikt beim Leeren']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+  });
+
+  // NEU (ganzer Block, Task #228): Der globale Button im Header ist an canClearEnrollments gebunden
+  describe('"Plan leeren"-Button im Header', () => {
+    it('ist deaktiviert, wenn canClearEnrollments() false ist', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector('.module-planner-header-actions button');
+      expect(button.disabled).toBe(true);
+    });
+
+    it('ist aktiv und ruft confirmClearEnrollments auf, wenn es etwas zu leeren gibt', () => {
+      const { fixture, component } = setup((a) => { a.plans$ = of([planUngesperrtMitEntfernbaremModul]); });
+      const spy = vi.spyOn(component, 'confirmClearEnrollments');
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector('.module-planner-header-actions button');
+
+      expect(button.disabled).toBe(false);
+      button.click();
+
+      expect(spy).toHaveBeenCalled();
     });
   });
 });

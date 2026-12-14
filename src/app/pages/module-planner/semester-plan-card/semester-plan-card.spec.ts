@@ -1,21 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { CdkDrag } from '@angular/cdk/drag-drop';
 import { Module } from '../../../models/module';
 import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
+import { DragState } from '../../../shared/drag-state/drag-state';
 import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
 const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL' };
 const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ' };
 
+// ANGEPASST (Task #228): hasExamAttempt auf allen Belegungen ergaenzt (Pflichtfeld seit Option B)
 const belegungen: Enrollment[] = [
-  { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 },
-  { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4 },
+  { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6, hasExamAttempt: false },
+  { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4, hasExamAttempt: false },
 ];
-const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen };
-const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [] };
-const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [] };
-const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [] };
+// ANGEPASST (Task #228): locked auf allen Semesterplaenen ergaenzt (Pflichtfeld)
+const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen, locked: false };
+const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [], locked: false };
+const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [], locked: false };
+const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [], locked: false };
+// NEU: gesperrtes Semester fuer die Sperr-Tests unten
+const gesperrtesSemester: SemesterPlan = { id: 400, semesterId: 5, semesterLabel: 'WiSe 2028/29', modules: belegungen, locked: true };
 
 describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
@@ -43,6 +50,8 @@ describe('SemesterPlanCard', () => {
   const buttonWithText = (text: string) =>
     Array.from(element().querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
   const trashButton = () => element().querySelector('.delete-semester-plan') as HTMLButtonElement;
+  // NEU
+  const lockButton = () => element().querySelector('.toggle-locked') as HTMLButtonElement;
 
   describe('Anzeige', () => {
     it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
@@ -212,6 +221,143 @@ describe('SemesterPlanCard', () => {
       trashButton().click();
 
       expect(emitted).toBe(1);
+    });
+  });
+
+  // NEU (ganzer Block): Sperr-Logik aus Task #228 - Schloss-Icon, Drag-and-Drop-Sperre,
+  // ausgeblendetes/deaktiviertes Verschieben/Entfernen, Hinweis bei gesperrten Zielsemestern.
+  describe('Sperren (locked)', () => {
+    it('zeigt "lock_open" bei einem ungesperrten Semester', () => {
+      setup(semester1);
+      expect(component.lockIcon()).toBe('lock_open');
+      expect(lockButton().querySelector('mat-icon')!.textContent).toBe('lock_open');
+    });
+
+    it('zeigt "lock" bei einem gesperrten Semester', () => {
+      setup(gesperrtesSemester);
+      expect(component.lockIcon()).toBe('lock');
+      expect(lockButton().querySelector('mat-icon')!.textContent).toBe('lock');
+    });
+
+    it('zeigt Tooltip- und Aria-Label-Text zum Sperren bei einem ungesperrten Semester', () => {
+      setup(semester1);
+      expect(component.lockTooltip()).toBe('Semesterplan sperren');
+      expect(lockButton().getAttribute('aria-label')).toBe('Semesterplan für WiSe 2026/27 sperren');
+    });
+
+    it('zeigt Tooltip- und Aria-Label-Text zum Entsperren bei einem gesperrten Semester', () => {
+      setup(gesperrtesSemester);
+      expect(component.lockTooltip()).toBe('Semesterplan entsperren');
+      expect(lockButton().getAttribute('aria-label')).toBe('Semesterplan für WiSe 2028/29 entsperren');
+    });
+
+    it('setzt die Klasse "locked" NICHT am Schloss-Button eines ungesperrten Semesters', () => {
+      setup(semester1);
+      expect(lockButton().classList).not.toContain('locked');
+    });
+
+    it('setzt die Klasse "locked" am Schloss-Button eines gesperrten Semesters', () => {
+      setup(gesperrtesSemester);
+      expect(lockButton().classList).toContain('locked');
+    });
+
+    it('zeigt bei einer Luecke keinen Schloss-Button', () => {
+      setup(luecke);
+      expect(element().querySelector('.toggle-locked')).toBeNull();
+    });
+
+    it('meldet einen Klick auf das Schloss-Icon ueber toggleLocked', () => {
+      setup(semester1);
+      let emitted = 0;
+      component.toggleLocked.subscribe(() => emitted++);
+
+      lockButton().click();
+
+      expect(emitted).toBe(1);
+    });
+
+    it('nimmt bei einem gesperrten Semester keine Module per Drag-and-Drop an', () => {
+      setup(gesperrtesSemester);
+      expect(element().querySelector('mat-card')!.classList).toContain('cdk-drop-list-disabled');
+    });
+
+    it('canEnterDropList verweigert eine Luecke', () => {
+      setup(luecke);
+      expect(component.canEnterDropList()).toBe(false);
+    });
+
+    it('canEnterDropList verweigert ein gesperrtes Semester', () => {
+      setup(gesperrtesSemester);
+      expect(component.canEnterDropList()).toBe(false);
+    });
+
+    it('canEnterDropList erlaubt ein normales, ungesperrtes Semester', () => {
+      setup(semester1);
+      expect(component.canEnterDropList()).toBe(true);
+    });
+
+    it('blendet "Verschieben" bei gesperrtem Quellsemester komplett aus', () => {
+      setup(gesperrtesSemester);
+      expect(buttonWithText('Verschieben')).toBeUndefined();
+    });
+
+    it('deaktiviert "Entfernen" bei gesperrtem Semester', () => {
+      setup(gesperrtesSemester);
+      expect(buttonWithText('Entfernen').disabled).toBe(true);
+    });
+
+    it('laesst gesperrte Zielsemester im Verschieben-Menue, zeigt sie aber deaktiviert mit Hinweis', () => {
+      setup(semester1);
+      fixture.componentRef.setInput('assignableSemesterPlans', [semester1, { ...semester2, locked: true }]);
+      fixture.detectChanges();
+
+      buttonWithText('Verschieben').click();
+      fixture.detectChanges();
+      const menuItem = document.querySelector('.mat-mdc-menu-item') as HTMLButtonElement;
+
+      // gesperrtes Ziel bleibt sichtbar (siehe getMoveTargets, unveraendert), ist aber deaktiviert
+      expect(menuItem.textContent).toContain('WiSe 2027/28');
+      expect(menuItem.disabled).toBe(true);
+    });
+
+    it('meldet einen aktiven Drag beim Ziehen eines Moduls am DragState an und wieder ab', () => {
+      setup(semester1);
+      const dragState = TestBed.inject(DragState);
+      const cdkDrag = fixture.debugElement.query(By.directive(CdkDrag)).injector.get(CdkDrag);
+
+      expect(dragState.isDragging()).toBe(false);
+
+      cdkDrag.started.emit({ source: cdkDrag } as any);
+      expect(dragState.isDragging()).toBe(true);
+
+      cdkDrag.ended.emit({ source: cdkDrag } as any);
+      expect(dragState.isDragging()).toBe(false);
+    });
+
+    it('blockiert den Kacheninhalt per pointer-events nur, wenn gesperrt UND gerade gezogen wird', () => {
+      setup(gesperrtesSemester);
+      const dragState = TestBed.inject(DragState);
+      const content = () => element().querySelector('mat-card-content')!;
+
+      expect(content().classList).not.toContain('drag-interaction-blocked');
+
+      dragState.startDragging();
+      fixture.detectChanges();
+      expect(content().classList).toContain('drag-interaction-blocked');
+
+      dragState.stopDragging();
+      fixture.detectChanges();
+      expect(content().classList).not.toContain('drag-interaction-blocked');
+    });
+
+    it('blockiert den Kacheninhalt NICHT, wenn ungesperrt, auch waehrend eines Drags', () => {
+      setup(semester1);
+      const dragState = TestBed.inject(DragState);
+
+      dragState.startDragging();
+      fixture.detectChanges();
+
+      expect(element().querySelector('mat-card-content')!.classList).not.toContain('drag-interaction-blocked');
     });
   });
 });

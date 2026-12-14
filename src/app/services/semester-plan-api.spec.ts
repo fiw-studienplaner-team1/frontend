@@ -25,7 +25,7 @@ describe('SemesterPlanApi', () => {
   describe('getAllSemesterPlans', () => {
     it('sollte alle Semesterpläne per GET laden', () => {
       const mockPlans: SemesterPlan[] = [
-        { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [] },
+        { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [], locked: false },
       ];
 
       service.getAllSemesterPlans().subscribe(plans => {
@@ -41,8 +41,8 @@ describe('SemesterPlanApi', () => {
   describe('createEnrollment', () => {
     it('sollte ein Modul per POST in einen Semesterplan einplanen', () => {
       const mockEnrollment: Enrollment = {
-        id: 42, semesterPlanId: 1, moduleId: 1, // ANGEPASST: moduleOfferingId entfernt, kein Teil des Interface mehr
-        moduleName: 'Testmodul', ects: 5, weeklyHours: 4,
+        id: 42, semesterPlanId: 1, moduleId: 1,
+        moduleName: 'Testmodul', ects: 5, weeklyHours: 4, hasExamAttempt: false,
       };
 
       service.createEnrollment(1, 1).subscribe(enrollment => {
@@ -56,12 +56,11 @@ describe('SemesterPlanApi', () => {
     });
   });
 
-  // NEU: Tests fuer die beiden neuen Endpunkte (Verschieben/Loeschen)
   describe('moveEnrollment', () => {
     it('sollte eine Belegung per PUT in einen anderen Semesterplan verschieben', () => {
       const mockEnrollment: Enrollment = {
-        id: 42, semesterPlanId: 2, moduleId: 1, // ANGEPASST: moduleOfferingId entfernt
-        moduleName: 'Testmodul', ects: 5, weeklyHours: 4,
+        id: 42, semesterPlanId: 2, moduleId: 1,
+        moduleName: 'Testmodul', ects: 5, weeklyHours: 4, hasExamAttempt: false,
       };
 
       service.moveEnrollment(1, 42, 2).subscribe(enrollment => {

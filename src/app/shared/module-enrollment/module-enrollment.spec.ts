@@ -39,9 +39,9 @@ const testModul: Module = {
   cycle: 'WISE',
   moduleForm: 'SL',
 };
-const testPlan = { id: 7, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [] } as SemesterPlan;
+const testPlan = { id: 7, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [], locked: false } as SemesterPlan;
 // Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
-const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as SemesterPlan;
+const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [], locked: false } as SemesterPlan;
 
 describe('ModuleEnrollment', () => {
   let api: FakeSemesterPlanApi;

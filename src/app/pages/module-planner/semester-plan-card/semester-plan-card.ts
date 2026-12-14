@@ -10,6 +10,7 @@ import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
 import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
+import { DragState } from '../../../shared/drag-state/drag-state';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
 // Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
@@ -36,6 +37,8 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 })
 export class SemesterPlanCard {
   private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
+  // Hover/Klicks auf Module in einem gesperrten Semesterplan sollen ignoriert werden.
+  readonly dragState = inject(DragState);
 
   plan = input.required<SemesterPlan>();
   // Ziele fuer "Verschieben" (ohne Luecken)
@@ -50,6 +53,7 @@ export class SemesterPlanCard {
   moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
   deleteEnrollment = output<Enrollment>();
   deleteSemesterPlan = output<void>();
+  toggleLocked = output<void>();
 
   // Semestertypen fuer das Auswahlmenue und ihre Anzeigetexte
   readonly semesterPlanTypes = Object.keys(SEMESTER_PLAN_TYPE_LABEL) as SemesterPlanType[];
@@ -78,12 +82,19 @@ export class SemesterPlanCard {
   }
 
   // Ziele fuer "Verschieben": alle anderen Semester, die zum Turnus des Moduls passen.
-  // Die Belegung kennt den Turnus nicht, deshalb ueber moduleById; solange der Katalog laedt, passen alle Semester.
+  // Die Belegung kennt den Turnus nicht, deshalb ueber moduleById; solange der Katalog laedt, 
+  // passen alle Semester.
+  // Gesperrte Zielsemester bleiben in der Liste, werden im Template aber
+  // deaktiviert und mit einem Hinweis versehen (siehe moveMenu in semester-plan-card.html) 
   getMoveTargets(enrollment: Enrollment): SemesterPlan[] {
     const cycle = this.moduleById().get(enrollment.moduleId)?.cycle ?? null;
     return this.assignableSemesterPlans().filter(
       (targetPlan) => targetPlan.id !== this.plan().id && fitsCycle(cycle, targetPlan.semesterLabel));
   }
+
+  // Zusaetzliche Absicherung zu cdkDropListDisabled - verhindert das Eintreten in einen
+  // gesperrten Semesterplan explizit, unabhaengig vom CDK-internen disabled-Handling.
+  canEnterDropList = (): boolean => this.plan().id !== null && !this.plan().locked;
 
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
   getModuleNumber(enrollment: Enrollment): string {
@@ -122,6 +133,15 @@ export class SemesterPlanCard {
       default:
         return `${semesterLabel}: Entfernen nicht möglich`;
     }
+  });
+
+  lockIcon = computed<string>(() => this.plan().locked ? 'lock' : 'lock_open');
+ 
+  lockTooltip = computed<string>(() => this.plan().locked ? 'Semesterplan entsperren' : 'Semesterplan sperren');
+ 
+  lockAriaLabel = computed<string>(() => {
+    const semesterLabel = this.plan().semesterLabel;
+    return this.plan().locked ? `Semesterplan für ${semesterLabel} entsperren` : `Semesterplan für ${semesterLabel} sperren`;
   });
 
 }

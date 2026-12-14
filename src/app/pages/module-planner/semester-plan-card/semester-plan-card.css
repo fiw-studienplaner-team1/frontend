@@ -126,3 +126,20 @@ mat-card-subtitle + mat-card-title {
     padding: 0.5rem 0.5rem 0 0;
     white-space: nowrap;
 }
+
+/* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt 
+ist und Drag-Drop genutzt wird. Ansonsten bleibt der Plan normal 'bedienbar'
+zusaetzlich auf alle Nachfahren (*) angewendet und mit !important versehen,
+weil Material bei Listeneintraegen intern wieder pointer-events: auto auf den Link setzt,
+was die reine Vererbung von der mat-card-content aus sonst ueberschreiben wuerde. */
+.drag-interaction-blocked, 
+.drag-interaction-blocked * {
+    pointer-events: none !important;
+}
+
+/* Schloss-Icon bei Sperrung deutlich erkennbar machen - andere Icon-Farbe und sichtbarer
+runder Hintergrund */
+.toggle-locked.locked {
+ background-color: var(--mat-sys-primary-container);
+ color: var(--mat-sys-on-primary-container);
+}

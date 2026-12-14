@@ -19,7 +19,9 @@
             <mat-list cdkDropList [cdkDropListSortingDisabled]="true">
             <!-- Nur noch nicht eingeplante Module (siehe filteredModules); eingeplante stehen im Semesterplan. -->
             @for (module of filteredModules(); track module.id) {
-            <mat-list-item cdkDrag [cdkDragData]="module">
+            <mat-list-item cdkDrag [cdkDragData]="module" 
+                (cdkDragStarted)="dragState.startDragging()"
+                (cdkDragEnded)="dragState.stopDragging()">
                 <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink).
                      Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                 <a matListItemTitle class="module-link"

@@ -1,6 +1,8 @@
 <!-- Semestertyp (regulaer, Urlaub, Ausland): Urlaub und Ausland bekommen einen getoenten Hintergrund.
      Luecken (id null) nehmen keine Module per Drag-and-Drop an, das Backend wuerde mit 400 antworten.
+     Gesperrte Semester (locked) nehmen ebenfalls keine Module per Drag-and-Drop an (409 im Backend).
      Die Verbindung zum Modulkatalog und zu den anderen Semestern stellt cdkDropListGroup im Modulplaner her. -->
+
 @let planType = semesterPlanType();
 <mat-card appearance="outlined"
     [class.current-semester]="isCurrentSemester()"
@@ -8,7 +10,8 @@
     [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
     cdkDropList
     [cdkDropListData]="plan()"
-    [cdkDropListDisabled]="plan().id === null"
+    [cdkDropListDisabled]="plan().id === null || plan().locked"
+    [cdkDropListEnterPredicate]="canEnterDropList"
     (cdkDropListDropped)="dropped.emit($event)">
     <div class="semester-plan-card-header">
         <div>
@@ -57,6 +60,15 @@
                     }
                 </mat-menu>
             }
+
+            @if (plan().id !== null) {
+                <button mat-icon-button class="toggle-locked" [class.locked]="plan().locked"
+                    [matTooltip]="lockTooltip()"
+                    [attr.aria-label]="lockAriaLabel()"
+                    (click)="toggleLocked.emit()">
+                    <mat-icon fontSet="material-symbols-outlined">{{ lockIcon() }}</mat-icon>
+                </button>
+            }
             
             <span [matTooltip]="deleteSemesterPlanTooltip()">
                 <button mat-icon-button class="delete-semester-plan"
@@ -69,13 +81,16 @@
         </div>
     </div>
 
-    <mat-card-content>
+    <mat-card-content [class.drag-interaction-blocked]="plan().locked && dragState.isDragging()">
         @if (plan().modules.length === 0) {
             <p class="hint drop-hint">Noch keine Module geplant.</p>
         } @else {
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
-                <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }">
+                    <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" 
+                    [cdkDragDisabled]="plan().locked"
+                    (cdkDragStarted)="dragState.startDragging()"
+                    (cdkDragEnded)="dragState.stopDragging()">
                     <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
                          Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
                     <a matListItemTitle class="module-link"
@@ -83,6 +98,7 @@
                     <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
 
                     <span matListItemMeta class="enrollment-actions">
+                        @if (!plan().locked) {
                         @let moveTargets = getMoveTargets(enrollment);
                         <button mat-button
                             [matMenuTriggerFor]="moveMenu"
@@ -91,19 +107,29 @@
                         </button>
                         <mat-menu #moveMenu="matMenu">
                             @for (targetPlan of moveTargets; track targetPlan.id) {
-                                <button mat-menu-item (click)="moveEnrollment.emit({ enrollment, targetPlan })">
-                                    {{ targetPlan.semesterLabel }}
-                                </button>
+                                <!-- NEU: gesperrte Zielsemester bleiben im Menue sichtbar, sind aber
+                                     deaktiviert und tragen einen Hinweis (Tooltip), statt herausgefiltert zu werden. -->
+                                <span [matTooltip]="targetPlan.locked ? (targetPlan.semesterLabel + ' ist gesperrt.') : ''">
+                                    <button mat-menu-item [disabled]="targetPlan.locked"
+                                        (click)="moveEnrollment.emit({ enrollment, targetPlan })">
+                                        {{ targetPlan.semesterLabel }}
+                                        @if (targetPlan.locked) {
+                                            <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">lock</mat-icon>
+                                        }
+                                    </button>
+                                </span>
                             }
                         </mat-menu>
-
-                        <button mat-button (click)="deleteEnrollment.emit(enrollment)">
+                    }
+                    <span [matTooltip]="plan().locked ? 'Semesterplan ist gesperrt - Entfernen nicht möglich.' : ''">
+                        <button mat-button [disabled]="plan().locked" (click)="deleteEnrollment.emit(enrollment)">
                             Entfernen
                         </button>
                     </span>
-                </mat-list-item>
-                }
-            </mat-list>
-        }
+                </span>
+            </mat-list-item>
+            }
+        </mat-list>
+    }
     </mat-card-content>
 </mat-card>

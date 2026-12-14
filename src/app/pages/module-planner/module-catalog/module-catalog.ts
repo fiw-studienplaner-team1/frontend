@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { CYCLE_SHORT_LABEL, Module, getModuleLink } from '../../../models/module
 import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
+import { DragState } from '../../../shared/drag-state/drag-state';
 
 // Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
 // in ein Semester ziehen oder ueber "Einplanen" (EnrollButton) einplanen.
@@ -23,6 +24,9 @@ import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
   styleUrl: './module-catalog.css',
 })
 export class ModuleCatalog {
+
+  readonly dragState = inject(DragState);
+
   modules = input.required<Module[]>();
   modulesLoadStatus = input.required<LoadStatus>();
   // IDs der eingeplanten Module: werden im Katalog ausgeblendet
