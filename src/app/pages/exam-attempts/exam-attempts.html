@@ -15,7 +15,11 @@
 
   <!-- Container 2: Module -->
   <mat-card appearance="outlined" class="modules" role="region" aria-labelledby="modules-title">
-    <h2 id="modules-title">Alle Module</h2>
+    <div class="modules-header">
+      <h2 id="modules-title">Alle Module</h2>
+      <button mat-button type="button" class="reset" [disabled]="!hasActiveFilter()" disabledInteractive
+        (click)="resetFilters()">Alle Filter zurücksetzen</button>
+    </div>
 
     @if (status() === 'loading') {
       <p class="hint">Module werden geladen …</p>
@@ -30,11 +34,13 @@
             [value]="search()" (input)="onSearch($event)" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="semester-filter" aria-label="Nach Fachsemester filtern" panelClass="filter-panel" panelWidth=""
+          <mat-select id="semester-filter" aria-label="Nach Semester filtern" panelClass="filter-panel" panelWidth=""
             canSelectNullableOptions [(value)]="semesterFilter">
+            <!-- Im geschlossenen Filter ohne "(aktuell)", dafuer ist dort zu wenig Platz -->
+            <mat-select-trigger>{{ selectedPlan()?.semesterLabel ?? 'Alle Semester' }}</mat-select-trigger>
             <mat-option [value]="null">Alle Semester</mat-option>
-            @for (semester of semesters(); track semester) {
-              <mat-option [value]="semester">{{ semester }}. Fachsemester</mat-option>
+            @for (option of semesterOptions(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
             }
           </mat-select>
         </mat-form-field>

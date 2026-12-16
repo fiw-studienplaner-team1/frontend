@@ -19,7 +19,7 @@ import {
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
 import { Module, fitsCycle } from '../../models/module';
-import { SemesterPlan } from '../../models/semester-plan';
+import { SemesterPlan, getSemesterLabelByDate } from '../../models/semester-plan';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
@@ -99,11 +99,11 @@ export class ExamAttempts implements OnInit {
     const max = this.maxAttempts();
     return max === null
       ? null
-      : `Pro benotetem Modul hast du ${max} Versuche: ${max - 1} + 1 letzten Versuch. Unbenotete Module haben keine Begrenzung.`;
+      : `Pro benotetem Modul hast du ${max} Versuche (${max - 1} + 1). Unbenotete Module haben keine Begrenzung.`;
   });
 
   search = signal('');
-  semesterFilter = signal<number | null>(null); // null = alle Fachsemester
+  semesterFilter = signal<number | null>(null); // id des Semesterplans, null = alle Semester
   gradingFilter = signal<GradingFilter>('ALL');
   statusFilter = signal<StatusFilter>('ALL');
 
@@ -122,11 +122,31 @@ export class ExamAttempts implements OnInit {
     { value: 'FAILED', label: 'Endgültig nicht bestanden' },
   ];
 
-  // Fachsemester zur Auswahl, aus den geladenen Modulen
-  semesters = computed(() => {
-    const semesters = this.tiles().map((tile) => tile.module.recommendedSemester);
-    return [...new Set(semesters)].filter((semester) => !!semester).sort();
+  // Eigene Semester zur Auswahl. Plaene ohne id sind Luecken, dort ist nichts eingeplant.
+  semesterOptions = computed(() => {
+    const currentSemesterLabel = getSemesterLabelByDate(new Date());
+    return this.semesterPlans()
+      .filter((plan) => plan.id !== null)
+      .map(({ id, semesterLabel }) => ({
+        value: id,
+        label:
+          semesterLabel === currentSemesterLabel ? `${semesterLabel} (aktuell)` : semesterLabel,
+      }));
   });
+
+  // Gewaehlter Plan im Filter, undefined = alle Semester
+  selectedPlan = computed(() => {
+    const planId = this.semesterFilter();
+    return planId === null ? undefined : this.semesterPlans().find((plan) => plan.id === planId);
+  });
+
+  hasActiveFilter = computed(
+    () =>
+      this.search() !== '' ||
+      this.semesterFilter() !== null ||
+      this.gradingFilter() !== 'ALL' ||
+      this.statusFilter() !== 'ALL',
+  );
 
   // Namen der Module mit nur noch einem Versuch, fuer die Warnung. Unabhaengig von Suche und Filter.
   criticalModuleNames = computed(() =>
@@ -139,7 +159,7 @@ export class ExamAttempts implements OnInit {
   // Suche und alle Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
   filteredTiles = computed(() => {
     const query = this.search().toLowerCase().trim();
-    const semester = this.semesterFilter();
+    const plan = this.selectedPlan();
     const grading = this.gradingFilter();
     const status = this.statusFilter();
     return this.tiles().filter(
@@ -147,7 +167,7 @@ export class ExamAttempts implements OnInit {
         [module.moduleNumber, module.name, module.shortName].some((text) =>
           text?.toLowerCase().includes(query),
         ) &&
-        (semester === null || module.recommendedSemester === semester) &&
+        (!plan || plan.modules.some(({ moduleId }) => moduleId === module.id)) &&
         (grading === 'ALL' || module.gradable === (grading === 'GRADED')) &&
         (status === 'ALL' || state === status),
     );
@@ -159,6 +179,13 @@ export class ExamAttempts implements OnInit {
 
   onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
+  }
+
+  resetFilters(): void {
+    this.search.set('');
+    this.semesterFilter.set(null);
+    this.gradingFilter.set('ALL');
+    this.statusFilter.set('ALL');
   }
 
   // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.

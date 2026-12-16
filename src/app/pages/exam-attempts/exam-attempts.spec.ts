@@ -118,7 +118,7 @@ describe('ExamAttempts', () => {
     load([module], [ungraded, overview]);
 
     const info = el().querySelector('app-page-banner .info-icon')!.getAttribute('aria-label');
-    expect(info).toContain('Pro benotetem Modul hast du 4 Versuche: 3 + 1');
+    expect(info).toContain('Pro benotetem Modul hast du 4 Versuche (3 + 1).');
   });
 
   it('zeigt kein Info-Icon, solange es keinen Versuch bei einem benoteten Modul gibt', () => {
@@ -245,7 +245,9 @@ describe('ExamAttempts', () => {
       TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
     const choose = async (id: string, text: string) => (await select(id)).clickOptions({ text });
 
-    beforeEach(() =>
+    beforeEach(() => {
+      // Festes Datum im WiSe 2026/27, sonst haengt "(aktuell)" vom Tag des Testlaufs ab
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 1) });
       load(
         [
           module,
@@ -253,8 +255,10 @@ describe('ExamAttempts', () => {
           { ...module, id: 3, moduleNumber: 'B22', name: 'Projekt', shortName: 'PRJ', recommendedSemester: 2, gradable: false },
         ],
         [],
-      ),
-    );
+      );
+    });
+
+    afterEach(() => vi.useRealTimers());
 
     it('sucht nach Modulnummer oder Name, ohne auf Gross- und Kleinschreibung zu achten', () => {
       search('b2');
@@ -268,16 +272,19 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B22']);
     });
 
-    it('bietet jedes vorhandene Fachsemester einmal an und filtert danach', async () => {
+    it('bietet die eigenen Semester an und zeigt nur die dort eingeplanten Module', async () => {
       const semesterFilter = await select('semester-filter');
       await semesterFilter.open();
       const options = await semesterFilter.getOptions();
       expect(await Promise.all(options.map((option) => option.getText()))).toEqual([
-        'Alle Semester', '1. Fachsemester', '2. Fachsemester',
+        'Alle Semester', 'WiSe 2026/27 (aktuell)', 'SoSe 2027',
       ]);
 
-      await choose('semester-filter', '2. Fachsemester');
-      expect(numbers()).toEqual(['B21', 'B22']);
+      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
+      expect(numbers()).toEqual(['B11']);
+      expect(await semesterFilter.getValueText()).toBe('WiSe 2026/27');
+      await choose('semester-filter', 'SoSe 2027');
+      expect(numbers()).toEqual([]);
       await choose('semester-filter', 'Alle Semester');
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
     });
@@ -312,12 +319,30 @@ describe('ExamAttempts', () => {
     });
 
     it('kombiniert Suche und Filter und sagt, wenn nichts passt', async () => {
-      await choose('semester-filter', '2. Fachsemester');
+      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
       await choose('grading-filter', 'Benotet');
-      expect(numbers()).toEqual(['B21']);
+      expect(numbers()).toEqual(['B11']);
 
       search('Projekt');
       expect(el().querySelector('.module-list')!.textContent).toContain('Keine Module gefunden.');
+    });
+
+    it('setzt Suche und alle Filter zurueck', async () => {
+      const reset = () => el().querySelector<HTMLButtonElement>('.reset')!;
+      expect(reset().getAttribute('aria-disabled')).toBe('true');
+
+      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
+      await choose('grading-filter', 'Unbenotet');
+      await choose('status-filter', 'Bestanden');
+      search('b2');
+      expect(numbers()).toEqual([]);
+
+      reset().click();
+      fixture.detectChanges();
+      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
+      expect(el().querySelector('input')!.value).toBe('');
+      expect(await (await select('status-filter')).getValueText()).toBe('Alle Stände');
+      expect(reset().getAttribute('aria-disabled')).toBe('true');
     });
   });
 

@@ -10,6 +10,13 @@
   padding: var(--pi-space-6);
 }
 
+.modules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-space-3);
+}
+
 /* Suche nimmt den Platz, den die Filter uebrig lassen */
 .filters {
   display: flex;
