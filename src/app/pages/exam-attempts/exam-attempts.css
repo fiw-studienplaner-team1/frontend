@@ -91,8 +91,10 @@
   gap: var(--pi-space-3);
 }
 
-/* Lange Modulnamen duerfen auf dem Handy mitten im Wort umbrechen */
+/* Lange Modulnamen brechen auf dem Handy mit Trennstrich um. Kennt der Browser keine Trennstelle,
+   duerfen sie ueberall umbrechen */
 .module h3 {
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 
