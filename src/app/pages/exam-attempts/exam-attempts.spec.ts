@@ -378,7 +378,7 @@ describe('ExamAttempts', () => {
       req.flush({});
       load([module], [{ ...overview, moduleExamStatus: 'BESTANDEN' }]);
       expect(tiles()[0].textContent).toContain('Bestanden');
-      expect(snackBar.messages).toEqual(['Versuch wurde eingetragen.']);
+      expect(snackBar.messages).toEqual(['Der Versuch wurde eingetragen.']);
     });
 
     it('speichert nichts, wenn der Dialog abgebrochen wird', () => {
@@ -497,7 +497,7 @@ describe('ExamAttempts', () => {
       expect(req.request.body).toEqual(request);
       req.flush({});
       load([module], [withAttempt]);
-      expect(snackBar.messages).toEqual(['Versuch wurde eingetragen.']);
+      expect(snackBar.messages).toEqual(['Der Versuch wurde eingetragen.']);
     });
 
     it('aendert die Note und laedt neu', () => {
@@ -511,7 +511,7 @@ describe('ExamAttempts', () => {
       expect(req.request.body).toEqual(request);
       req.flush({});
       load([module], [withAttempt]);
-      expect(snackBar.messages).toEqual(['Versuch wurde geändert.']);
+      expect(snackBar.messages).toEqual(['Der Versuch wurde geändert.']);
     });
 
     it('zeigt die Meldung des Backends, wenn die Aenderung abgelehnt wird', () => {
@@ -539,7 +539,7 @@ describe('ExamAttempts', () => {
       editButton()!.click();
       httpMock.expectOne({ method: 'DELETE', url: attemptUrl }).flush(null);
       load([module], []);
-      expect(snackBar.messages).toEqual(['Versuch wurde gelöscht.']);
+      expect(snackBar.messages).toEqual(['Der Versuch wurde gelöscht.']);
       expect(editButton()).toBeNull();
     });
   });

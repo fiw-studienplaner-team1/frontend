@@ -262,7 +262,7 @@ export class ExamAttempts implements OnInit {
 
   private updateAttempt(attempt: ExamAttempt, request: ExamAttemptRequest): void {
     this.examAttemptApi.updateExamAttempt(attempt.id, request).subscribe({
-      next: () => this.showMessageAndReload('Versuch wurde geändert.'),
+      next: () => this.showMessageAndReload('Der Versuch wurde geändert.'),
       error: (err: HttpErrorResponse) =>
         this.errorSnackbar.showError(err, 'Der Versuch konnte nicht geändert werden.'),
     });
@@ -280,7 +280,7 @@ export class ExamAttempts implements OnInit {
         switchMap(() => this.examAttemptApi.deleteExamAttemptById(attempt.id)),
       )
       .subscribe({
-        next: () => this.showMessageAndReload('Versuch wurde gelöscht.'),
+        next: () => this.showMessageAndReload('Der Versuch wurde gelöscht.'),
         error: (err: HttpErrorResponse) =>
           this.errorSnackbar.showError(err, 'Der Versuch konnte nicht gelöscht werden.'),
       });
@@ -292,7 +292,7 @@ export class ExamAttempts implements OnInit {
       this.examAttemptApi
         .createExamAttempt(enrollment.semesterPlanId, enrollment.id, request)
         .subscribe({
-          next: () => this.showMessageAndReload('Versuch wurde eingetragen.'),
+          next: () => this.showMessageAndReload('Der Versuch wurde eingetragen.'),
           error: (err: HttpErrorResponse) => this.showSaveError(err),
         });
     } else {
@@ -321,7 +321,8 @@ export class ExamAttempts implements OnInit {
         ),
       )
       .subscribe({
-        next: () => this.showMessageAndReload('Modul wurde eingeplant und Versuch eingetragen.'),
+        next: () =>
+          this.showMessageAndReload('Das Modul wurde eingeplant und der Versuch eingetragen.'),
         error: (err: HttpErrorResponse) => {
           if (isEnrolled) {
             this.showMessageAndReload(
