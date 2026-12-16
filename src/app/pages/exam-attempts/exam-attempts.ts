@@ -33,6 +33,10 @@ import {
   SemesterChoice,
 } from './exam-attempt-dialog/exam-attempt-dialog';
 
+// Erlaubte Versuche, solange es noch keinen Versuch bei einem benoteten Modul gibt.
+// Gleicher Wert wie MAX_ATTEMPTS im Backend (ExamAttemptService).
+const DEFAULT_MAX_ATTEMPTS = 4;
+
 // Stand eines Moduls als Chip. icon ist der Name aus Material Symbols, style das Ende der Klasse chip-...
 interface StatusChip {
   text: string;
@@ -94,15 +98,12 @@ export class ExamAttempts implements OnInit {
   tiles = signal<ModuleTile[]>([]);
   semesterPlans = signal<SemesterPlan[]>([]);
   grades = signal<number[]>([]);
-  // Erlaubte Versuche pro benotetem Modul, aus den Daten statt fest im Code.
-  // null, solange es noch kein benotetes Modul mit Versuch gibt: Dann gibt es im Banner kein Info-Icon.
-  maxAttempts = signal<number | null>(null);
-  attemptsInfo = computed(() => {
-    const max = this.maxAttempts();
-    return max === null
-      ? null
-      : `Pro benotetem Modul hast du höchstens ${max} Versuche. Beim letzten Versuch warnen wir dich. Unbenotete Module haben keine Begrenzung.`;
-  });
+  // Erlaubte Versuche pro benotetem Modul, aus den vorhandenen Versuchen berechnet
+  maxAttempts = signal(DEFAULT_MAX_ATTEMPTS);
+  attemptsInfo = computed(
+    () =>
+      `Pro benotetem Modul hast du höchstens ${this.maxAttempts()} Versuche. Beim letzten Versuch warnen wir dich. Unbenotete Module haben keine Begrenzung.`,
+  );
 
   search = signal('');
   semesterFilter = signal<number | 'ALL'>('ALL'); // id des Semesterplans
@@ -197,7 +198,9 @@ export class ExamAttempts implements OnInit {
       next: ({ modules, overviews, semesterPlans, grades }) => {
         this.semesterPlans.set(semesterPlans);
         this.grades.set(grades);
-        this.maxAttempts.set(overviews.map(getMaxAttempts).find((max) => max !== null) ?? null);
+        this.maxAttempts.set(
+          overviews.map(getMaxAttempts).find((max) => max !== null) ?? DEFAULT_MAX_ATTEMPTS,
+        );
         this.tiles.set(
           modules
             .map((module) =>
@@ -382,7 +385,7 @@ export class ExamAttempts implements OnInit {
   // dort gibt es nur Punkte fuer die genutzten Versuche.
   private createDots(module: Module, overview?: ModuleExamOverview): AttemptDot[] {
     if (!overview) {
-      const max = module.gradable ? (this.maxAttempts() ?? 0) : 0;
+      const max = module.gradable ? this.maxAttempts() : 0;
       return Array<AttemptDot>(max).fill({ style: 'open', label: null });
     }
     const used = overview.examAttempts.map(({ passed, grade }): AttemptDot => ({
