@@ -14,8 +14,8 @@ import {
   ExamAttemptRequest,
   ModuleExamOverview,
   formatGrade,
-  getBlockedReason,
   getMaxAttempts,
+  getResultLabel,
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
 import { Module, fitsCycle } from '../../models/module';
@@ -336,7 +336,7 @@ export class ExamAttempts implements OnInit {
       usageText: this.createUsageText(module, overview),
       attempts: overview?.examAttempts ?? [],
       isCritical: overview?.critical ?? false,
-      canAddAttempt: !overview || getBlockedReason(overview) === null,
+      canAddAttempt: !overview || overview.moduleExamStatus === 'NOCH_NICHT_BESTANDEN',
     };
   }
 
@@ -364,10 +364,7 @@ export class ExamAttempts implements OnInit {
     const attempts = used === 1 ? 'Versuch' : 'Versuche';
     const usage =
       max === null ? `${used} ${attempts} genutzt` : `${used} von ${max} Versuchen genutzt`;
-    // Note oder bei unbenoteten Modulen das Ergebnis in Worten
-    const results = (overview?.examAttempts ?? []).map(({ grade, passed }) =>
-      grade === null ? (passed ? 'bestanden' : 'nicht bestanden') : formatGrade(grade),
-    );
+    const results = (overview?.examAttempts ?? []).map(getResultLabel);
     return results.length > 0 ? `${usage}, Ergebnisse: ${results.join(' und ')}` : usage;
   }
 

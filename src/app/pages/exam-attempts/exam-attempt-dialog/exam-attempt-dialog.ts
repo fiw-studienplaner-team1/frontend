@@ -11,7 +11,8 @@ import {
   ExamAttempt,
   ExamAttemptRequest,
   formatGrade,
-  isPassingGrade,
+  getResultLabel,
+  getStatusByGrade,
 } from '../../../models/exam-attempt';
 import { Module } from '../../../models/module';
 import { SemesterPlan } from '../../../models/semester-plan';
@@ -63,7 +64,8 @@ export class ExamAttemptDialog {
   passed = linkedSignal<boolean | null>(() => this.attempt()?.passed ?? null);
 
   readonly formatGrade = formatGrade;
-  readonly isPassingGrade = isPassingGrade;
+  readonly getStatusByGrade = getStatusByGrade;
+  readonly statusLabel = EXAM_STATUS_LABEL;
 
   // Beim Bearbeiten gibt es schon eine Belegung, also nur beim Eintragen relevant
   readonly mustBePlanned = !this.data.isPlanned && !this.data.attempts;
@@ -93,8 +95,8 @@ export class ExamAttemptDialog {
   }));
 
   // Text in der Auswahl, z. B. "Versuch 1: 5,0" oder "Versuch 1: nicht bestanden"
-  getAttemptLabel({ attemptNumber, grade, status }: ExamAttempt): string {
-    return `Versuch ${attemptNumber}: ${grade === null ? EXAM_STATUS_LABEL[status] : formatGrade(grade)}`;
+  getAttemptLabel(attempt: ExamAttempt): string {
+    return `Versuch ${attempt.attemptNumber}: ${getResultLabel(attempt)}`;
   }
 }
 

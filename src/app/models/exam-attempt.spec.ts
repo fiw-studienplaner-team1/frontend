@@ -1,9 +1,10 @@
 import {
+  ExamAttempt,
   ModuleExamOverview,
   formatGrade,
-  getBlockedReason,
   getMaxAttempts,
-  isPassingGrade,
+  getResultLabel,
+  getStatusByGrade,
 } from './exam-attempt';
 
 const overview: ModuleExamOverview = {
@@ -34,18 +35,19 @@ describe('getMaxAttempts', () => {
   });
 });
 
-describe('isPassingGrade', () => {
+describe('getStatusByGrade', () => {
   it('zaehlt bis 4,0 als bestanden', () => {
-    expect(isPassingGrade(4)).toBe(true);
-    expect(isPassingGrade(5)).toBe(false);
+    expect(getStatusByGrade(4)).toBe('BESTANDEN');
+    expect(getStatusByGrade(5)).toBe('NICHT_BESTANDEN');
   });
 });
 
-describe('getBlockedReason', () => {
-  it('erlaubt weitere Versuche nur, solange das Modul offen ist', () => {
-    expect(getBlockedReason(overview)).toBeNull();
-    expect(getBlockedReason({ ...overview, moduleExamStatus: 'BESTANDEN' })).toBe('bereits bestanden');
-    expect(getBlockedReason({ ...overview, moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN' }))
-      .toBe('alle Versuche verbraucht');
+describe('getResultLabel', () => {
+  it('liefert die Note oder bei unbenoteten Modulen das Ergebnis in Worten', () => {
+    const attempt: ExamAttempt = {
+      id: 1, enrollmentId: 1, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN',
+    };
+    expect(getResultLabel(attempt)).toBe('5,0');
+    expect(getResultLabel({ ...attempt, grade: null })).toBe('nicht bestanden');
   });
 });

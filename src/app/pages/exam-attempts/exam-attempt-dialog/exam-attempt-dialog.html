@@ -54,7 +54,7 @@
       <!-- Immer im DOM, damit Screenreader die Aenderung vorlesen -->
       <p class="grade-result" aria-live="polite">
         @if (grade(); as value) {
-          Ergebnis: <strong>{{ isPassingGrade(value) ? 'bestanden' : 'nicht bestanden' }}</strong>
+          Ergebnis: <strong>{{ statusLabel[getStatusByGrade(value)] }}</strong>
         }
       </p>
     } @else {
@@ -62,8 +62,8 @@
         <p id="passed-label" class="passed-label">Ergebnis (unbenotetes Modul)</p>
         <mat-radio-group class="passed" aria-labelledby="passed-label"
           [value]="passed()" (change)="passed.set($event.value)">
-          <mat-radio-button [value]="true">bestanden</mat-radio-button>
-          <mat-radio-button [value]="false">nicht bestanden</mat-radio-button>
+          <mat-radio-button [value]="true">{{ statusLabel.BESTANDEN }}</mat-radio-button>
+          <mat-radio-button [value]="false">{{ statusLabel.NICHT_BESTANDEN }}</mat-radio-button>
         </mat-radio-group>
       </div>
     }

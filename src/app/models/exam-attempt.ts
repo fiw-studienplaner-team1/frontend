@@ -45,6 +45,11 @@ export function formatGrade(grade: number): string {
   return grade.toFixed(1).replace('.', ',');
 }
 
+// Ergebnis eines Versuchs als Text: die Note, bei unbenoteten Modulen "bestanden" oder "nicht bestanden"
+export function getResultLabel({ grade, status }: ExamAttempt): string {
+  return grade === null ? EXAM_STATUS_LABEL[status] : formatGrade(grade);
+}
+
 // Anzahl aller erlaubten Versuche. Das Backend liefert nur genutzte und uebrige Versuche, deshalb die Summe.
 // null bei unbenoteten Modulen: keine Begrenzung.
 export function getMaxAttempts(overview: ModuleExamOverview): number | null {
@@ -54,18 +59,6 @@ export function getMaxAttempts(overview: ModuleExamOverview): number | null {
 }
 
 // Bestanden bis einschliesslich 4,0. Nur fuer die Anzeige im Dialog, verbindlich entscheidet das Backend (Enum Grade).
-export function isPassingGrade(grade: number): boolean {
-  return grade <= 4;
-}
-
-// Grund, warum fuer ein Modul kein weiterer Versuch moeglich ist. null = ein Versuch ist moeglich.
-export function getBlockedReason(overview: ModuleExamOverview): string | null {
-  switch (overview.moduleExamStatus) {
-    case 'BESTANDEN':
-      return 'bereits bestanden';
-    case 'ENDGUELTIG_NICHT_BESTANDEN':
-      return 'alle Versuche verbraucht';
-    case 'NOCH_NICHT_BESTANDEN':
-      return null;
-  }
+export function getStatusByGrade(grade: number): ExamStatus {
+  return grade <= 4 ? 'BESTANDEN' : 'NICHT_BESTANDEN';
 }
