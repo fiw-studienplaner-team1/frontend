@@ -1,26 +1,7 @@
 <div class="pi-content">
   <!-- Container 1: Banner -->
-  <section class="pi-banner">
-    <!-- Deko-Planet: Ring, Kugel und davor die vordere Haelfte des Rings -->
-    <svg class="pi-banner__planet" aria-hidden="true" viewBox="0 0 220 110" fill="none">
-      <g transform="rotate(-10 110 55)" stroke-width="9">
-        <ellipse class="planet-ring" cx="110" cy="55" rx="102" ry="30" />
-        <circle class="planet-ball" cx="110" cy="55" r="46" />
-        <path class="planet-ring" d="M8 55a102 30 0 0 0 204 0" />
-      </g>
-    </svg>
-
-    <div>
-      <p class="pi-eyebrow">Deine Prüfungen</p>
-      <h1>Prüfungsversuche</h1>
-      <p class="pi-muted intro">
-        @if (maxAttempts() !== null) {
-          Pro benotetem Modul hast du {{ maxAttempts() }} Versuche.
-        }
-        Hier siehst du, wie viele du schon genutzt hast.
-      </p>
-    </div>
-  </section>
+  <app-page-banner eyebrow="Deine Prüfungen" heading="Prüfungsversuche"
+    subtitle="Deine Prüfungsversuche im Überblick" [info]="attemptsInfo()" />
 
   @if (criticalModuleNames()) {
     <p class="pi-alert pi-alert--warning" role="alert">

@@ -25,6 +25,7 @@ import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
+import { PageBanner } from '../../shared/page-banner/page-banner';
 import {
   ExamAttemptDialogData,
   ExamAttemptDialogService,
@@ -73,6 +74,7 @@ interface ModuleTile {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    PageBanner,
   ],
   templateUrl: './exam-attempts.html',
   styleUrl: './exam-attempts.css',
@@ -91,8 +93,14 @@ export class ExamAttempts implements OnInit {
   semesterPlans = signal<SemesterPlan[]>([]);
   grades = signal<number[]>([]);
   // Erlaubte Versuche pro benotetem Modul, aus den Daten statt fest im Code.
-  // null, solange es noch kein benotetes Modul mit Versuch gibt: Dann nennt der Banner keine Zahl.
+  // null, solange es noch kein benotetes Modul mit Versuch gibt: Dann gibt es im Banner kein Info-Icon.
   maxAttempts = signal<number | null>(null);
+  attemptsInfo = computed(() => {
+    const max = this.maxAttempts();
+    return max === null
+      ? null
+      : `Pro benotetem Modul hast du ${max} Versuche: ${max - 1} + 1 letzten Versuch. Unbenotete Module haben keine Begrenzung.`;
+  });
 
   search = signal('');
   semesterFilter = signal<number | null>(null); // null = alle Fachsemester

@@ -113,17 +113,18 @@ describe('ExamAttempts', () => {
     load([], []);
   });
 
-  it('nennt im Banner die Anzahl der Versuche aus den Daten', () => {
+  it('erklaert am Info-Icon im Banner die Anzahl der Versuche aus den Daten', () => {
     const ungraded = { ...overview, moduleNumber: 'B20', gradable: false, remainingAttempts: null };
     load([module], [ungraded, overview]);
 
-    expect(el().querySelector('.pi-banner')!.textContent).toContain('Pro benotetem Modul hast du 4 Versuche.');
+    const info = el().querySelector('app-page-banner .info-icon')!.getAttribute('aria-label');
+    expect(info).toContain('Pro benotetem Modul hast du 4 Versuche: 3 + 1');
   });
 
-  it('nennt keine Anzahl, solange es keinen Versuch bei einem benoteten Modul gibt', () => {
+  it('zeigt kein Info-Icon, solange es keinen Versuch bei einem benoteten Modul gibt', () => {
     load([module], [{ ...overview, gradable: false, remainingAttempts: null }]);
 
-    expect(el().querySelector('.pi-banner')!.textContent).not.toContain('Pro benotetem Modul');
+    expect(el().querySelector('app-page-banner .info-icon')).toBeNull();
   });
 
   describe('Punkte pro Versuch', () => {

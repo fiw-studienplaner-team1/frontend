@@ -1,22 +1,4 @@
 /* Farben, Abstaende und pi-Klassen kommen aus planit.css */
-.intro {
-  margin: var(--pi-space-1) 0 0;
-}
-
-.pi-banner__planet {
-  top: 8px;
-  right: 24px;
-  width: 220px;
-}
-
-.planet-ball {
-  fill: color-mix(in srgb, var(--pi-pink) 22%, var(--pi-surface));
-}
-
-.planet-ring {
-  stroke: color-mix(in srgb, var(--pi-pink) 45%, var(--pi-surface));
-}
-
 .hint {
   margin: 0;
 }
@@ -225,16 +207,6 @@ mat-chip mat-icon {
 }
 
 @media (max-width: 700px) {
-  .pi-banner {
-    padding: var(--pi-space-5) var(--pi-space-4);
-  }
-
-  .pi-banner__planet {
-    top: -14px;
-    right: -40px;
-    width: 120px;
-  }
-
   .modules {
     padding: var(--pi-space-4);
   }
@@ -285,7 +257,7 @@ mat-chip mat-icon {
     inset: 0;
   }
 
-  .pi-banner,
+  app-page-banner,
   .pi-alert {
     flex: none;
   }
