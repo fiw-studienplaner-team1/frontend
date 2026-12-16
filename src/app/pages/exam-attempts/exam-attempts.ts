@@ -60,7 +60,6 @@ interface ModuleTile {
   dots: AttemptDot[];
   usageText: string; // fuer Screenreader statt der Punkte, z. B. "1 von 4 Versuchen genutzt, Ergebnisse: 5,0"
   attempts: ExamAttempt[];
-  isCritical: boolean; // nur noch ein Versuch uebrig
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
 }
 
@@ -152,7 +151,7 @@ export class ExamAttempts implements OnInit {
   // Namen der Module mit nur noch einem Versuch, fuer die Warnung. Unabhaengig von Suche und Filter.
   criticalModuleNames = computed(() =>
     this.tiles()
-      .filter((tile) => tile.isCritical)
+      .filter((tile) => tile.state === 'CRITICAL')
       .map((tile) => tile.module.name)
       .join(', '),
   );
@@ -379,7 +378,6 @@ export class ExamAttempts implements OnInit {
       dots: this.createDots(module, overview),
       usageText: this.createUsageText(module, overview),
       attempts: overview?.examAttempts ?? [],
-      isCritical: overview?.critical ?? false,
       canAddAttempt: !overview || overview.moduleExamStatus === 'NOCH_NICHT_BESTANDEN',
     };
   }
