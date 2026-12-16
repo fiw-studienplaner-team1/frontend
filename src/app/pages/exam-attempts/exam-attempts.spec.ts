@@ -464,7 +464,7 @@ describe('ExamAttempts', () => {
 
       editButton()!.click();
 
-      expect(dialog.opened[0].attempts).toEqual([attempt]);
+      expect(dialog.opened[0]).toMatchObject({ attempts: [attempt], semesterPlans: plans });
       const req = httpMock.expectOne({ method: 'PUT', url: attemptUrl });
       expect(req.request.body).toEqual(request);
       req.flush({});

@@ -107,6 +107,21 @@ describe('ExamAttemptDialog', () => {
     });
   });
 
+  it('zeigt einen einzigen Versuch als Text, wenn es nichts auszuwaehlen gibt', async () => {
+    open({ attempts: [attempts[1]], canAddAttempt: false });
+
+    expect(exists('attempt')).toBe(false);
+    expect(el().querySelector('.only-attempt')!.textContent).toBe('Versuch 2: 4,0');
+    expect(await chosen('grade')).toBe('4,0');
+  });
+
+  it('nennt zu jedem Versuch das Semester, in dem das Modul eingeplant ist', async () => {
+    const enrollment = { id: 1, semesterPlanId: 5, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6, hasExamAttempt: true };
+    open({ attempts, semesterPlans: [{ ...plan, id: 4, semesterLabel: 'SoSe 2026' }, { ...plan, modules: [enrollment] }] });
+
+    expect(await chosen('attempt')).toBe('Versuch 2: 4,0 (WiSe 2026/27)');
+  });
+
   it('bietet keinen neuen Versuch an, wenn keiner mehr moeglich ist', async () => {
     open({ attempts, canAddAttempt: false });
     const attemptSelect = await select('attempt');

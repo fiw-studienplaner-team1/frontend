@@ -28,11 +28,10 @@
       }
     }
 
-    @if (data.attempts; as attempts) {
+    @if (hasAttemptChoice) {
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Versuch</mat-label>
-        <mat-select id="attempt" canSelectNullableOptions [(value)]="attempt">
-          @for (option of attempts; track option.id) {
+        <mat-select id="attempt" aria-label="Versuch" canSelectNullableOptions [(value)]="attempt">
+          @for (option of data.attempts; track option.id) {
             <mat-option [value]="option">{{ getAttemptLabel(option) }}</mat-option>
           }
           @if (data.canAddAttempt) {
@@ -40,6 +39,8 @@
           }
         </mat-select>
       </mat-form-field>
+    } @else if (attempt(); as onlyAttempt) {
+      <p class="only-attempt">{{ getAttemptLabel(onlyAttempt) }}</p>
     }
 
     @if (data.module.gradable) {

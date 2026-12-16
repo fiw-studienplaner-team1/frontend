@@ -208,6 +208,7 @@ export class ExamAttempts implements OnInit {
       assignableSemesterPlans: [],
       attempts,
       canAddAttempt,
+      semesterPlans: this.semesterPlans(),
     });
   }
 

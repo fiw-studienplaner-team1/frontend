@@ -25,6 +25,7 @@ export interface ExamAttemptDialogData {
   assignableSemesterPlans: SemesterPlan[]; // passende, nicht gesperrte Plaene, falls das Modul noch nicht eingeplant ist
   attempts?: ExamAttempt[]; // gesetzt = einen dieser Versuche bearbeiten, sonst neuen Versuch eintragen
   canAddAttempt?: boolean; // beim Bearbeiten auch "Neuer Versuch" anbieten
+  semesterPlans?: SemesterPlan[]; // alle Plaene, beim Bearbeiten fuer das Semester der Versuche
 }
 
 // Semester fuer einen neuen Versuch: Das Modul ist schon eingeplant, es kommt in den gewaehlten Plan (id)
@@ -76,6 +77,9 @@ export class ExamAttemptDialog {
   readonly getStatusByGrade = getStatusByGrade;
   readonly statusLabel = EXAM_STATUS_LABEL;
 
+  // Die Auswahl zeigt alle Versuche und ggf. "Neuer Versuch". Nur ein Eintrag = keine Auswahl noetig
+  readonly hasAttemptChoice = this.data.canAddAttempt || (this.data.attempts?.length ?? 0) > 1;
+
   // Fertige Eingabe, null solange etwas fehlt (dann ist "Speichern" gesperrt)
   result = computed<ExamAttemptDialogResult | null>(() => {
     const { gradable } = this.data.module;
@@ -100,9 +104,14 @@ export class ExamAttemptDialog {
     return this.mustBePlanned ? 'CREATE_SEMESTER' : 'ALREADY_PLANNED';
   }
 
-  // Text in der Auswahl, z. B. "Versuch 1: 5,0" oder "Versuch 1: nicht bestanden"
+  // Text in der Auswahl, z. B. "Versuch 1: 5,0 (WiSe 2026/27)" oder "Versuch 1: nicht bestanden (SoSe 2027)"
   getAttemptLabel(attempt: ExamAttempt): string {
-    return `Versuch ${attempt.attemptNumber}: ${getResultLabel(attempt)}`;
+    const label = `Versuch ${attempt.attemptNumber}: ${getResultLabel(attempt)}`;
+    // Das Backend liefert zum Versuch nur die Belegung, das Semester steht am Plan mit dieser Belegung
+    const plan = this.data.semesterPlans?.find(({ modules }) =>
+      modules.some((enrollment) => enrollment.id === attempt.enrollmentId),
+    );
+    return plan ? `${label} (${plan.semesterLabel})` : label;
   }
 }
 

@@ -26,6 +26,7 @@ mat-dialog-actions {
 }
 
 .module-name,
+.only-attempt,
 .grade-result {
   margin: 0;
 }
