@@ -22,7 +22,7 @@ export interface ExamAttemptDialogData {
   grades: number[];
   module: Module;
   isPlanned: boolean;
-  assignableSemesterPlans: SemesterPlan[]; // zum Turnus passende Plaene, falls das Modul noch nicht eingeplant ist
+  assignableSemesterPlans: SemesterPlan[]; // passende, nicht gesperrte Plaene, falls das Modul noch nicht eingeplant ist
   attempts?: ExamAttempt[]; // gesetzt = einen dieser Versuche bearbeiten, sonst neuen Versuch eintragen
   canAddAttempt?: boolean; // beim Bearbeiten auch "Neuer Versuch" anbieten
 }

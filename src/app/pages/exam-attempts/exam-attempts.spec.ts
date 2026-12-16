@@ -99,10 +99,10 @@ describe('ExamAttempts', () => {
 
   afterEach(() => httpMock.verify());
 
-  function load(modules: Module[], overviews: ModuleExamOverview[]): void {
+  function load(modules: Module[], overviews: ModuleExamOverview[], semesterPlans = plans): void {
     httpMock.expectOne(`${API_URL}/modules`).flush(modules);
     httpMock.expectOne(`${API_URL}/exam-attempts/by-module`).flush(overviews);
-    httpMock.expectOne(`${API_URL}/semesterplans`).flush(plans);
+    httpMock.expectOne(`${API_URL}/semesterplans`).flush(semesterPlans);
     httpMock.expectOne(`${API_URL}/grades`).flush([1.3, 5]);
     fixture.detectChanges();
   }
@@ -370,6 +370,14 @@ describe('ExamAttempts', () => {
       enrollReq.flush({ id: 99 });
       httpMock.expectOne(`${enrollUrl}/99/exam-attempts`).flush({});
       load([unplannedModule], []);
+    });
+
+    it('bietet gesperrte Semester nicht an', () => {
+      load([unplannedModule], [], [{ ...plans[0], locked: true }, { ...plans[0], id: 5 }]);
+
+      button(0).click();
+
+      expect(dialog.opened[0].assignableSemesterPlans.map((plan) => plan.id)).toEqual([5]);
     });
 
     it('legt ein Semester an, wenn es kein passendes gibt, und plant das Modul dort ein', () => {

@@ -185,7 +185,7 @@ export class ExamAttempts implements OnInit {
     });
   }
 
-  // Oeffnet den Dialog fuer den ersten Versuch.
+  // Oeffnet den Dialog fuer den ersten Versuch. In gesperrte Semester laesst das Backend nichts mehr einplanen.
   addAttempt(module: Module): void {
     this.openDialog({
       title: 'Versuch eintragen',
@@ -193,7 +193,7 @@ export class ExamAttempts implements OnInit {
       module,
       isPlanned: this.findEnrollment(module.id) !== undefined,
       assignableSemesterPlans: this.semesterPlans().filter(
-        (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
+        (plan) => plan.id !== null && !plan.locked && fitsCycle(module.cycle, plan.semesterLabel),
       ),
     });
   }
