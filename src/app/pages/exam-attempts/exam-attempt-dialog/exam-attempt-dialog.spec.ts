@@ -21,6 +21,7 @@ const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [],
 
 describe('ExamAttemptDialog', () => {
   let fixture: ComponentFixture<ExamAttemptDialog>;
+  let closedWith: unknown[];
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? '';
@@ -32,9 +33,10 @@ describe('ExamAttemptDialog', () => {
   const saveButton = () => el().querySelector<HTMLButtonElement>('.save')!;
 
   function open(data: Partial<ExamAttemptDialogData>): void {
+    closedWith = [];
     TestBed.configureTestingModule({
       providers: [
-        { provide: MatDialogRef, useValue: { close: () => undefined } },
+        { provide: MatDialogRef, useValue: { close: (result: unknown) => closedWith.push(result) } },
         { provide: MAT_DIALOG_DATA, useValue: { title: 'Versuch eintragen', grades: [1, 1.3, 4, 5], module: graded, isPlanned: true, assignableSemesterPlans: [], ...data } },
       ],
     });
@@ -57,7 +59,7 @@ describe('ExamAttemptDialog', () => {
     expect(el().querySelector('.grade-result')!.textContent).not.toContain('nicht bestanden');
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()).toEqual({
-      semesterPlanId: null, attempt: null, request: { grade: 1.3, passed: null },
+      action: 'create', semester: 'ALREADY_PLANNED', request: { grade: 1.3, passed: null },
     });
   });
 
@@ -68,7 +70,7 @@ describe('ExamAttemptDialog', () => {
     el().querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.result()!.request).toEqual({ grade: null, passed: false });
+    expect(fixture.componentInstance.result()).toMatchObject({ request: { grade: null, passed: false } });
   });
 
   it('zeigt zuerst den letzten Versuch mit seiner Note, wenn kein neuer moeglich ist', async () => {
@@ -87,7 +89,7 @@ describe('ExamAttemptDialog', () => {
 
     await choose('grade', '1,3');
     expect(fixture.componentInstance.result()).toEqual({
-      semesterPlanId: null, attempt: attempts[0], request: { grade: 1.3, passed: null },
+      action: 'update', attempt: attempts[0], request: { grade: 1.3, passed: null },
     });
   });
 
@@ -101,7 +103,7 @@ describe('ExamAttemptDialog', () => {
 
     await choose('grade', '1,3');
     expect(fixture.componentInstance.result()).toEqual({
-      semesterPlanId: null, attempt: null, request: { grade: 1.3, passed: null },
+      action: 'create', semester: 'ALREADY_PLANNED', request: { grade: 1.3, passed: null },
     });
   });
 
@@ -118,14 +120,12 @@ describe('ExamAttemptDialog', () => {
     expect(el().querySelector('.delete')).toBeNull();
   });
 
-  it('liefert beim Loeschen den gewaehlten Versuch ohne neue Daten', async () => {
+  it('liefert beim Loeschen den gewaehlten Versuch', async () => {
     open({ attempts });
     await choose('attempt', 'Versuch 1: 5,0');
 
-    expect(el().querySelector('.delete')).toBeTruthy();
-    expect(fixture.componentInstance.deleteResult()).toEqual({
-      semesterPlanId: null, attempt: attempts[0], request: null,
-    });
+    el().querySelector<HTMLButtonElement>('.delete')!.click();
+    expect(closedWith).toEqual([{ action: 'delete', attempt: attempts[0] }]);
   });
 
   it('warnt bei nicht eingeplanten Modulen und verlangt ein Semester', async () => {
@@ -137,7 +137,7 @@ describe('ExamAttemptDialog', () => {
 
     await choose('semester-plan', 'WiSe 2026/27');
     expect(saveButton().disabled).toBe(false);
-    expect(fixture.componentInstance.result()!.semesterPlanId).toBe(5);
+    expect(fixture.componentInstance.result()).toMatchObject({ action: 'create', semester: 5 });
   });
 
   it('laesst ohne passendes Semester speichern und sagt, dass eins angelegt wird', async () => {
@@ -147,6 +147,6 @@ describe('ExamAttemptDialog', () => {
     expect(text()).toContain('wird das nächste passende Semester angelegt');
     expect(exists('semester-plan')).toBe(false);
     expect(saveButton().disabled).toBe(false);
-    expect(fixture.componentInstance.result()!.semesterPlanId).toBeNull();
+    expect(fixture.componentInstance.result()).toMatchObject({ semester: 'CREATE_SEMESTER' });
   });
 });

@@ -19,7 +19,7 @@
       @if (mustChooseSemester) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Semester</mat-label>
-          <mat-select id="semester-plan" [(value)]="semesterPlanId">
+          <mat-select id="semester-plan" [(value)]="semester">
             @for (plan of data.assignableSemesterPlans; track plan.id) {
               <mat-option [value]="plan.id">{{ plan.semesterLabel }}</mat-option>
             }
@@ -71,8 +71,8 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  @if (attempt()) {
-    <button mat-flat-button type="button" class="danger-button delete" [mat-dialog-close]="deleteResult()">Löschen</button>
+  @if (attempt(); as selected) {
+    <button mat-flat-button type="button" class="danger-button delete" [mat-dialog-close]="getDeleteResult(selected)">Löschen</button>
   }
   <button mat-stroked-button type="button" mat-dialog-close>Abbrechen</button>
   <button mat-flat-button type="button" class="save" [mat-dialog-close]="result()" [disabled]="result() === null">

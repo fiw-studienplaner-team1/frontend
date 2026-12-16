@@ -27,13 +27,15 @@ export interface ExamAttemptDialogData {
   canAddAttempt?: boolean; // beim Bearbeiten auch "Neuer Versuch" anbieten
 }
 
-export interface ExamAttemptDialogResult {
-  // Gewaehlter Plan, wenn das Modul erst noch eingeplant werden muss. null = schon eingeplant oder es gibt
-  // noch kein passendes Semester, dann legt die Seite eins an.
-  semesterPlanId: number | null;
-  attempt: ExamAttempt | null; // bearbeiteter Versuch, null beim Eintragen
-  request: ExamAttemptRequest | null; // null = Versuch loeschen
-}
+// Semester fuer einen neuen Versuch: Das Modul ist schon eingeplant, es kommt in den gewaehlten Plan (id)
+// oder die Seite legt erst das naechste passende Semester an
+export type SemesterChoice = number | 'ALREADY_PLANNED' | 'CREATE_SEMESTER';
+
+// Was die Seite nach dem Schliessen des Dialogs tun soll
+export type ExamAttemptDialogResult =
+  | { action: 'create'; semester: SemesterChoice; request: ExamAttemptRequest }
+  | { action: 'update'; attempt: ExamAttempt; request: ExamAttemptRequest }
+  | { action: 'delete'; attempt: ExamAttempt };
 
 // Dialog zum Eintragen, Bearbeiten und Loeschen eines Pruefungsversuchs.
 // Er sammelt nur die Eingaben ein, gespeichert wird auf der Seite (ExamAttempts).
@@ -53,7 +55,14 @@ export interface ExamAttemptDialogResult {
 export class ExamAttemptDialog {
   readonly data = inject<ExamAttemptDialogData>(MAT_DIALOG_DATA);
 
-  semesterPlanId = signal<number | null>(null);
+  // Beim Bearbeiten gibt es schon eine Belegung, also nur beim Eintragen relevant
+  readonly mustBePlanned = !this.data.isPlanned && !this.data.attempts;
+
+  // Ohne passendes Semester gibt es nichts auszuwaehlen
+  readonly mustChooseSemester = this.mustBePlanned && this.data.assignableSemesterPlans.length > 0;
+
+  // null = es muss noch ein Semester gewaehlt werden
+  semester = signal<SemesterChoice | null>(this.getInitialSemester());
   // Versuch, der bearbeitet wird. null = neuer Versuch, damit startet der Dialog, solange noch einer moeglich ist.
   // Sonst startet er mit dem letzten Versuch.
   attempt = signal<ExamAttempt | null>(
@@ -67,32 +76,29 @@ export class ExamAttemptDialog {
   readonly getStatusByGrade = getStatusByGrade;
   readonly statusLabel = EXAM_STATUS_LABEL;
 
-  // Beim Bearbeiten gibt es schon eine Belegung, also nur beim Eintragen relevant
-  readonly mustBePlanned = !this.data.isPlanned && !this.data.attempts;
-
-  // Ohne passendes Semester gibt es nichts auszuwaehlen
-  readonly mustChooseSemester = this.mustBePlanned && this.data.assignableSemesterPlans.length > 0;
-
   // Fertige Eingabe, null solange etwas fehlt (dann ist "Speichern" gesperrt)
   result = computed<ExamAttemptDialogResult | null>(() => {
-    if (this.mustChooseSemester && this.semesterPlanId() === null) return null;
     const { gradable } = this.data.module;
     if ((gradable ? this.grade() : this.passed()) === null) return null;
-    return {
-      semesterPlanId: this.semesterPlanId(),
-      attempt: this.attempt(),
-      request: gradable
-        ? { grade: this.grade(), passed: null }
-        : { grade: null, passed: this.passed() },
-    };
+    const request: ExamAttemptRequest = gradable
+      ? { grade: this.grade(), passed: null }
+      : { grade: null, passed: this.passed() };
+
+    const attempt = this.attempt();
+    if (attempt) return { action: 'update', attempt, request };
+    const semester = this.semester();
+    return semester === null ? null : { action: 'create', semester, request };
   });
 
   // Ergebnis fuer den Button "Loeschen"
-  deleteResult = computed<ExamAttemptDialogResult>(() => ({
-    semesterPlanId: null,
-    attempt: this.attempt(),
-    request: null,
-  }));
+  getDeleteResult(attempt: ExamAttempt): ExamAttemptDialogResult {
+    return { action: 'delete', attempt };
+  }
+
+  private getInitialSemester(): SemesterChoice | null {
+    if (this.mustChooseSemester) return null;
+    return this.mustBePlanned ? 'CREATE_SEMESTER' : 'ALREADY_PLANNED';
+  }
 
   // Text in der Auswahl, z. B. "Versuch 1: 5,0" oder "Versuch 1: nicht bestanden"
   getAttemptLabel(attempt: ExamAttempt): string {

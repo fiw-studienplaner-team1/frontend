@@ -326,7 +326,7 @@ describe('ExamAttempts', () => {
 
     it('traegt den Versuch zur vorhandenen Belegung ein und laedt neu', () => {
       load([module], []);
-      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 'ALREADY_PLANNED', request });
 
       button(0).click();
 
@@ -347,7 +347,7 @@ describe('ExamAttempts', () => {
 
     it('zeigt die Meldung des Backends, wenn der Versuch abgelehnt wird', () => {
       load([module], []);
-      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 'ALREADY_PLANNED', request });
 
       button(0).click();
       httpMock
@@ -359,7 +359,7 @@ describe('ExamAttempts', () => {
 
     it('plant ein nicht eingeplantes Modul zuerst ein und bietet nur Semester im Turnus an', () => {
       load([unplannedModule], []);
-      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 3, request });
 
       button(0).click();
 
@@ -374,7 +374,7 @@ describe('ExamAttempts', () => {
 
     it('legt ein Semester an, wenn es kein passendes gibt, und plant das Modul dort ein', () => {
       load([{ ...unplannedModule, cycle: 'SOSE' }], []);
-      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 'CREATE_SEMESTER', request });
 
       button(0).click();
       const createPlan = () => httpMock.expectOne({ method: 'POST', url: `${API_URL}/semesterplans` });
@@ -387,7 +387,7 @@ describe('ExamAttempts', () => {
 
     it('zeigt den Fehler und laedt neu, wenn das Einplanen scheitert', () => {
       load([unplannedModule], []);
-      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 3, request });
 
       button(0).click();
       httpMock
@@ -400,7 +400,7 @@ describe('ExamAttempts', () => {
 
     it('sagt, dass das Modul eingeplant wurde, wenn danach der Versuch scheitert', () => {
       load([unplannedModule], []);
-      dialog.result$ = of({ semesterPlanId: 3, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 3, request });
 
       button(0).click();
       httpMock.expectOne(enrollUrl).flush({ id: 99 });
@@ -439,7 +439,7 @@ describe('ExamAttempts', () => {
 
     it('traegt einen weiteren Versuch ein', () => {
       load([module], [withAttempt]);
-      dialog.result$ = of({ semesterPlanId: null, attempt: null, request });
+      dialog.result$ = of({ action: 'create', semester: 'ALREADY_PLANNED', request });
 
       editButton()!.click();
 
@@ -452,7 +452,7 @@ describe('ExamAttempts', () => {
 
     it('aendert die Note und laedt neu', () => {
       load([module], [withAttempt]);
-      dialog.result$ = of({ semesterPlanId: null, attempt, request });
+      dialog.result$ = of({ action: 'update', attempt, request });
 
       editButton()!.click();
 
@@ -466,7 +466,7 @@ describe('ExamAttempts', () => {
 
     it('zeigt die Meldung des Backends, wenn die Aenderung abgelehnt wird', () => {
       load([module], [withAttempt]);
-      dialog.result$ = of({ semesterPlanId: null, attempt, request });
+      dialog.result$ = of({ action: 'update', attempt, request });
 
       editButton()!.click();
       httpMock
@@ -478,7 +478,7 @@ describe('ExamAttempts', () => {
 
     it('loescht einen Versuch erst nach der Sicherheitsabfrage', () => {
       load([module], [withAttempt]);
-      dialog.result$ = of({ semesterPlanId: null, attempt, request: null });
+      dialog.result$ = of({ action: 'delete', attempt });
 
       confirmService.answer = false;
       editButton()!.click();

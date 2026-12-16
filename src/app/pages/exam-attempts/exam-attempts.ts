@@ -25,7 +25,11 @@ import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
-import { ExamAttemptDialogService } from './exam-attempt-dialog/exam-attempt-dialog';
+import {
+  ExamAttemptDialogData,
+  ExamAttemptDialogService,
+  SemesterChoice,
+} from './exam-attempt-dialog/exam-attempt-dialog';
 
 // Stand eines Moduls als Chip. icon ist der Name aus Material Symbols, style das Ende der Klasse chip-...
 interface StatusChip {
@@ -181,42 +185,44 @@ export class ExamAttempts implements OnInit {
     });
   }
 
-  // Oeffnet den Dialog und speichert den neuen Versuch. Bei Abbruch passiert nichts.
+  // Oeffnet den Dialog fuer den ersten Versuch.
   addAttempt(module: Module): void {
-    this.examAttemptDialog
-      .open({
-        title: 'Versuch eintragen',
-        grades: this.grades(),
-        module,
-        isPlanned: this.findEnrollment(module.id) !== undefined,
-        assignableSemesterPlans: this.semesterPlans().filter(
-          (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
-        ),
-      })
-      .subscribe((result) => {
-        if (result?.request) this.saveAttempt(module, result.semesterPlanId, result.request);
-      });
+    this.openDialog({
+      title: 'Versuch eintragen',
+      grades: this.grades(),
+      module,
+      isPlanned: this.findEnrollment(module.id) !== undefined,
+      assignableSemesterPlans: this.semesterPlans().filter(
+        (plan) => plan.id !== null && fitsCycle(module.cycle, plan.semesterLabel),
+      ),
+    });
   }
 
   // Oeffnet den Dialog mit den vorhandenen Versuchen: Note aendern, Versuch loeschen oder neuen eintragen
   editAttempts({ module, attempts, canAddAttempt }: ModuleTile): void {
-    this.examAttemptDialog
-      .open({
-        title: canAddAttempt ? 'Noch einen Versuch eintragen' : 'Versuche bearbeiten',
-        grades: this.grades(),
-        module,
-        isPlanned: true,
-        assignableSemesterPlans: [],
-        attempts,
-        canAddAttempt,
-      })
-      .subscribe((result) => {
-        if (!result) return;
-        const { attempt, request } = result;
-        if (attempt && request) this.updateAttempt(attempt, request);
-        else if (attempt) this.confirmDeleteAttempt(module, attempt);
-        else if (request) this.saveAttempt(module, null, request);
-      });
+    this.openDialog({
+      title: canAddAttempt ? 'Noch einen Versuch eintragen' : 'Versuche bearbeiten',
+      grades: this.grades(),
+      module,
+      isPlanned: true,
+      assignableSemesterPlans: [],
+      attempts,
+      canAddAttempt,
+    });
+  }
+
+  // Bei Abbruch liefert der Dialog kein Ergebnis, dann passiert nichts
+  private openDialog(data: ExamAttemptDialogData): void {
+    this.examAttemptDialog.open(data).subscribe((result) => {
+      switch (result?.action) {
+        case 'create':
+          return this.saveAttempt(data.module, result.semester, result.request);
+        case 'update':
+          return this.updateAttempt(result.attempt, result.request);
+        case 'delete':
+          return this.confirmDeleteAttempt(data.module, result.attempt);
+      }
+    });
   }
 
   private updateAttempt(attempt: ExamAttempt, request: ExamAttemptRequest): void {
@@ -245,9 +251,9 @@ export class ExamAttempts implements OnInit {
       });
   }
 
-  private saveAttempt(module: Module, newPlanId: number | null, request: ExamAttemptRequest): void {
-    const enrollment = this.findEnrollment(module.id);
-    if (enrollment) {
+  private saveAttempt(module: Module, semester: SemesterChoice, request: ExamAttemptRequest): void {
+    if (semester === 'ALREADY_PLANNED') {
+      const enrollment = this.findEnrollment(module.id)!; // eingeplant, also gibt es eine Belegung
       this.examAttemptApi
         .createExamAttempt(enrollment.semesterPlanId, enrollment.id, request)
         .subscribe({
@@ -255,19 +261,19 @@ export class ExamAttempts implements OnInit {
           error: (err: HttpErrorResponse) => this.showSaveError(err),
         });
     } else {
-      this.enrollAndSaveAttempt(module, newPlanId, request);
+      this.enrollAndSaveAttempt(module, semester, request);
     }
   }
 
   // Modul ist noch nicht eingeplant: erst einplanen, dann den Versuch zur neuen Belegung eintragen.
-  // newPlanId null = es gibt noch kein passendes Semester, dann wird es vorher angelegt.
+  // Gibt es noch kein passendes Semester, wird es vorher angelegt.
   private enrollAndSaveAttempt(
     module: Module,
-    newPlanId: number | null,
+    semester: number | 'CREATE_SEMESTER',
     request: ExamAttemptRequest,
   ): void {
     let isEnrolled = false;
-    const planId$ = newPlanId === null ? this.createSuitablePlan(module) : of(newPlanId);
+    const planId$ = semester === 'CREATE_SEMESTER' ? this.createSuitablePlan(module) : of(semester);
     planId$
       .pipe(
         switchMap((planId) =>
