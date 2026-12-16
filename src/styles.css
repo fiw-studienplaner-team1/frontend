@@ -32,6 +32,15 @@ html {
   --mat-button-outlined-container-shape: var(--pi-radius);
 
   --mat-form-field-outlined-container-shape: var(--pi-radius);
+
+  /* Titel und Text in allen Dialogen */
+  --mat-dialog-subhead-font: var(--pi-font);
+  --mat-dialog-subhead-size: var(--pi-text-h2);
+  --mat-dialog-subhead-weight: 700;
+  --mat-dialog-supporting-text-font: var(--pi-font);
+  --mat-dialog-supporting-text-size: var(--pi-text-md);
+  --mat-dialog-supporting-text-tracking: normal;
+  --mat-dialog-supporting-text-color: var(--pi-ink);
 }
 
 /* Roter Button zum Loeschen, zusammen mit mat-flat-button */

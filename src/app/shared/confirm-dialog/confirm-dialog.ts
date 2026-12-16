@@ -22,7 +22,6 @@ export interface ConfirmDialogData {
   imports: [MatDialogModule, MatButtonModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
-  styleUrl: './confirm-dialog.css',
 })
 
 export class ConfirmDialog {
