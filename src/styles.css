@@ -10,3 +10,46 @@ html {
   --mat-card-filled-container-shape: 1rem;
   --mat-card-title-text-size: 1.25rem;
 }
+
+/* Farben und Formen aus dem Design-System (planit.css) fuer alle Material-Bausteine.
+   Dadurch reichen die normalen Material-Bausteine, eigene Button- oder Feld-Klassen sind nicht noetig. */
+html {
+  --mat-sys-primary: var(--pi-green-text);
+
+  --mat-sys-title-medium-font: var(--pi-font);
+  --mat-sys-body-large-font: var(--pi-font);
+  --mat-sys-body-medium-font: var(--pi-font);
+  --mat-sys-body-small-font: var(--pi-font);
+  --mat-sys-label-large-font: var(--pi-font);
+
+  --mat-button-filled-container-color: var(--pi-green);
+  --mat-button-filled-label-text-color: var(--pi-green-ink);
+  --mat-button-filled-label-text-weight: 600;
+  --mat-button-filled-container-shape: var(--pi-radius);
+  --mat-button-outlined-label-text-color: var(--pi-ink);
+  --mat-button-outlined-outline-color: var(--pi-ink);
+  --mat-button-outlined-label-text-weight: 600;
+  --mat-button-outlined-container-shape: var(--pi-radius);
+
+  --mat-form-field-outlined-container-shape: var(--pi-radius);
+}
+
+/* Roter Button zum Loeschen, zusammen mit mat-flat-button */
+.danger-button {
+  --mat-button-filled-container-color: var(--pi-pink-text);
+  --mat-button-filled-label-text-color: #fff;
+}
+
+/* Icon in Meldungen (pi-alert), dafuer gibt es in Material keinen Baustein */
+.pi-alert mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+/* Aufgeklappte Auswahl der Filter in hellem Gruen. Sie liegt ausserhalb der Seite, deshalb hier. */
+div.mat-mdc-select-panel.filter-panel {
+  --mat-select-panel-background-color: var(--pi-success-bg);
+  max-height: 304px; /* Platz fuer alle 6 Staende */
+}

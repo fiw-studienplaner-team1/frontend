@@ -1,5 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import {
@@ -20,10 +27,10 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ExamAttemptDialogService } from './exam-attempt-dialog/exam-attempt-dialog';
 
-// Stand eines Moduls als Chip. style ist das Ende der Klasse pi-chip--... aus planit.css
+// Stand eines Moduls als Chip. icon ist der Name aus Material Symbols, style das Ende der Klasse chip-...
 interface StatusChip {
   text: string;
-  iconPath: string;
+  icon: string;
   style: 'success' | 'info' | 'neutral' | 'warning' | 'error';
 }
 
@@ -51,16 +58,18 @@ interface ModuleTile {
   canAddAttempt: boolean; // false, wenn bestanden oder alle Versuche verbraucht
 }
 
-// Status-Icons aus dem Design-System (Wiki: Design_System, Abschnitt 7), als SVG-Pfad im 24er Raster
-const CHECK_ICON = 'M20 6 9 17l-5-5';
-const CROSS_ICON = 'M18 6 6 18M6 6l12 12';
-const CLOCK_ICON = 'M12 6v6l4 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z';
-const WARNING_ICON =
-  'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z';
-
 // Seite Pruefungsversuche: oben der Banner, darunter alle Module als gleich aufgebaute Kacheln
 @Component({
   selector: 'app-exam-attempts',
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   templateUrl: './exam-attempts.html',
   styleUrl: './exam-attempts.css',
 })
@@ -138,20 +147,6 @@ export class ExamAttempts implements OnInit {
 
   onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
-  }
-
-  // "Alle Semester" hat den leeren Wert
-  onSemesterFilterChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.semesterFilter.set(value === '' ? null : Number(value));
-  }
-
-  onGradingFilterChange(event: Event): void {
-    this.gradingFilter.set((event.target as HTMLSelectElement).value as GradingFilter);
-  }
-
-  onStatusFilterChange(event: Event): void {
-    this.statusFilter.set((event.target as HTMLSelectElement).value as StatusFilter);
   }
 
   // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.
@@ -386,22 +381,22 @@ export class ExamAttempts implements OnInit {
 
   private createChip(state: ExamState, overview?: ModuleExamOverview): StatusChip {
     if (state === 'NONE') {
-      return { text: 'Noch kein Versuch', iconPath: CLOCK_ICON, style: 'neutral' };
+      return { text: 'Noch kein Versuch', icon: 'schedule', style: 'neutral' };
     }
     if (state === 'PASSED') {
-      return { text: 'Bestanden', iconPath: CHECK_ICON, style: 'success' };
+      return { text: 'Bestanden', icon: 'check', style: 'success' };
     }
     if (state === 'FAILED') {
-      return { text: 'Endgültig nicht bestanden', iconPath: CROSS_ICON, style: 'error' };
+      return { text: 'Endgültig nicht bestanden', icon: 'close', style: 'error' };
     }
     if (state === 'CRITICAL') {
-      return { text: 'Kritisch – letzter Versuch', iconPath: WARNING_ICON, style: 'warning' };
+      return { text: 'Kritisch – letzter Versuch', icon: 'warning', style: 'warning' };
     }
     // Unbenotete Module haben keine Begrenzung (remainingAttempts ist null)
     const text =
       overview?.remainingAttempts == null
         ? 'Noch nicht bestanden'
         : `Noch ${overview.remainingAttempts} Versuche`;
-    return { text, iconPath: CLOCK_ICON, style: 'info' };
+    return { text, icon: 'schedule', style: 'info' };
   }
 }

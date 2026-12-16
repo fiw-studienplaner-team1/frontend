@@ -21,21 +21,46 @@
   margin: 0;
 }
 
+.modules {
+  --mat-card-outlined-container-color: var(--pi-surface);
+  --mat-card-outlined-outline-color: var(--pi-border);
+  gap: 14px;
+  padding: var(--pi-space-6);
+}
+
 /* Suche nimmt den Platz, den die Filter uebrig lassen */
 .filters {
   display: flex;
   gap: var(--pi-space-3);
 }
 
-.pi-search {
-  flex: 1;
+/* Suche und Filter sind 44px hoch */
+.search,
+.filter {
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-container-text-size: var(--pi-text-md);
+  --mat-form-field-container-text-tracking: normal;
+  border-radius: var(--pi-radius);
 }
 
-/* Aufgeklappte Auswahl in hellem Gruen, sonst uebernimmt sie das kraeftige Gruen des Filters */
-.pi-select--filter option {
-  background: var(--pi-success-bg);
-  color: var(--pi-ink);
-  font-weight: 400;
+.search {
+  flex: 1;
+  background: var(--pi-surface-muted);
+}
+
+/* Filter sind gruen gefuellt. Die aufgeklappte Auswahl (.filter-panel) steht in styles.css */
+.filter {
+  --mat-form-field-outlined-outline-color: transparent;
+  --mat-form-field-outlined-hover-outline-color: transparent;
+  --mat-select-trigger-text-size: var(--pi-text-md);
+  --mat-select-trigger-text-tracking: normal;
+  --mat-select-trigger-text-weight: 700;
+  --mat-select-enabled-trigger-text-color: var(--pi-green-ink);
+  --mat-select-enabled-arrow-color: var(--pi-green-ink);
+  --mat-select-focused-arrow-color: var(--pi-green-ink);
+  width: 168px;
+  background: var(--pi-green);
 }
 
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel. Rechts mehr Platz fuer Punkte, Status und Button */
@@ -95,7 +120,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--pi-space-2) var(--pi-space-3);
+  gap: var(--pi-space-2);
 }
 
 /* Platz fuer 4 Punkte, damit die Chips in allen Zeilen untereinander stehen */
@@ -104,6 +129,49 @@
   flex-wrap: wrap;
   gap: 6px;
   min-width: 106px;
+}
+
+/* Farben der Chips je nach Stand */
+mat-chip {
+  --mat-chip-container-height: 24px;
+  --mat-chip-container-shape-radius: var(--pi-radius-pill);
+  --mat-chip-outline-width: 0;
+  --mat-chip-label-text-size: 12px;
+  --mat-chip-label-text-tracking: normal;
+  --mat-chip-label-text-weight: 600;
+  --mat-chip-with-avatar-avatar-size: 14px;
+  --mat-chip-with-icon-icon-size: 14px;
+  --mat-chip-with-icon-icon-color: var(--mat-chip-label-text-color);
+}
+
+mat-chip mat-icon {
+  font-size: 14px;
+  line-height: 14px;
+}
+
+.chip-success {
+  --mat-chip-elevated-container-color: var(--pi-success-bg);
+  --mat-chip-label-text-color: var(--pi-success-fg);
+}
+
+.chip-info {
+  --mat-chip-elevated-container-color: var(--pi-info-bg);
+  --mat-chip-label-text-color: var(--pi-info-fg);
+}
+
+.chip-neutral {
+  --mat-chip-elevated-container-color: var(--pi-neutral-bg);
+  --mat-chip-label-text-color: var(--pi-neutral-fg);
+}
+
+.chip-error {
+  --mat-chip-elevated-container-color: var(--pi-error-bg);
+  --mat-chip-label-text-color: var(--pi-error-fg);
+}
+
+.chip-warning {
+  --mat-chip-elevated-container-color: var(--pi-warning-bg);
+  --mat-chip-label-text-color: var(--pi-warning-fg);
 }
 
 /* Punkt und darunter die Note oder ✓ / ✗ */
@@ -144,8 +212,13 @@
 }
 
 /* Eintragen und Bearbeiten gleich breit. Der laengere Button nach einem Fehlversuch darf breiter sein */
-.state .pi-btn {
-  justify-content: center;
+.state button {
+  --mat-button-filled-container-height: 36px;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-filled-horizontal-padding: 14px;
+  --mat-button-outlined-horizontal-padding: 10px;
+  --mat-button-filled-label-text-size: var(--pi-text-sm);
+  --mat-button-outlined-label-text-size: var(--pi-text-sm);
   min-width: 112px;
 }
 
@@ -160,21 +233,29 @@
     width: 120px;
   }
 
+  .modules {
+    padding: var(--pi-space-4);
+  }
+
   /* Suche in der ersten Zeile, darunter die Filter */
   .filters {
     flex-wrap: wrap;
     gap: var(--pi-space-2);
   }
 
-  .pi-search {
+  .search {
     flex-basis: 100%;
   }
 
-  /* Mindestens 120px, sonst wird der Text abgeschnitten: Dann rutscht der dritte Filter in eine eigene Zeile */
-  .filters .pi-select {
-    flex: 1 1 120px;
-    min-width: 0;
-    font-size: var(--pi-text-sm);
+  /* Mindestens 140px, sonst wird der Text abgeschnitten: Dann rutscht der dritte Filter in eine eigene Zeile */
+  .filter {
+    flex: 1 1 140px;
+  }
+
+  /* Auf dem Handy groessere Buttons, damit man sie gut trifft */
+  .state button {
+    --mat-button-filled-container-height: 44px;
+    --mat-button-outlined-container-height: 44px;
   }
 
   .tile {

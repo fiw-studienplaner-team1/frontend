@@ -1,5 +1,10 @@
 import { Component, Service, computed, inject, linkedSignal, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import {
   EXAM_STATUS_LABEL,
@@ -33,7 +38,14 @@ export interface ExamAttemptDialogResult {
 // Er sammelt nur die Eingaben ein, gespeichert wird auf der Seite (ExamAttempts).
 @Component({
   selector: 'app-exam-attempt-dialog',
-  imports: [MatDialogModule],
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatRadioModule,
+    MatSelectModule,
+  ],
   templateUrl: './exam-attempt-dialog.html',
   styleUrl: './exam-attempt-dialog.css',
 })
@@ -83,26 +95,6 @@ export class ExamAttemptDialog {
   // Text in der Auswahl, z. B. "Versuch 1: 5,0" oder "Versuch 1: nicht bestanden"
   getAttemptLabel({ attemptNumber, grade, status }: ExamAttempt): string {
     return `Versuch ${attemptNumber}: ${grade === null ? EXAM_STATUS_LABEL[status] : formatGrade(grade)}`;
-  }
-
-  // "Neuer Versuch" hat den leeren Wert
-  onAttemptChange(event: Event): void {
-    const id = this.selectedNumber(event);
-    this.attempt.set(this.data.attempts?.find((attempt) => attempt.id === id) ?? null);
-  }
-
-  onSemesterPlanChange(event: Event): void {
-    this.semesterPlanId.set(this.selectedNumber(event));
-  }
-
-  onGradeChange(event: Event): void {
-    this.grade.set(this.selectedNumber(event));
-  }
-
-  // "Bitte waehlen" hat den leeren Wert
-  private selectedNumber(event: Event): number | null {
-    const value = (event.target as HTMLSelectElement).value;
-    return value === '' ? null : Number(value);
   }
 }
 

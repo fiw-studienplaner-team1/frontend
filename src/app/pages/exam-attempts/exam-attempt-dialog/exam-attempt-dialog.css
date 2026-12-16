@@ -34,30 +34,16 @@ mat-dialog-actions {
   font-weight: 600;
 }
 
-fieldset {
+.passed-label {
   margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  padding: 0;
   font-size: var(--pi-text-sm);
   font-weight: 600;
   color: var(--pi-muted-2);
 }
 
-/* Mindestens 44px hoch, damit man sie auf dem Handy gut trifft */
-fieldset label {
+/* Unten Platz fuer die Klickflaeche, sonst erscheint ein Scrollbalken */
+.passed {
   display: flex;
-  align-items: center;
-  gap: var(--pi-space-2);
-  min-height: 44px;
-}
-
-input[type='radio'] {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--pi-green-text);
+  flex-direction: column;
+  padding-bottom: var(--pi-space-2);
 }

@@ -6,10 +6,7 @@
 
     @if (mustBePlanned) {
       <p class="pi-alert pi-alert--warning" role="alert">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-        </svg>
+        <mat-icon fontSet="material-symbols-outlined">warning</mat-icon>
         <span>
           <strong>Das Modul ist noch nicht eingeplant.</strong>
           @if (mustChooseSemester) {
@@ -20,42 +17,40 @@
         </span>
       </p>
       @if (mustChooseSemester) {
-        <label class="pi-field">
-          Semester
-          <select class="pi-select" name="semesterPlan" (change)="onSemesterPlanChange($event)">
-            <option value="">Bitte wählen</option>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Semester</mat-label>
+          <mat-select id="semester-plan" [(value)]="semesterPlanId">
             @for (plan of data.assignableSemesterPlans; track plan.id) {
-              <option [value]="plan.id" [selected]="plan.id === semesterPlanId()">{{ plan.semesterLabel }}</option>
+              <mat-option [value]="plan.id">{{ plan.semesterLabel }}</mat-option>
             }
-          </select>
-        </label>
+          </mat-select>
+        </mat-form-field>
       }
     }
 
     @if (data.attempts; as attempts) {
-      <label class="pi-field">
-        Versuch
-        <select class="pi-select" name="attempt" (change)="onAttemptChange($event)">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Versuch</mat-label>
+        <mat-select id="attempt" canSelectNullableOptions [(value)]="attempt">
           @for (option of attempts; track option.id) {
-            <option [value]="option.id" [selected]="option.id === attempt()?.id">{{ getAttemptLabel(option) }}</option>
+            <mat-option [value]="option">{{ getAttemptLabel(option) }}</mat-option>
           }
           @if (data.canAddAttempt) {
-            <option value="" [selected]="attempt() === null">Neuer Versuch</option>
+            <mat-option [value]="null">Neuer Versuch</mat-option>
           }
-        </select>
-      </label>
+        </mat-select>
+      </mat-form-field>
     }
 
     @if (data.module.gradable) {
-      <label class="pi-field">
-        Note
-        <select class="pi-select" name="grade" (change)="onGradeChange($event)">
-          <option value="" [selected]="grade() === null">Bitte wählen</option>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Note</mat-label>
+        <mat-select id="grade" [(value)]="grade">
           @for (value of data.grades; track value) {
-            <option [value]="value" [selected]="value === grade()">{{ formatGrade(value) }}</option>
+            <mat-option [value]="value">{{ formatGrade(value) }}</mat-option>
           }
-        </select>
-      </label>
+        </mat-select>
+      </mat-form-field>
       <!-- Immer im DOM, damit Screenreader die Aenderung vorlesen -->
       <p class="grade-result" aria-live="polite">
         @if (grade(); as value) {
@@ -63,27 +58,24 @@
         }
       </p>
     } @else {
-      <fieldset>
-        <legend>Ergebnis (unbenotetes Modul)</legend>
-        <label>
-          <input type="radio" name="passed" [checked]="passed() === true" (change)="passed.set(true)" />
-          bestanden
-        </label>
-        <label>
-          <input type="radio" name="passed" [checked]="passed() === false" (change)="passed.set(false)" />
-          nicht bestanden
-        </label>
-      </fieldset>
+      <div>
+        <p id="passed-label" class="passed-label">Ergebnis (unbenotetes Modul)</p>
+        <mat-radio-group class="passed" aria-labelledby="passed-label"
+          [value]="passed()" (change)="passed.set($event.value)">
+          <mat-radio-button [value]="true">bestanden</mat-radio-button>
+          <mat-radio-button [value]="false">nicht bestanden</mat-radio-button>
+        </mat-radio-group>
+      </div>
     }
   </div>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   @if (attempt()) {
-    <button type="button" class="pi-btn pi-btn--danger delete" [mat-dialog-close]="deleteResult()">Löschen</button>
+    <button mat-flat-button type="button" class="danger-button delete" [mat-dialog-close]="deleteResult()">Löschen</button>
   }
-  <button type="button" class="pi-btn pi-btn--secondary" mat-dialog-close>Abbrechen</button>
-  <button type="button" class="pi-btn pi-btn--primary" [mat-dialog-close]="result()" [disabled]="result() === null">
+  <button mat-stroked-button type="button" mat-dialog-close>Abbrechen</button>
+  <button mat-flat-button type="button" class="save" [mat-dialog-close]="result()" [disabled]="result() === null">
     Speichern
   </button>
 </mat-dialog-actions>

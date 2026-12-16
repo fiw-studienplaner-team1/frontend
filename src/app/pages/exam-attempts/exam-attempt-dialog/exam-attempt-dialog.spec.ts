@@ -1,5 +1,7 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { ExamAttemptDialog, ExamAttemptDialogData } from './exam-attempt-dialog';
 import { ExamAttempt } from '../../../models/exam-attempt';
 import { Module } from '../../../models/module';
@@ -22,8 +24,12 @@ describe('ExamAttemptDialog', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? '';
-  const select = (name: string) => el().querySelector<HTMLSelectElement>(`select[name=${name}]`);
-  const saveButton = () => el().querySelector<HTMLButtonElement>('.pi-btn--primary')!;
+  const exists = (id: string) => el().querySelector(`#${id}`) !== null;
+  const select = (id: string) =>
+    TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
+  // Text der gewaehlten Option, leer ohne Auswahl
+  const chosen = async (id: string) => (await select(id)).getValueText();
+  const saveButton = () => el().querySelector<HTMLButtonElement>('.save')!;
 
   function open(data: Partial<ExamAttemptDialogData>): void {
     TestBed.configureTestingModule({
@@ -36,20 +42,18 @@ describe('ExamAttemptDialog', () => {
     fixture.detectChanges();
   }
 
-  function choose(name: string, value: string): void {
-    select(name)!.value = value;
-    select(name)!.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+  async function choose(id: string, text: string): Promise<void> {
+    await (await select(id)).clickOptions({ text });
   }
 
-  it('laesst bei benoteten Modulen eine Note waehlen und zeigt das Ergebnis dazu', () => {
+  it('laesst bei benoteten Modulen eine Note waehlen und zeigt das Ergebnis dazu', async () => {
     open({});
     expect(saveButton().disabled).toBe(true);
 
-    choose('grade', '5');
+    await choose('grade', '5,0');
     expect(el().querySelector('.grade-result')!.textContent).toContain('nicht bestanden');
 
-    choose('grade', '1.3');
+    await choose('grade', '1,3');
     expect(el().querySelector('.grade-result')!.textContent).not.toContain('nicht bestanden');
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()).toEqual({
@@ -57,63 +61,66 @@ describe('ExamAttemptDialog', () => {
     });
   });
 
-  it('bietet bei unbenoteten Modulen nur bestanden / nicht bestanden an', () => {
+  it('bietet bei unbenoteten Modulen nur bestanden / nicht bestanden an', async () => {
     open({ module: ungraded });
 
-    expect(select('grade')).toBeNull();
+    expect(exists('grade')).toBe(false);
     el().querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.result()!.request).toEqual({ grade: null, passed: false });
   });
 
-  it('zeigt zuerst den letzten Versuch mit seiner Note, wenn kein neuer moeglich ist', () => {
+  it('zeigt zuerst den letzten Versuch mit seiner Note, wenn kein neuer moeglich ist', async () => {
     open({ attempts, canAddAttempt: false });
 
-    expect(select('attempt')!.value).toBe('8');
-    expect(select('grade')!.value).toBe('4');
+    expect(await chosen('attempt')).toBe('Versuch 2: 4,0');
+    expect(await chosen('grade')).toBe('4,0');
     expect(saveButton().disabled).toBe(false);
   });
 
-  it('uebernimmt die Note, wenn ein anderer Versuch gewaehlt wird', () => {
+  it('uebernimmt die Note, wenn ein anderer Versuch gewaehlt wird', async () => {
     open({ attempts });
 
-    choose('attempt', '7');
-    expect(select('grade')!.value).toBe('5');
+    await choose('attempt', 'Versuch 1: 5,0');
+    expect(await chosen('grade')).toBe('5,0');
 
-    choose('grade', '1.3');
+    await choose('grade', '1,3');
     expect(fixture.componentInstance.result()).toEqual({
       semesterPlanId: null, attempt: attempts[0], request: { grade: 1.3, passed: null },
     });
   });
 
-  it('startet mit einem neuen Versuch, wenn noch einer moeglich ist', () => {
+  it('startet mit einem neuen Versuch, wenn noch einer moeglich ist', async () => {
     open({ attempts, canAddAttempt: true });
 
-    expect(select('attempt')!.selectedOptions[0].textContent).toBe('Neuer Versuch');
-    expect(select('grade')!.value).toBe('');
+    expect(await chosen('attempt')).toBe('Neuer Versuch');
+    expect(await chosen('grade')).toBe('');
     expect(saveButton().disabled).toBe(true);
     expect(el().querySelector('.delete')).toBeNull();
 
-    choose('grade', '1.3');
+    await choose('grade', '1,3');
     expect(fixture.componentInstance.result()).toEqual({
       semesterPlanId: null, attempt: null, request: { grade: 1.3, passed: null },
     });
   });
 
-  it('bietet keinen neuen Versuch an, wenn keiner mehr moeglich ist', () => {
+  it('bietet keinen neuen Versuch an, wenn keiner mehr moeglich ist', async () => {
     open({ attempts, canAddAttempt: false });
-    expect(select('attempt')!.textContent).not.toContain('Neuer Versuch');
+    const attemptSelect = await select('attempt');
+    await attemptSelect.open();
+    const options = await Promise.all((await attemptSelect.getOptions()).map((option) => option.getText()));
+    expect(options).toEqual(['Versuch 1: 5,0', 'Versuch 2: 4,0']);
   });
 
-  it('bietet Loeschen nur beim Bearbeiten an', () => {
+  it('bietet Loeschen nur beim Bearbeiten an', async () => {
     open({});
     expect(el().querySelector('.delete')).toBeNull();
   });
 
-  it('liefert beim Loeschen den gewaehlten Versuch ohne neue Daten', () => {
+  it('liefert beim Loeschen den gewaehlten Versuch ohne neue Daten', async () => {
     open({ attempts });
-    choose('attempt', '7');
+    await choose('attempt', 'Versuch 1: 5,0');
 
     expect(el().querySelector('.delete')).toBeTruthy();
     expect(fixture.componentInstance.deleteResult()).toEqual({
@@ -121,24 +128,24 @@ describe('ExamAttemptDialog', () => {
     });
   });
 
-  it('warnt bei nicht eingeplanten Modulen und verlangt ein Semester', () => {
+  it('warnt bei nicht eingeplanten Modulen und verlangt ein Semester', async () => {
     open({ isPlanned: false, assignableSemesterPlans: [plan] });
 
     expect(text()).toContain('noch nicht eingeplant');
-    choose('grade', '1');
+    await choose('grade', '1,0');
     expect(saveButton().disabled).toBe(true);
 
-    choose('semesterPlan', '5');
+    await choose('semester-plan', 'WiSe 2026/27');
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()!.semesterPlanId).toBe(5);
   });
 
-  it('laesst ohne passendes Semester speichern und sagt, dass eins angelegt wird', () => {
+  it('laesst ohne passendes Semester speichern und sagt, dass eins angelegt wird', async () => {
     open({ isPlanned: false });
-    choose('grade', '1');
+    await choose('grade', '1,0');
 
     expect(text()).toContain('wird das nächste passende Semester angelegt');
-    expect(select('semesterPlan')).toBeNull();
+    expect(exists('semester-plan')).toBe(false);
     expect(saveButton().disabled).toBe(false);
     expect(fixture.componentInstance.result()!.semesterPlanId).toBeNull();
   });

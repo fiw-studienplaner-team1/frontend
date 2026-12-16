@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, of } from 'rxjs';
 import { ExamAttempt, ModuleExamOverview } from '../../models/exam-attempt';
@@ -75,7 +77,7 @@ describe('ExamAttempts', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
   const tiles = () => Array.from(el().querySelectorAll('li.tile'));
-  const button = (index: number) => tiles()[index].querySelector<HTMLButtonElement>('.pi-btn--primary')!;
+  const button = (index: number) => tiles()[index].querySelector<HTMLButtonElement>('button[mat-flat-button]')!;
 
   beforeEach(() => {
     dialog = new FakeExamAttemptDialog();
@@ -208,7 +210,7 @@ describe('ExamAttempts', () => {
     it(`zeigt den Stand "${label}"`, () => {
       load([module], [{ ...overview, ...changes }]);
 
-      expect(tiles()[0].querySelector(`.pi-chip--${style}`)!.textContent!.trim()).toBe(label);
+      expect(tiles()[0].querySelector(`.chip-${style} .mdc-evolution-chip__text-label`)!.textContent!.trim()).toBe(label);
     });
   }
 
@@ -231,12 +233,16 @@ describe('ExamAttempts', () => {
   describe('Suche und Filter', () => {
     const numbers = () => tiles().map((tile) => tile.querySelector('.pi-mod-code')!.textContent);
 
-    function enter(selector: string, value: string): void {
-      const field = el().querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
-      field.value = value;
-      field.dispatchEvent(new Event(selector === 'input' ? 'input' : 'change'));
+    function search(text: string): void {
+      const field = el().querySelector('input')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
       fixture.detectChanges();
     }
+
+    const select = (id: string) =>
+      TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
+    const choose = async (id: string, text: string) => (await select(id)).clickOptions({ text });
 
     beforeEach(() =>
       load(
@@ -250,37 +256,39 @@ describe('ExamAttempts', () => {
     );
 
     it('sucht nach Modulnummer oder Name, ohne auf Gross- und Kleinschreibung zu achten', () => {
-      enter('input', 'b2');
+      search('b2');
       expect(numbers()).toEqual(['B21', 'B22']);
-      enter('input', ' DATEN ');
+      search(' DATEN ');
       expect(numbers()).toEqual(['B21']);
     });
 
     it('sucht nach dem Kuerzel, auch wenn andere Module keins haben', () => {
-      enter('input', 'prj');
+      search('prj');
       expect(numbers()).toEqual(['B22']);
     });
 
-    it('bietet jedes vorhandene Fachsemester einmal an und filtert danach', () => {
-      const options = Array.from(el().querySelectorAll('select[name=semester] option'));
-      expect(options.map((option) => option.textContent)).toEqual([
+    it('bietet jedes vorhandene Fachsemester einmal an und filtert danach', async () => {
+      const semesterFilter = await select('semester-filter');
+      await semesterFilter.open();
+      const options = await semesterFilter.getOptions();
+      expect(await Promise.all(options.map((option) => option.getText()))).toEqual([
         'Alle Semester', '1. Fachsemester', '2. Fachsemester',
       ]);
 
-      enter('select[name=semester]', '2');
+      await choose('semester-filter', '2. Fachsemester');
       expect(numbers()).toEqual(['B21', 'B22']);
-      enter('select[name=semester]', '');
+      await choose('semester-filter', 'Alle Semester');
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
     });
 
-    it('filtert nach benotet und unbenotet', () => {
-      enter('select[name=grading]', 'GRADED');
+    it('filtert nach benotet und unbenotet', async () => {
+      await choose('grading-filter', 'Benotet');
       expect(numbers()).toEqual(['B11', 'B21']);
-      enter('select[name=grading]', 'UNGRADED');
+      await choose('grading-filter', 'Unbenotet');
       expect(numbers()).toEqual(['B22']);
     });
 
-    it('filtert nach dem Stand, z. B. nur kritische Module', () => {
+    it('filtert nach dem Stand, z. B. nur kritische Module', async () => {
       const attempt = { id: 1, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' as const };
       fixture.componentInstance.loadModules(); // neu laden, diesmal mit Versuchen
       load(
@@ -292,21 +300,22 @@ describe('ExamAttempts', () => {
         ],
       );
       const expected: Record<string, string[]> = {
-        CRITICAL: ['B21'], OPEN: ['B11'], PASSED: ['B22'], NONE: ['B23'], FAILED: [], ALL: ['B11', 'B21', 'B22', 'B23'],
+        Kritisch: ['B21'], 'Noch nicht bestanden': ['B11'], Bestanden: ['B22'], 'Noch kein Versuch': ['B23'],
+        'Endgültig nicht bestanden': [], 'Alle Stände': ['B11', 'B21', 'B22', 'B23'],
       };
 
-      for (const [value, modules] of Object.entries(expected)) {
-        enter('select[name=status]', value);
+      for (const [label, modules] of Object.entries(expected)) {
+        await choose('status-filter', label);
         expect(numbers()).toEqual(modules);
       }
     });
 
-    it('kombiniert Suche und Filter und sagt, wenn nichts passt', () => {
-      enter('select[name=semester]', '2');
-      enter('select[name=grading]', 'GRADED');
+    it('kombiniert Suche und Filter und sagt, wenn nichts passt', async () => {
+      await choose('semester-filter', '2. Fachsemester');
+      await choose('grading-filter', 'Benotet');
       expect(numbers()).toEqual(['B21']);
 
-      enter('input', 'Projekt');
+      search('Projekt');
       expect(el().querySelector('.module-list')!.textContent).toContain('Keine Module gefunden.');
     });
   });
@@ -407,14 +416,14 @@ describe('ExamAttempts', () => {
   describe('Bearbeiten', () => {
     const attemptUrl = `${API_URL}/exam-attempts/7`;
     const withAttempt = { ...overview, examAttempts: [attempt] };
-    const editButton = () => el().querySelector<HTMLButtonElement>('.tile .pi-btn--secondary');
+    const editButton = () => el().querySelector<HTMLButtonElement>('.tile button[mat-stroked-button]');
 
     it('zeigt pro Modul einen Button, der zum Stand passt', () => {
       const passed = { ...withAttempt, moduleNumber: 'B30', moduleExamStatus: 'BESTANDEN' as const };
       load([module, unplannedModule, { ...module, id: 3, moduleNumber: 'B30' }], [withAttempt, passed]);
 
       const buttons = tiles().map((tile) =>
-        Array.from(tile.querySelectorAll('button')).map((b) => b.textContent!.trim()),
+        Array.from(tile.querySelectorAll('button .mdc-button__label')).map((label) => label.textContent!.trim()),
       );
       expect(buttons).toEqual([['Noch einen Versuch eintragen'], ['Eintragen'], ['Bearbeiten']]);
     });

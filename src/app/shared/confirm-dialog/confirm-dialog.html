@@ -5,10 +5,10 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button type="button" class="pi-btn pi-btn--secondary" [mat-dialog-close]="false">
+  <button mat-stroked-button type="button" [mat-dialog-close]="false">
     {{ data.cancelText ?? 'Abbrechen' }}
   </button>
-  <button type="button" class="pi-btn pi-btn--danger" [mat-dialog-close]="true">
+  <button mat-flat-button type="button" class="danger-button" [mat-dialog-close]="true">
     {{ data.confirmText ?? 'Entfernen' }}
   </button>
 </mat-dialog-actions>
