@@ -301,6 +301,6 @@ mat-chip mat-icon {
 /* Platz fuer die Navigation unten, gleicher Breakpoint wie in app-layout.css */
 @media (min-height: 501px) and (max-width: 599px) {
   .pi-content {
-    bottom: 72px;
+    bottom: var(--pi-bottom-nav-h);
   }
 }

@@ -88,6 +88,7 @@
   --pi-btn-h:            44px;   /* Desktop-Standard, auch Mindest-Touchflaeche */
   --pi-btn-h-sm:         36px;   /* kleine Buttons in Listenzeilen (nur Desktop) */
   --pi-btn-h-mobile:     48px;
+  --pi-bottom-nav-h:     72px;   /* Navigation unten auf dem Handy, Seiten lassen so viel Platz frei */
   --pi-sidebar-w:        248px;
 }
 

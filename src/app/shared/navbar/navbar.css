@@ -65,8 +65,9 @@ mat-icon {
 /* Mobil: Leiste unten, Icon ueber dem Text */
 @media (max-width: 599px) {
   .main-menu {
+    justify-content: center;
     width: auto;
-    height: auto;
+    height: var(--pi-bottom-nav-h);
     padding: 6px 8px 10px;
     border-right: none;
     border-top: 1px solid var(--pi-border);
