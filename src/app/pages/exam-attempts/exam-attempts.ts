@@ -100,7 +100,7 @@ export class ExamAttempts implements OnInit {
     const max = this.maxAttempts();
     return max === null
       ? null
-      : `Pro benotetem Modul hast du ${max} Versuche (${max - 1} + 1). Unbenotete Module haben keine Begrenzung.`;
+      : `Pro benotetem Modul hast du höchstens ${max} Versuche. Beim letzten Versuch warnen wir dich. Unbenotete Module haben keine Begrenzung.`;
   });
 
   search = signal('');

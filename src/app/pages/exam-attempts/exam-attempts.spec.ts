@@ -118,7 +118,7 @@ describe('ExamAttempts', () => {
     load([module], [ungraded, overview]);
 
     const info = el().querySelector('app-page-banner .info-icon')!.getAttribute('aria-label');
-    expect(info).toContain('Pro benotetem Modul hast du 4 Versuche (3 + 1).');
+    expect(info).toContain('Pro benotetem Modul hast du höchstens 4 Versuche.');
   });
 
   it('zeigt kein Info-Icon, solange es keinen Versuch bei einem benoteten Modul gibt', () => {
