@@ -35,10 +35,10 @@
         </mat-form-field>
         <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
           <mat-select id="semester-filter" aria-label="Nach Semester filtern" panelClass="filter-panel" panelWidth=""
-            canSelectNullableOptions [(value)]="semesterFilter">
+            [(value)]="semesterFilter">
             <!-- Im geschlossenen Filter ohne "(aktuell)", dafuer ist dort zu wenig Platz -->
             <mat-select-trigger>{{ selectedPlan()?.semesterLabel ?? 'Alle Semester' }}</mat-select-trigger>
-            <mat-option [value]="null">Alle Semester</mat-option>
+            <mat-option value="ALL">Alle Semester</mat-option>
             @for (option of semesterOptions(); track option.value) {
               <mat-option [value]="option.value">{{ option.label }}</mat-option>
             }

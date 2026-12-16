@@ -103,7 +103,7 @@ export class ExamAttempts implements OnInit {
   });
 
   search = signal('');
-  semesterFilter = signal<number | null>(null); // id des Semesterplans, null = alle Semester
+  semesterFilter = signal<number | 'ALL'>('ALL'); // id des Semesterplans
   gradingFilter = signal<GradingFilter>('ALL');
   statusFilter = signal<StatusFilter>('ALL');
 
@@ -135,15 +135,14 @@ export class ExamAttempts implements OnInit {
   });
 
   // Gewaehlter Plan im Filter, undefined = alle Semester
-  selectedPlan = computed(() => {
-    const planId = this.semesterFilter();
-    return planId === null ? undefined : this.semesterPlans().find((plan) => plan.id === planId);
-  });
+  selectedPlan = computed(() =>
+    this.semesterPlans().find((plan) => plan.id === this.semesterFilter()),
+  );
 
   hasActiveFilter = computed(
     () =>
       this.search() !== '' ||
-      this.semesterFilter() !== null ||
+      this.semesterFilter() !== 'ALL' ||
       this.gradingFilter() !== 'ALL' ||
       this.statusFilter() !== 'ALL',
   );
@@ -183,7 +182,7 @@ export class ExamAttempts implements OnInit {
 
   resetFilters(): void {
     this.search.set('');
-    this.semesterFilter.set(null);
+    this.semesterFilter.set('ALL');
     this.gradingFilter.set('ALL');
     this.statusFilter.set('ALL');
   }
