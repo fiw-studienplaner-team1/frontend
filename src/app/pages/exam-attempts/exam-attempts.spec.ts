@@ -194,6 +194,12 @@ describe('ExamAttempts', () => {
     expect(tiles()[1].textContent).toContain('1. Fachsemester');
   });
 
+  it('laesst lange Modulnamen nach einem Schraegstrich umbrechen', () => {
+    load([{ ...module, name: 'Rechnerarchitektur/Betriebssysteme' }], []);
+
+    expect(tiles()[0].querySelector('h3')!.textContent).toBe('Rechnerarchitektur/\u200BBetriebssysteme');
+  });
+
   it('ordnet den Stand ueber die Modulnummer zu', () => {
     load([module, { ...module, id: 2, moduleNumber: 'B20' }], [overview]);
 

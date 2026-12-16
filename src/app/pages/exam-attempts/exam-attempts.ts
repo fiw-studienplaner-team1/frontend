@@ -54,6 +54,7 @@ interface AttemptDot {
 // Alles, was eine Modul-Kachel anzeigt
 interface ModuleTile {
   module: Module;
+  displayName: string; // Modulname, der nach "/" umbrechen darf
   state: ExamState;
   chip: StatusChip;
   dots: AttemptDot[];
@@ -372,6 +373,7 @@ export class ExamAttempts implements OnInit {
     const state = this.getState(overview);
     return {
       module,
+      displayName: module.name.replaceAll('/', '/\u200B'), // unsichtbare Stelle zum Umbrechen
       state,
       chip: this.createChip(state, overview),
       dots: this.createDots(module, overview),

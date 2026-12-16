@@ -255,9 +255,17 @@ mat-chip mat-icon {
   }
 }
 
+/* Sehr schmale Handys: ohne Einrueckung, sonst ragen Badge und Button aus der Karte */
+@media (max-width: 359px) {
+  .state {
+    padding-left: 0;
+  }
+}
+
 /* Nur die Liste der Module scrollt, Navigation und Banner bleiben stehen.
-   Auf sehr niedrigen Bildschirmen (z. B. Handy quer) scrollt die ganze Seite, sonst bliebe kaum Platz fuer die Liste. */
-@media (min-height: 501px) {
+   Auf sehr niedrigen (z. B. Handy quer) oder sehr schmalen Bildschirmen scrollt die ganze Seite,
+   sonst bliebe kaum Platz fuer die Liste. */
+@media (min-height: 501px) and (min-width: 360px) {
   /* Fuellt genau den Platz unter dem Header (main in app-layout.css) */
   .pi-content {
     position: absolute;
@@ -280,7 +288,7 @@ mat-chip mat-icon {
 }
 
 /* Platz fuer die Navigation unten, gleicher Breakpoint wie in app-layout.css */
-@media (min-height: 501px) and (max-width: 599px) {
+@media (min-height: 501px) and (min-width: 360px) and (max-width: 599px) {
   .pi-content {
     bottom: var(--pi-bottom-nav-h);
   }
