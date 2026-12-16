@@ -17,7 +17,7 @@ const attempts: ExamAttempt[] = [
   { id: 8, enrollmentId: 1, attemptNumber: 2, grade: 4, passed: true, status: 'BESTANDEN' },
 ];
 
-const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [] };
+const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [], locked: false };
 
 describe('ExamAttemptDialog', () => {
   let fixture: ComponentFixture<ExamAttemptDialog>;

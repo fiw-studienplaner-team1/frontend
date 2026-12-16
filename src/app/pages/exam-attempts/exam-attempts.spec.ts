@@ -30,10 +30,10 @@ const overview: ModuleExamOverview = {
 const unplannedModule: Module = { ...module, id: 2, moduleNumber: 'B20' };
 const plans: SemesterPlan[] = [
   {
-    id: 3, semesterId: 1, semesterLabel: 'WiSe 2026/27',
-    modules: [{ id: 42, semesterPlanId: 3, moduleId: 1, moduleName: 'Programmierung 1', ects: 5, weeklyHours: 4 }],
+    id: 3, semesterId: 1, semesterLabel: 'WiSe 2026/27', locked: false,
+    modules: [{ id: 42, semesterPlanId: 3, moduleId: 1, moduleName: 'Programmierung 1', ects: 5, weeklyHours: 4, hasExamAttempt: true }],
   },
-  { id: 4, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [] },
+  { id: 4, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [], locked: false },
 ];
 const attempt: ExamAttempt = {
   id: 7, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN',
