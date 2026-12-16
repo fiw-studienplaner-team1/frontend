@@ -45,14 +45,6 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="grading-filter" aria-label="Nach Benotung filtern" panelClass="filter-panel" panelWidth=""
-            [(value)]="gradingFilter">
-            @for (option of gradingOptions; track option.value) {
-              <mat-option [value]="option.value">{{ option.label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
           <mat-select id="status-filter" aria-label="Nach Stand filtern" panelClass="filter-panel" panelWidth=""
             [(value)]="statusFilter">
             @for (option of statusOptions; track option.value) {
@@ -60,6 +52,11 @@
             }
           </mat-select>
         </mat-form-field>
+        <mat-button-toggle-group class="grading-filter" multiple aria-label="Nach Benotung filtern"
+          [value]="gradingFilter()" (change)="gradingFilter.set($event.value)">
+          <mat-button-toggle value="GRADED">Benotet</mat-button-toggle>
+          <mat-button-toggle value="UNGRADED">Unbenotet</mat-button-toggle>
+        </mat-button-toggle-group>
       </div>
 
       <div class="module-list">

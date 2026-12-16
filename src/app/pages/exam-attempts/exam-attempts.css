@@ -52,6 +52,24 @@
   background: var(--pi-green);
 }
 
+/* Benotet und unbenotet lassen sich einzeln an- und ausschalten, gewaehlte sind gruen wie die Filter */
+.grading-filter {
+  --mat-button-toggle-height: 42px;
+  --mat-button-toggle-shape: var(--pi-radius);
+  --mat-button-toggle-label-text-size: var(--pi-text-md);
+  --mat-button-toggle-label-text-tracking: normal;
+  --mat-button-toggle-label-text-weight: 600;
+  --mat-button-toggle-text-color: var(--pi-ink);
+  --mat-button-toggle-selected-state-background-color: var(--pi-green);
+  --mat-button-toggle-selected-state-text-color: var(--pi-green-ink);
+  flex: none;
+  width: 256px; /* Platz fuer beide Haken, damit beim Umschalten nichts springt */
+}
+
+.grading-filter mat-button-toggle {
+  flex: 1;
+}
+
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel. Rechts mehr Platz fuer Punkte, Status und Button */
 .tile {
   display: grid;
@@ -213,12 +231,8 @@ mat-chip mat-icon {
   min-width: 112px;
 }
 
-@media (max-width: 700px) {
-  .modules {
-    padding: var(--pi-space-4);
-  }
-
-  /* Suche in der ersten Zeile, darunter die Filter */
+/* Wird es neben der Navigation zu eng: Suche in der ersten Zeile, darunter die Filter */
+@media (max-width: 1200px) {
   .filters {
     flex-wrap: wrap;
     gap: var(--pi-space-2);
@@ -228,9 +242,19 @@ mat-chip mat-icon {
     flex-basis: 100%;
   }
 
-  /* Mindestens 140px, sonst wird der Text abgeschnitten: Dann rutscht der dritte Filter in eine eigene Zeile */
+  /* Mindestens 140px, sonst wird der Text abgeschnitten */
   .filter {
     flex: 1 1 140px;
+  }
+
+  .grading-filter {
+    flex: 1 1 256px;
+  }
+}
+
+@media (max-width: 700px) {
+  .modules {
+    padding: var(--pi-space-4);
   }
 
   /* Auf dem Handy groessere Buttons, damit man sie gut trifft */
@@ -255,8 +279,12 @@ mat-chip mat-icon {
   }
 }
 
-/* Sehr schmale Handys: ohne Einrueckung, sonst ragen Badge und Button aus der Karte */
+/* Sehr schmale Handys: ohne Einrueckung und doppelten Rand, sonst ragen Titel, Badge und Button heraus */
 @media (max-width: 359px) {
+  .pi-content {
+    padding: 0;
+  }
+
   .state {
     padding-left: 0;
   }

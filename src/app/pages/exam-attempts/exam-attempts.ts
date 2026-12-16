@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -39,7 +40,7 @@ interface StatusChip {
   style: 'success' | 'info' | 'neutral' | 'warning' | 'error';
 }
 
-type GradingFilter = 'ALL' | 'GRADED' | 'UNGRADED';
+type Grading = 'GRADED' | 'UNGRADED';
 
 // Stand eines Moduls, bestimmt Chip und Filter. OPEN = noch nicht bestanden, mehr als ein Versuch uebrig
 type ExamState = 'NONE' | 'OPEN' | 'CRITICAL' | 'PASSED' | 'FAILED';
@@ -68,6 +69,7 @@ interface ModuleTile {
   selector: 'app-exam-attempts',
   imports: [
     MatButtonModule,
+    MatButtonToggleModule,
     MatCardModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -104,14 +106,8 @@ export class ExamAttempts implements OnInit {
 
   search = signal('');
   semesterFilter = signal<number | 'ALL'>('ALL'); // id des Semesterplans
-  gradingFilter = signal<GradingFilter>('ALL');
+  gradingFilter = signal<Grading[]>(['GRADED', 'UNGRADED']); // eins oder beides
   statusFilter = signal<StatusFilter>('ALL');
-
-  readonly gradingOptions: { value: GradingFilter; label: string }[] = [
-    { value: 'ALL', label: 'Alle Prüfungen' },
-    { value: 'GRADED', label: 'Benotet' },
-    { value: 'UNGRADED', label: 'Unbenotet' },
-  ];
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Alle Stände' },
@@ -143,7 +139,7 @@ export class ExamAttempts implements OnInit {
     () =>
       this.search() !== '' ||
       this.semesterFilter() !== 'ALL' ||
-      this.gradingFilter() !== 'ALL' ||
+      this.gradingFilter().length < 2 ||
       this.statusFilter() !== 'ALL',
   );
 
@@ -156,6 +152,7 @@ export class ExamAttempts implements OnInit {
   );
 
   // Suche und alle Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
+  // Sind benotet und unbenotet beide an oder beide aus, werden alle Module gezeigt.
   filteredTiles = computed(() => {
     const query = this.search().toLowerCase().trim();
     const plan = this.selectedPlan();
@@ -167,7 +164,7 @@ export class ExamAttempts implements OnInit {
           text?.toLowerCase().includes(query),
         ) &&
         (!plan || plan.modules.some(({ moduleId }) => moduleId === module.id)) &&
-        (grading === 'ALL' || module.gradable === (grading === 'GRADED')) &&
+        (grading.length !== 1 || module.gradable === (grading[0] === 'GRADED')) &&
         (status === 'ALL' || state === status),
     );
   });
@@ -183,7 +180,7 @@ export class ExamAttempts implements OnInit {
   resetFilters(): void {
     this.search.set('');
     this.semesterFilter.set('ALL');
-    this.gradingFilter.set('ALL');
+    this.gradingFilter.set(['GRADED', 'UNGRADED']);
     this.statusFilter.set('ALL');
   }
 

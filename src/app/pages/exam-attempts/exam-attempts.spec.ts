@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatButtonToggleHarness } from '@angular/material/button-toggle/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, of } from 'rxjs';
@@ -249,6 +250,9 @@ describe('ExamAttempts', () => {
 
     const select = (id: string) =>
       TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
+    const gradingToggle = (text: string) =>
+      TestbedHarnessEnvironment.loader(fixture).getHarness(MatButtonToggleHarness.with({ text }));
+    const toggle = async (text: string) => (await gradingToggle(text)).toggle();
     const choose = async (id: string, text: string) => (await select(id)).clickOptions({ text });
 
     beforeEach(() => {
@@ -295,11 +299,15 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
     });
 
-    it('filtert nach benotet und unbenotet', async () => {
-      await choose('grading-filter', 'Benotet');
+    it('filtert nach benotet und unbenotet, zeigt bei beiden oder keinem alle Module', async () => {
+      await toggle('Unbenotet');
       expect(numbers()).toEqual(['B11', 'B21']);
-      await choose('grading-filter', 'Unbenotet');
+      await toggle('Benotet');
+      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
+      await toggle('Unbenotet');
       expect(numbers()).toEqual(['B22']);
+      await toggle('Benotet');
+      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
     });
 
     it('filtert nach dem Stand, z. B. nur kritische Module', async () => {
@@ -326,7 +334,7 @@ describe('ExamAttempts', () => {
 
     it('kombiniert Suche und Filter und sagt, wenn nichts passt', async () => {
       await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
-      await choose('grading-filter', 'Benotet');
+      await toggle('Unbenotet');
       expect(numbers()).toEqual(['B11']);
 
       search('Projekt');
@@ -338,7 +346,7 @@ describe('ExamAttempts', () => {
       expect(reset().getAttribute('aria-disabled')).toBe('true');
 
       await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
-      await choose('grading-filter', 'Unbenotet');
+      await toggle('Benotet');
       await choose('status-filter', 'Bestanden');
       search('b2');
       expect(numbers()).toEqual([]);
@@ -348,6 +356,7 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
       expect(el().querySelector('input')!.value).toBe('');
       expect(await (await select('status-filter')).getValueText()).toBe('Alle Stände');
+      expect(await (await gradingToggle('Benotet')).isChecked()).toBe(true);
       expect(reset().getAttribute('aria-disabled')).toBe('true');
     });
   });
