@@ -1,4 +1,7 @@
 import { routes } from './app.routes';
+import { ManageModules } from './pages/manage-modules/manage-modules';
+import { Profile } from './pages/profile/profile';
+import { Statistics } from './pages/statistics/statistics';
 
 describe('App routes', () => {
   it('sollte Login als oeffentliche Gast-Seite registrieren', () => {
@@ -20,9 +23,22 @@ describe('App routes', () => {
       'module/:id',
       'module/:id/:slug',
       'exam-attempts',
+      'statistics',
+      'manage-modules',
+      'profile',
       '',
       '**',
     ]);
+  });
+
+  it.each([
+    ['statistics', Statistics],
+    ['manage-modules', ManageModules],
+    ['profile', Profile],
+  ])('sollte unter /%s die passende Seite laden', async (path, page) => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+
+    expect(await children.find((route) => route.path === path)?.loadComponent?.()).toBe(page);
   });
 
   it('sollte die leere Adresse im Layout zur Startseite (home) umleiten', () => {

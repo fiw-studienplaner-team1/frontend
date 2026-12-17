@@ -43,6 +43,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/exam-attempts/exam-attempts').then((m) => m.ExamAttempts),
       },
+      // Diese drei Seiten sind erst angelegt, der Inhalt folgt spaeter
+      {
+        path: 'statistics',
+        loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
+      },
+      {
+        path: 'manage-modules',
+        loadComponent: () =>
+          import('./pages/manage-modules/manage-modules').then((m) => m.ManageModules),
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
+      },
       // Leere Adresse (/): direkt zur Startseite
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       
