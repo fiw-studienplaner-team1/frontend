@@ -24,7 +24,7 @@ describe('AppLayout', () => {
           provide: AuthService,
           useValue: { logout: () => undefined },
         },
-        { provide: CurrentUser, useValue: { status, load } },
+        { provide: CurrentUser, useValue: { user: signal(null), status, load } },
       ],
     }).compileComponents();
 
