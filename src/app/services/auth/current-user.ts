@@ -25,6 +25,13 @@ export class CurrentUser {
     });
   }
 
+  // Guard und Layout brauchen beide die Rollen: Nur wer zuerst fragt, loest die Anfrage aus
+  loadIfNeeded(): void {
+    if (this.request === null) {
+      this.load();
+    }
+  }
+
   // Beim Abmelden: auch eine noch laufende Anfrage abbrechen,
   // sonst koennten die Rollen des alten Kontos verspaetet ankommen
   clear(): void {

@@ -3,6 +3,7 @@ import { Dashboard } from './pages/dashboard/dashboard';
 import { AppLayout } from './pages/app-layout/app-layout';
 import { Login } from './pages/login/login';
 import { authGuard, guestGuard } from './services/auth/auth-guard';
+import { startPageGuard } from './services/auth/start-page-guard';
 
 // Die Startseite (Dashboard, /home) wird sofort geladen. Die anderen Seiten laedt der Browser erst,
 // wenn sie geoeffnet werden (Lazy Loading, loadComponent): Sie brauchen viel Angular Material/CDK
@@ -57,8 +58,14 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
       },
-      // Leere Adresse (/): direkt zur Startseite
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
+      // Leere Adresse (/): der Guard leitet zur Startseite der eigenen Rolle
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [startPageGuard],
+        runGuardsAndResolvers: 'always', // damit "Erneut versuchen" nach einem Ladefehler weiterleitet
+        children: [],
+      },
       
       
       { // Muss als letzte Route stehen: faengt alle unbekannten URLs ab (Navbar bleibt sichtbar)

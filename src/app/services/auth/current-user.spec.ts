@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { User } from '../../models/user';
 import { UserApi } from '../user-api';
 import { CurrentUser } from './current-user';
@@ -33,6 +34,15 @@ describe('CurrentUser', () => {
 
     expect(service.user()).toBeNull();
     expect(service.status()).toBe('error');
+  });
+
+  it('sollte bei loadIfNeeded nicht doppelt laden', () => {
+    const load = vi.spyOn(TestBed.inject(UserApi), 'getCurrentUser');
+
+    service.loadIfNeeded();
+    service.loadIfNeeded();
+
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
   it('sollte beim Leeren Name und Rollen vergessen', () => {

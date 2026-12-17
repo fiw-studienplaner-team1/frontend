@@ -12,10 +12,12 @@ describe('AppLayout', () => {
   let fixture: ComponentFixture<AppLayout>;
   const status = signal<LoadStatus>('ok');
   const load = vi.fn();
+  const loadIfNeeded = vi.fn();
 
   beforeEach(async () => {
     status.set('ok');
     load.mockReset();
+    loadIfNeeded.mockReset();
     await TestBed.configureTestingModule({
       imports: [AppLayout],
       providers: [
@@ -24,7 +26,7 @@ describe('AppLayout', () => {
           provide: AuthService,
           useValue: { logout: () => undefined },
         },
-        { provide: CurrentUser, useValue: { user: signal(null), status, load } },
+        { provide: CurrentUser, useValue: { user: signal(null), status, load, loadIfNeeded } },
       ],
     }).compileComponents();
 
@@ -46,7 +48,7 @@ describe('AppLayout', () => {
   });
 
   it('sollte beim Aufbau Name und Rollen laden', () => {
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(loadIfNeeded).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -58,6 +60,6 @@ describe('AppLayout', () => {
     expect(alert.textContent).toContain('Deine Rollen konnten nicht geladen werden.');
 
     alert.querySelector('button')!.click();
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,7 +7,7 @@
     @if (currentUser.status() === 'error') {
       <div role="alert">
         <p>Deine Rollen konnten nicht geladen werden. Bitte versuche es später erneut.</p>
-        <button mat-stroked-button type="button" (click)="currentUser.load()">Erneut versuchen</button>
+        <button mat-stroked-button type="button" (click)="retry()">Erneut versuchen</button>
       </div>
     }
     <router-outlet></router-outlet>

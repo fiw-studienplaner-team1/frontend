@@ -2,6 +2,7 @@ import { routes } from './app.routes';
 import { ManageModules } from './pages/manage-modules/manage-modules';
 import { Profile } from './pages/profile/profile';
 import { Statistics } from './pages/statistics/statistics';
+import { startPageGuard } from './services/auth/start-page-guard';
 
 describe('App routes', () => {
   it('sollte Login als oeffentliche Gast-Seite registrieren', () => {
@@ -41,11 +42,11 @@ describe('App routes', () => {
     expect(await children.find((route) => route.path === path)?.loadComponent?.()).toBe(page);
   });
 
-  it('sollte die leere Adresse im Layout zur Startseite (home) umleiten', () => {
+  it('sollte die leere Adresse im Layout ueber den startPageGuard umleiten', () => {
     const layout = routes.find((route) => route.path === '');
     const emptyPath = layout?.children?.find((route) => route.path === '');
 
-    expect(emptyPath?.redirectTo).toBe('home');
+    expect(emptyPath?.canActivate).toEqual([startPageGuard]);
     expect(emptyPath?.pathMatch).toBe('full');
   });
 
