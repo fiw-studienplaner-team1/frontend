@@ -1,5 +1,6 @@
 import { routes } from './app.routes';
 import { ManageModules } from './pages/manage-modules/manage-modules';
+import { NoAccess } from './pages/no-access/no-access';
 import { Profile } from './pages/profile/profile';
 import { Statistics } from './pages/statistics/statistics';
 import { startPageGuard } from './services/auth/start-page-guard';
@@ -9,7 +10,7 @@ describe('App routes', () => {
     const login = routes.find((route) => route.path === 'login');
 
     expect(login).toBeTruthy();
-    expect(login?.component).toBeTruthy();
+    expect(login?.loadComponent).toBeTruthy();
     expect(login?.canActivate).toBeTruthy(); // guestGuard
   });
 
@@ -27,6 +28,7 @@ describe('App routes', () => {
       'statistics',
       'manage-modules',
       'profile',
+      'no-access',
       '',
       '**',
     ]);
@@ -36,6 +38,7 @@ describe('App routes', () => {
     ['statistics', Statistics],
     ['manage-modules', ManageModules],
     ['profile', Profile],
+    ['no-access', NoAccess],
   ])('sollte unter /%s die passende Seite laden', async (path, page) => {
     const children = routes.find((route) => route.path === '')?.children ?? [];
 

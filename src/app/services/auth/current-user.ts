@@ -1,5 +1,6 @@
-import { Service, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Injector, Service, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { Observable, Subscription, filter, take } from 'rxjs';
 import { LoadStatus } from '../../models/load-status';
 import { User } from '../../models/user';
 import { UserApi } from '../user-api';
@@ -9,6 +10,7 @@ import { UserApi } from '../user-api';
 @Service()
 export class CurrentUser {
   private readonly userApi = inject(UserApi);
+  private readonly injector = inject(Injector);
   private request: Subscription | null = null;
 
   readonly user = signal<User | null>(null); // null = nicht angemeldet oder noch nicht geladen
@@ -30,6 +32,15 @@ export class CurrentUser {
     if (this.request === null) {
       this.load();
     }
+  }
+
+  // Fuer Guards: laedt bei Bedarf und meldet sich einmal, sobald das Ergebnis da ist ('ok' oder 'error')
+  whenLoaded(): Observable<LoadStatus> {
+    this.loadIfNeeded();
+    return toObservable(this.status, { injector: this.injector }).pipe(
+      filter((status) => status !== 'loading'),
+      take(1)
+    );
   }
 
   // Beim Abmelden: auch eine noch laufende Anfrage abbrechen,

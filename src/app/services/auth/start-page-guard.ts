@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
 import { CanActivateFn, Router } from '@angular/router';
-import { filter, map, take } from 'rxjs';
+import { map } from 'rxjs';
 import { Role } from '../../models/user';
 import { CurrentUser } from './current-user';
 
@@ -16,11 +15,8 @@ const START_PAGES: { role: Role; route: string }[] = [
 export const startPageGuard: CanActivateFn = () => {
   const currentUser = inject(CurrentUser);
   const router = inject(Router);
-  currentUser.loadIfNeeded();
 
-  return toObservable(currentUser.status).pipe(
-    filter((status) => status !== 'loading'),
-    take(1),
+  return currentUser.whenLoaded().pipe(
     map((status) => {
       if (status === 'error') {
         return true; // hier bleiben, das Layout zeigt die Fehlermeldung

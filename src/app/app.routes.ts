@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { AppLayout } from './pages/app-layout/app-layout';
-import { Login } from './pages/login/login';
 import { authGuard, guestGuard } from './services/auth/auth-guard';
+import { roleGuard } from './services/auth/role-guard';
 import { startPageGuard } from './services/auth/start-page-guard';
 
 // Die Startseite (Dashboard, /home) wird sofort geladen. Die anderen Seiten laedt der Browser erst,
@@ -10,7 +10,11 @@ import { startPageGuard } from './services/auth/start-page-guard';
 // (Drag-and-Drop, Menues, Dialoge, Chips), das sonst schon beim Start geladen wuerde.
 export const routes: Routes = [
   // Login-Seite: ohne Navbar; Eingeloggte werden zur Startseite weitergeleitet
-  { path: 'login', component: Login, canActivate: [guestGuard] },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+    canActivate: [guestGuard],
+  },
 
   // Alle anderen Seiten liegen im Layout (Navbar bleibt stehen, nur der Inhalt wechselt)
   // und sind nur mit gueltiger Sitzung erreichbar
@@ -19,7 +23,8 @@ export const routes: Routes = [
     component: AppLayout,
     canActivate: [authGuard],
     children: [
-      { path: 'home', component: Dashboard }, // home ist als url kuerzer und einfacher als dashboard
+      // home ist als url kuerzer und einfacher als dashboard
+      { path: 'home', component: Dashboard, canActivate: [roleGuard('STUDENT')] },
       {
         path: 'module',
         loadComponent: () => import('./pages/module-list/module-list').then((m) => m.ModuleList),
@@ -47,16 +52,22 @@ export const routes: Routes = [
       // Diese drei Seiten sind erst angelegt, der Inhalt folgt spaeter
       {
         path: 'statistics',
+        canActivate: [roleGuard('LECTURER')],
         loadComponent: () => import('./pages/statistics/statistics').then((m) => m.Statistics),
       },
       {
         path: 'manage-modules',
+        canActivate: [roleGuard('ADMIN')],
         loadComponent: () =>
           import('./pages/manage-modules/manage-modules').then((m) => m.ManageModules),
       },
       {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
+      },
+      {
+        path: 'no-access',
+        loadComponent: () => import('./pages/no-access/no-access').then((m) => m.NoAccess),
       },
       // Leere Adresse (/): der Guard leitet zur Startseite der eigenen Rolle
       {
