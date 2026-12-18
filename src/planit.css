@@ -442,7 +442,7 @@ a:hover { color: var(--pi-pink-dark); }
   color: var(--pi-muted-2);
 }
 
-.pi-input, .pi-select, .pi-textarea {
+.pi-input, .pi-textarea {
   height: var(--pi-btn-h);
   padding: 0 12px;
   border: 2px solid var(--pi-border-strong);
@@ -455,17 +455,8 @@ a:hover { color: var(--pi-pink-dark); }
 }
 .pi-textarea { height: auto; min-height: 96px; padding: 10px 12px; }
 .pi-input::placeholder { color: var(--pi-placeholder); }
-.pi-input:focus, .pi-select:focus, .pi-textarea:focus { border-color: var(--pi-green-text); outline: none; box-shadow: 0 0 0 3px var(--pi-success-bg); }
+.pi-input:focus, .pi-textarea:focus { border-color: var(--pi-green-text); outline: none; box-shadow: 0 0 0 3px var(--pi-success-bg); }
 .pi-input[aria-invalid="true"] { border-color: var(--pi-pink-dark); }
-
-/* Gruenes Filter-Dropdown (z. B. "Anzeigen", "Zeitraum") */
-.pi-select--filter {
-  border: 0;
-  background: var(--pi-green);
-  color: var(--pi-green-ink);
-  font-weight: 700;
-  cursor: pointer;
-}
 
 /* Suchfeld mit Lupe: Icon absolut links, Input mit Platz */
 .pi-search { position: relative; }
@@ -480,7 +471,7 @@ a:hover { color: var(--pi-pink-dark); }
 }
 
 @media (max-width: 700px) {
-  .pi-input, .pi-select { height: var(--pi-btn-h-mobile); font-size: var(--pi-text-lg); }
+  .pi-input { height: var(--pi-btn-h-mobile); font-size: var(--pi-text-lg); }
 }
 
 
