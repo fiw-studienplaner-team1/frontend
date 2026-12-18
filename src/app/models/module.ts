@@ -48,6 +48,7 @@ export interface Module {
   cycle: Cycle | null;
   moduleForm: ModuleForm | null;
   recommendedSemester?: number;
+  gradable: boolean; // benotet (Note 1,0 bis 5,0) oder nur bestanden/nicht bestanden
 }
 
 export interface ModuleDescription {
@@ -66,6 +67,16 @@ export interface ModuleWithDetails {
 // Versucht Kuerzel, wenn das null ist, dann nimmt es moduleNumber
 export function getModuleShortLabel(module: Module): string {
   return module.shortName ?? module.moduleNumber;
+}
+
+// Passt ein Modul zur Suche? Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS"),
+// Gross-/Kleinschreibung und Leerzeichen am Rand egal. Leere Suche passt immer.
+// Fuer alle Modulsuchen gedacht, damit sie gleich finden (bisher Pruefungsversuche, Modulkatalog soll folgen).
+export function matchesSearch(module: Module, search: string): boolean {
+  const query = search.toLowerCase().trim();
+  return [module.moduleNumber, module.name, module.shortName].some((text) =>
+    text?.toLowerCase().includes(query),
+  );
 }
 
 // Lesbarer URL-Teil aus Modulnummer und Name, z. B. "b34-softwareentwicklungsprojekt".

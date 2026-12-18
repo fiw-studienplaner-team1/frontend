@@ -1,0 +1,26 @@
+<section class="pi-banner">
+  <!-- Deko-Planet: Ring, Kugel und davor die vordere Haelfte des Rings -->
+  <svg class="pi-banner__planet" aria-hidden="true" viewBox="0 0 220 110" fill="none">
+    <g transform="rotate(-10 110 55)" stroke-width="9">
+      <ellipse class="planet-ring" cx="110" cy="55" rx="102" ry="30" />
+      <circle class="planet-ball" cx="110" cy="55" r="46" />
+      <path class="planet-ring" d="M8 55a102 30 0 0 0 204 0" />
+    </g>
+  </svg>
+
+  <div>
+    <p class="pi-eyebrow">{{ eyebrow() }}</p>
+    <div class="title">
+      <h1>{{ heading() }}</h1>
+      @if (info(); as text) {
+        <mat-icon fontSet="material-symbols-outlined" class="info-icon" role="img" aria-hidden="false" tabindex="0"
+          [attr.aria-label]="text" [matTooltip]="text">info</mat-icon>
+      }
+    </div>
+    @if (subtitle(); as text) {
+      <p class="pi-muted subtitle">{{ text }}</p>
+    }
+  </div>
+
+  <ng-content />
+</section>

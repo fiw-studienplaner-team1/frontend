@@ -1,0 +1,82 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+
+<mat-dialog-content>
+  <div class="form">
+    <p class="module-name">{{ data.module.moduleNumber }} {{ data.module.name }}</p>
+
+    @if (mustBePlanned) {
+      <p class="pi-alert pi-alert--warning" role="alert">
+        <mat-icon fontSet="material-symbols-outlined">warning</mat-icon>
+        <span>
+          <strong>Das Modul ist noch nicht eingeplant.</strong>
+          @if (mustChooseSemester) {
+            Wähle das Semester der Prüfung. Das Modul wird beim Speichern dort eingeplant.
+          } @else {
+            Beim Speichern wird das nächste passende Semester angelegt und das Modul dort eingeplant.
+          }
+        </span>
+      </p>
+      @if (mustChooseSemester) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Semester</mat-label>
+          <mat-select id="semester-plan" [(value)]="semester">
+            @for (plan of data.assignableSemesterPlans; track plan.id) {
+              <mat-option [value]="plan.id">{{ plan.semesterLabel }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    }
+
+    @if (hasAttemptChoice) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-select id="attempt" aria-label="Versuch" canSelectNullableOptions [(value)]="attempt">
+          @for (option of data.attempts; track option.id) {
+            <mat-option [value]="option">{{ getAttemptLabel(option) }}</mat-option>
+          }
+          @if (data.canAddAttempt) {
+            <mat-option [value]="null">Neuer Versuch</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    } @else if (attempt(); as onlyAttempt) {
+      <p class="only-attempt">{{ getAttemptLabel(onlyAttempt) }}</p>
+    }
+
+    @if (data.module.gradable) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Note</mat-label>
+        <mat-select id="grade" [(value)]="grade">
+          @for (value of data.grades; track value) {
+            <mat-option [value]="value">{{ formatGrade(value) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <!-- Immer im DOM, damit Screenreader die Aenderung vorlesen -->
+      <p class="grade-result" aria-live="polite">
+        @if (grade(); as value) {
+          Ergebnis: <strong>{{ statusLabel[getStatusByGrade(value)] }}</strong>
+        }
+      </p>
+    } @else {
+      <div>
+        <p id="passed-label" class="passed-label">Ergebnis (unbenotetes Modul)</p>
+        <mat-radio-group class="passed" aria-labelledby="passed-label"
+          [value]="passed()" (change)="passed.set($event.value)">
+          <mat-radio-button [value]="true">{{ statusLabel.BESTANDEN }}</mat-radio-button>
+          <mat-radio-button [value]="false">{{ statusLabel.NICHT_BESTANDEN }}</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (attempt(); as selected) {
+    <button mat-flat-button type="button" class="danger-button delete" [mat-dialog-close]="getDeleteResult(selected)">Löschen</button>
+  }
+  <button mat-stroked-button type="button" mat-dialog-close>Abbrechen</button>
+  <button mat-flat-button type="button" class="save" [mat-dialog-close]="result()" [disabled]="result() === null">
+    Speichern
+  </button>
+</mat-dialog-actions>

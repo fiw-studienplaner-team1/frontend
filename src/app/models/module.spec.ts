@@ -1,4 +1,4 @@
-import { CYCLE_SHORT_LABEL, fitsCycle, getModuleLink, getModuleShortLabel, getModuleSlug, Module } from './module';
+import { CYCLE_SHORT_LABEL, fitsCycle, getModuleLink, getModuleShortLabel, getModuleSlug, matchesSearch, Module } from './module';
 
 const testModul: Module = {
   id: 1,
@@ -11,6 +11,7 @@ const testModul: Module = {
   moduleType: 'PFLICHT',
   cycle: 'WISE',
   moduleForm: 'SL',
+  gradable: true,
 };
 
 describe('getModuleShortLabel', () => {
@@ -42,6 +43,23 @@ describe('getModuleSlug', () => {
 describe('getModuleLink', () => {
   it('baut den Link zur Detailseite mit id und Slug', () => {
     expect(getModuleLink(testModul)).toEqual(['/module', 1, 'b11-programmierung-1']);
+  });
+});
+
+describe('matchesSearch', () => {
+  it('findet nach Modulnummer, Name und Kuerzel, egal wie geschrieben', () => {
+    expect(matchesSearch(testModul, 'b11')).toBe(true);
+    expect(matchesSearch(testModul, '  PROGRAMMIERUNG ')).toBe(true);
+    expect(matchesSearch(testModul, 'prog1')).toBe(true);
+  });
+
+  it('passt bei leerer Suche immer und sonst nur bei Treffer', () => {
+    expect(matchesSearch(testModul, '')).toBe(true);
+    expect(matchesSearch(testModul, 'Datenbanken')).toBe(false);
+  });
+
+  it('kommt ohne Kuerzel aus', () => {
+    expect(matchesSearch({ ...testModul, shortName: null }, 'prog1')).toBe(false);
   });
 });
 

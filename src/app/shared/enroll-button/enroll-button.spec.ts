@@ -20,6 +20,7 @@ const testModul: Module = {
   moduleType: 'PFLICHT',
   cycle: 'WISE',
   moduleForm: 'SL',
+  gradable: true,
 };
 
 const testPlan = { id: 7, semesterLabel: 'WiSe 2026/27', modules: [] } as unknown as SemesterPlan;

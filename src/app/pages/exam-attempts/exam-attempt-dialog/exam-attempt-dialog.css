@@ -1,0 +1,35 @@
+/* Farben und Abstaende kommen aus planit.css, Titel und Text aller Dialoge aus styles.css */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-4);
+}
+
+/* Loeschen steht links, getrennt von Abbrechen und Speichern */
+.delete {
+  margin-right: auto;
+}
+
+.module-name,
+.only-attempt,
+.grade-result {
+  margin: 0;
+}
+
+.module-name {
+  font-weight: 600;
+}
+
+.passed-label {
+  margin: 0;
+  font-size: var(--pi-text-sm);
+  font-weight: 600;
+  color: var(--pi-muted-2);
+}
+
+/* Unten Platz fuer die Klickflaeche, sonst erscheint ein Scrollbalken */
+.passed {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--pi-space-2);
+}

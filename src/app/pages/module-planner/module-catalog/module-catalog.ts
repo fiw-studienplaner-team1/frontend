@@ -43,6 +43,8 @@ export class ModuleCatalog {
   readonly cycleShortLabel = CYCLE_SHORT_LABEL;
 
   // Modulkatalog ohne eingeplante Module, nach Modulnummer oder Name gefiltert
+  // TODO: matchesSearch aus models/module.ts nutzen, dann findet die Suche wie bei den Pruefungsversuchen
+  // auch das Kuerzel (siehe Review zu #32). Bleibt vorerst so, weil die US zu Filtern und Kuerzeln hier noch laeuft.
   filteredModules = computed(() => {
     const query = this.search().toLowerCase().trim();
     return this.modules().filter((m) =>

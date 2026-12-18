@@ -24,6 +24,7 @@ const testModul: Module = {
   moduleType: 'PFLICHT',
   cycle: 'WISE',
   moduleForm: 'SL',
+  gradable: true,
 };
 
 const withDetails = (module: Module): ModuleWithDetails => ({
