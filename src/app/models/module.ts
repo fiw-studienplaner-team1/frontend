@@ -69,6 +69,16 @@ export function getModuleShortLabel(module: Module): string {
   return module.shortName ?? module.moduleNumber;
 }
 
+// Passt ein Modul zur Suche? Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS"),
+// Gross-/Kleinschreibung und Leerzeichen am Rand egal. Leere Suche passt immer.
+// Fuer alle Modulsuchen gedacht, damit sie gleich finden (bisher Pruefungsversuche, Modulkatalog soll folgen).
+export function matchesSearch(module: Module, search: string): boolean {
+  const query = search.toLowerCase().trim();
+  return [module.moduleNumber, module.name, module.shortName].some((text) =>
+    text?.toLowerCase().includes(query),
+  );
+}
+
 // Lesbarer URL-Teil aus Modulnummer und Name, z. B. "b34-softwareentwicklungsprojekt".
 // Nur zum Lesen: Geladen wird ueber die id, weil die Modulnummer nur zusammen mit der StuPO eindeutig ist.
 export function getModuleSlug(module: Module): string {

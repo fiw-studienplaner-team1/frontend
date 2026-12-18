@@ -19,7 +19,7 @@ import {
   getResultLabel,
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
-import { Module, fitsCycle } from '../../models/module';
+import { Module, fitsCycle, matchesSearch } from '../../models/module';
 import { SemesterPlan, getSemesterLabelByDate } from '../../models/semester-plan';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleApi } from '../../services/module-api';
@@ -157,18 +157,16 @@ export class ExamAttempts implements OnInit {
       .join(', '),
   );
 
-  // Suche und alle Filter gelten zusammen. Gesucht wird nach Modulnummer, Name oder Kuerzel (z. B. "RABS").
+  // Suche und alle Filter gelten zusammen. Wie gesucht wird, steht bei matchesSearch (models/module.ts).
   // Sind benotet und unbenotet beide an oder beide aus, werden alle Module gezeigt.
   filteredTiles = computed(() => {
-    const query = this.search().toLowerCase().trim();
+    const query = this.search();
     const plan = this.selectedPlan();
     const grading = this.gradingFilter();
     const status = this.statusFilter();
     return this.tiles().filter(
       ({ module, state }) =>
-        [module.moduleNumber, module.name, module.shortName].some((text) =>
-          text?.toLowerCase().includes(query),
-        ) &&
+        matchesSearch(module, query) &&
         (!plan || plan.modules.some(({ moduleId }) => moduleId === module.id)) &&
         (grading.length !== 1 || module.gradable === (grading[0] === 'GRADED')) &&
         (status === 'ALL' || STATES_BY_FILTER[status].includes(state)),
