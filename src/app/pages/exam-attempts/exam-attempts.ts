@@ -48,7 +48,14 @@ type Grading = 'GRADED' | 'UNGRADED';
 
 // Stand eines Moduls, bestimmt Chip und Filter. OPEN = noch nicht bestanden, mehr als ein Versuch uebrig
 type ExamState = 'NONE' | 'OPEN' | 'CRITICAL' | 'PASSED' | 'FAILED';
-type StatusFilter = 'ALL' | ExamState;
+// Weniger Filter als Staende: Offen fasst alles noch nicht Bestandene zusammen (auch kritisch und ohne Versuch),
+// endgueltig nicht bestanden gibt es nur unter Alle
+type StatusFilter = 'ALL' | 'PASSED' | 'OPEN' | 'CRITICAL';
+const STATES_BY_FILTER: Record<Exclude<StatusFilter, 'ALL'>, ExamState[]> = {
+  PASSED: ['PASSED'],
+  OPEN: ['NONE', 'OPEN', 'CRITICAL'],
+  CRITICAL: ['CRITICAL'],
+};
 
 // Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
 interface AttemptDot {
@@ -112,11 +119,9 @@ export class ExamAttempts implements OnInit {
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Alle Stände' },
-    { value: 'NONE', label: 'Noch kein Versuch' },
-    { value: 'OPEN', label: 'Noch nicht bestanden' },
-    { value: 'CRITICAL', label: 'Kritisch' },
     { value: 'PASSED', label: 'Bestanden' },
-    { value: 'FAILED', label: 'Endgültig nicht bestanden' },
+    { value: 'OPEN', label: 'Offen' },
+    { value: 'CRITICAL', label: 'Kritisch' },
   ];
 
   // Eigene Semester zur Auswahl. Plaene ohne id sind Luecken, dort ist nichts eingeplant.
@@ -166,7 +171,7 @@ export class ExamAttempts implements OnInit {
         ) &&
         (!plan || plan.modules.some(({ moduleId }) => moduleId === module.id)) &&
         (grading.length !== 1 || module.gradable === (grading[0] === 'GRADED')) &&
-        (status === 'ALL' || state === status),
+        (status === 'ALL' || STATES_BY_FILTER[status].includes(state)),
     );
   });
 

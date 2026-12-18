@@ -311,20 +311,24 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
     });
 
-    it('filtert nach dem Stand, z. B. nur kritische Module', async () => {
+    it('filtert nach dem Stand, Offen schliesst kritische und Module ohne Versuch ein', async () => {
       const attempt = { id: 1, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' as const };
       fixture.componentInstance.loadModules(); // neu laden, diesmal mit Versuchen
       load(
-        [module, { ...module, id: 2, moduleNumber: 'B21' }, { ...module, id: 3, moduleNumber: 'B22' }, { ...module, id: 4, moduleNumber: 'B23' }],
+        [
+          module, { ...module, id: 2, moduleNumber: 'B21' }, { ...module, id: 3, moduleNumber: 'B22' },
+          { ...module, id: 4, moduleNumber: 'B23' }, { ...module, id: 5, moduleNumber: 'B24' },
+        ],
         [
           { ...overview, examAttempts: [attempt] },
           { ...overview, moduleNumber: 'B21', usedAttempts: 3, remainingAttempts: 1, critical: true, examAttempts: [attempt] },
           { ...overview, moduleNumber: 'B22', moduleExamStatus: 'BESTANDEN', examAttempts: [attempt] },
+          { ...overview, moduleNumber: 'B24', moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN', examAttempts: [attempt] },
         ],
       );
       const expected: Record<string, string[]> = {
-        Kritisch: ['B21'], 'Noch nicht bestanden': ['B11'], Bestanden: ['B22'], 'Noch kein Versuch': ['B23'],
-        'Endgültig nicht bestanden': [], 'Alle Stände': ['B11', 'B21', 'B22', 'B23'],
+        Kritisch: ['B21'], Offen: ['B11', 'B21', 'B23'], Bestanden: ['B22'],
+        'Alle Stände': ['B11', 'B21', 'B22', 'B23', 'B24'],
       };
 
       for (const [label, modules] of Object.entries(expected)) {
