@@ -208,7 +208,7 @@ describe('ExamAttempts', () => {
 
     expect(tiles().map((tile) => tile.querySelector('.pi-mod-code')!.textContent)).toEqual(['B3', 'B11', 'B20']);
     expect(tiles()[1].textContent).toContain('Programmierung 1');
-    expect(tiles()[1].textContent).toContain('1. Fachsemester');
+    expect(tiles()[1].textContent).not.toContain('Fachsemester');
   });
 
   it('laesst lange Modulnamen nach einem Schraegstrich umbrechen', () => {

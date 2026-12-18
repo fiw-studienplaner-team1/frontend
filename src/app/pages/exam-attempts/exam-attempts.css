@@ -97,12 +97,6 @@
   background: var(--pi-neutral-bg);
 }
 
-.semester {
-  margin: 0;
-  font-size: var(--pi-text-sm);
-  color: var(--pi-muted);
-}
-
 .state {
   display: flex;
   flex-wrap: wrap;
