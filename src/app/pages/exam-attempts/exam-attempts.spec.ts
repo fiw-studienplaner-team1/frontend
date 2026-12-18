@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatButtonToggleHarness } from '@angular/material/button-toggle/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, of } from 'rxjs';
@@ -267,14 +266,9 @@ describe('ExamAttempts', () => {
 
     const select = (id: string) =>
       TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
-    const gradingToggle = (text: string) =>
-      TestbedHarnessEnvironment.loader(fixture).getHarness(MatButtonToggleHarness.with({ text }));
-    const toggle = async (text: string) => (await gradingToggle(text)).toggle();
     const choose = async (id: string, text: string) => (await select(id)).clickOptions({ text });
 
     beforeEach(() => {
-      // Festes Datum im WiSe 2026/27, sonst haengt "(aktuell)" vom Tag des Testlaufs ab
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 1) });
       load(
         [
           module,
@@ -284,8 +278,6 @@ describe('ExamAttempts', () => {
         [],
       );
     });
-
-    afterEach(() => vi.useRealTimers());
 
     it('sucht nach Modulnummer oder Name, ohne auf Gross- und Kleinschreibung zu achten', () => {
       search('b2');
@@ -299,74 +291,48 @@ describe('ExamAttempts', () => {
       expect(numbers()).toEqual(['B22']);
     });
 
-    it('bietet die eigenen Semester an und zeigt nur die dort eingeplanten Module', async () => {
-      const semesterFilter = await select('semester-filter');
-      await semesterFilter.open();
-      const options = await semesterFilter.getOptions();
-      expect(await Promise.all(options.map((option) => option.getText()))).toEqual([
-        'Alle Semester', 'WiSe 2026/27 (aktuell)', 'SoSe 2027',
-      ]);
-
-      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
-      expect(numbers()).toEqual(['B11']);
-      expect(await semesterFilter.getValueText()).toBe('WiSe 2026/27');
-      await choose('semester-filter', 'SoSe 2027');
-      expect(numbers()).toEqual([]);
-      await choose('semester-filter', 'Alle Semester');
-      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
-    });
-
-    it('filtert nach benotet und unbenotet, zeigt bei beiden oder keinem alle Module', async () => {
-      await toggle('Unbenotet');
-      expect(numbers()).toEqual(['B11', 'B21']);
-      await toggle('Benotet');
-      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
-      await toggle('Unbenotet');
-      expect(numbers()).toEqual(['B22']);
-      await toggle('Benotet');
-      expect(numbers()).toEqual(['B11', 'B21', 'B22']);
-    });
-
-    it('filtert nach dem Stand, Offen schliesst kritische und Module ohne Versuch ein', async () => {
+    it('zeigt alle Module, eine offene Wiederholung, den letzten Versuch, bestandene, benotete oder unbenotete', async () => {
       const attempt = { id: 1, enrollmentId: 42, attemptNumber: 1, grade: 5, passed: false, status: 'NICHT_BESTANDEN' as const };
       fixture.componentInstance.loadModules(); // neu laden, diesmal mit Versuchen
       load(
         [
           module, { ...module, id: 2, moduleNumber: 'B21' }, { ...module, id: 3, moduleNumber: 'B22' },
           { ...module, id: 4, moduleNumber: 'B23' }, { ...module, id: 5, moduleNumber: 'B24' },
+          { ...module, id: 6, moduleNumber: 'B25' },
+          { ...module, id: 7, moduleNumber: 'B26', gradable: false }, { ...module, id: 8, moduleNumber: 'B27', gradable: false },
         ],
         [
           { ...overview, examAttempts: [attempt] },
           { ...overview, moduleNumber: 'B21', usedAttempts: 3, remainingAttempts: 1, critical: true, examAttempts: [attempt] },
           { ...overview, moduleNumber: 'B22', moduleExamStatus: 'BESTANDEN', examAttempts: [attempt] },
           { ...overview, moduleNumber: 'B24', moduleExamStatus: 'ENDGUELTIG_NICHT_BESTANDEN', examAttempts: [attempt] },
+          { ...overview, moduleNumber: 'B25', usedAttempts: 0, remainingAttempts: 4, examAttempts: [] }, // eingeplant, noch kein Versuch
+          { ...overview, moduleNumber: 'B26', gradable: false, remainingAttempts: null, examAttempts: [{ ...attempt, grade: null }] },
         ],
       );
-      const expected: Record<string, string[]> = {
-        Kritisch: ['B21'], Offen: ['B11', 'B21', 'B23'], Bestanden: ['B22'],
-        Alle: ['B11', 'B21', 'B22', 'B23', 'B24'],
-      };
+      const showFilter = await select('show-filter');
+      expect(await showFilter.getValueText()).toBe('Alle Module');
 
+      // Benotet: nur benotete Module mit eingetragener Note. Unbenotet: alle unbenoteten, auch ohne Versuch (B27)
+      const expected: Record<string, string[]> = {
+        'Wiederholung offen': ['B11', 'B26'], 'Letzter Versuch': ['B21'], Bestanden: ['B22'],
+        Benotet: ['B11', 'B21', 'B22', 'B24'], Unbenotet: ['B26', 'B27'],
+        'Alle Module': ['B11', 'B21', 'B22', 'B23', 'B24', 'B25', 'B26', 'B27'],
+      };
       for (const [label, modules] of Object.entries(expected)) {
-        await choose('status-filter', label);
+        await choose('show-filter', label);
         expect(numbers()).toEqual(modules);
       }
     });
 
-    it('zeigt im geschlossenen Statusfilter "Status", solange Alle gewaehlt ist, sonst die Auswahl', async () => {
-      const statusFilter = await select('status-filter');
-      expect(await statusFilter.getValueText()).toBe('Status');
-
-      await choose('status-filter', 'Kritisch');
-      expect(await statusFilter.getValueText()).toBe('Kritisch');
-    });
-
     it('kombiniert Suche und Filter und sagt, wenn nichts passt', async () => {
-      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
-      await toggle('Unbenotet');
-      expect(numbers()).toEqual(['B11']);
+      search('pr');
+      expect(numbers()).toEqual(['B11', 'B22']); // Programmierung 1 und Projekt
 
-      search('Projekt');
+      await choose('show-filter', 'Unbenotet');
+      expect(numbers()).toEqual(['B22']);
+
+      search('Programmierung');
       expect(el().querySelector('.module-list')!.textContent).toContain('Keine Module gefunden.');
     });
 
@@ -374,18 +340,15 @@ describe('ExamAttempts', () => {
       const reset = () => el().querySelector<HTMLButtonElement>('.reset')!;
       expect(reset().getAttribute('aria-disabled')).toBe('true');
 
-      await choose('semester-filter', 'WiSe 2026/27 (aktuell)');
-      await toggle('Benotet');
-      await choose('status-filter', 'Bestanden');
-      search('b2');
+      await choose('show-filter', 'Unbenotet');
+      search('b21');
       expect(numbers()).toEqual([]);
 
       reset().click();
       fixture.detectChanges();
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
       expect(el().querySelector('input')!.value).toBe('');
-      expect(await (await select('status-filter')).getValueText()).toBe('Status');
-      expect(await (await gradingToggle('Benotet')).isChecked()).toBe(true);
+      expect(await (await select('show-filter')).getValueText()).toBe('Alle Module');
       expect(reset().getAttribute('aria-disabled')).toBe('true');
     });
   });

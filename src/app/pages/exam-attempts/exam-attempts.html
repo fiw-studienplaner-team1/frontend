@@ -14,9 +14,8 @@
   }
 
   <!-- Container 2: Module -->
-  <mat-card appearance="outlined" class="modules" role="region" aria-labelledby="modules-title">
+  <mat-card appearance="outlined" class="modules" role="region" aria-label="Module">
     <div class="modules-header">
-      <h2 id="modules-title">Alle Module</h2>
       <button mat-button type="button" class="reset" [disabled]="!hasActiveFilter()" disabledInteractive
         (click)="resetFilters()">Alle Filter zurücksetzen</button>
     </div>
@@ -34,30 +33,13 @@
             [value]="search()" (input)="onSearch($event)" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="semester-filter" aria-label="Nach Semester filtern" panelClass="filter-panel" panelWidth=""
-            [(value)]="semesterFilter">
-            <!-- Im geschlossenen Filter ohne "(aktuell)", dafuer ist dort zu wenig Platz -->
-            <mat-select-trigger>{{ selectedPlan()?.semesterLabel ?? 'Alle Semester' }}</mat-select-trigger>
-            <mat-option value="ALL">Alle Semester</mat-option>
-            @for (option of semesterOptions(); track option.value) {
+          <mat-select id="show-filter" aria-label="Anzeigen" panelClass="filter-panel" panelWidth=""
+            [(value)]="showFilter">
+            @for (option of showOptions; track option.value) {
               <mat-option [value]="option.value">{{ option.label }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="status-filter" aria-label="Nach Status filtern" panelClass="filter-panel" panelWidth=""
-            [(value)]="statusFilter">
-            <mat-select-trigger>{{ statusTriggerLabel() }}</mat-select-trigger>
-            @for (option of statusOptions; track option.value) {
-              <mat-option [value]="option.value">{{ option.label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-button-toggle-group class="grading-filter" multiple aria-label="Nach Benotung filtern"
-          [value]="gradingFilter()" (change)="gradingFilter.set($event.value)">
-          <mat-button-toggle value="GRADED">Benotet</mat-button-toggle>
-          <mat-button-toggle value="UNGRADED">Unbenotet</mat-button-toggle>
-        </mat-button-toggle-group>
       </div>
 
       <div class="module-list">

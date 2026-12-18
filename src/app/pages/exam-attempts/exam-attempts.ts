@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,7 +19,7 @@ import {
 } from '../../models/exam-attempt';
 import { LoadStatus } from '../../models/load-status';
 import { Module, fitsCycle, matchesSearch } from '../../models/module';
-import { SemesterPlan, getSemesterLabelByDate } from '../../models/semester-plan';
+import { SemesterPlan } from '../../models/semester-plan';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
@@ -44,17 +43,19 @@ interface StatusChip {
   style: 'success' | 'info' | 'neutral' | 'warning' | 'error';
 }
 
-type Grading = 'GRADED' | 'UNGRADED';
-
 // Stand eines Moduls, bestimmt Chip und Filter. OPEN = noch nicht bestanden, mehr als ein Versuch uebrig
 type ExamState = 'NONE' | 'OPEN' | 'CRITICAL' | 'PASSED' | 'FAILED';
-// Weniger Filter als Staende: Offen fasst alles noch nicht Bestandene zusammen (auch kritisch und ohne Versuch),
-// endgueltig nicht bestanden gibt es nur unter Alle
-type StatusFilter = 'ALL' | 'PASSED' | 'OPEN' | 'CRITICAL';
-const STATES_BY_FILTER: Record<Exclude<StatusFilter, 'ALL'>, ExamState[]> = {
-  PASSED: ['PASSED'],
-  OPEN: ['NONE', 'OPEN', 'CRITICAL'],
-  CRITICAL: ['CRITICAL'],
+// Filter "Anzeigen". Benotete Module ohne Versuch und endgueltig nicht bestandene gibt es nur unter "Alle Module".
+// RETRY = Wiederholung offen: schon durchgefallen, aber mehr als ein Versuch uebrig (der letzte ist CRITICAL)
+// GRADED = Benotet: benotete Module mit mindestens einer eingetragenen Note
+// UNGRADED = Unbenotet: alle unbenoteten Module, mit oder ohne Versuch
+type ShowFilter = 'ALL' | 'RETRY' | 'CRITICAL' | 'PASSED' | 'GRADED' | 'UNGRADED';
+const MATCHES_SHOW_FILTER: Record<Exclude<ShowFilter, 'ALL'>, (tile: ModuleTile) => boolean> = {
+  RETRY: ({ state, attempts }) => state === 'OPEN' && attempts.length > 0,
+  CRITICAL: ({ state }) => state === 'CRITICAL',
+  PASSED: ({ state }) => state === 'PASSED',
+  GRADED: ({ module, attempts }) => module.gradable && attempts.length > 0,
+  UNGRADED: ({ module }) => !module.gradable,
 };
 
 // Ein Punkt pro Versuch. open = noch nicht genutzt, locked = nach dem Bestehen nicht mehr noetig (ausgegraut)
@@ -80,7 +81,6 @@ interface ModuleTile {
   selector: 'app-exam-attempts',
   imports: [
     MatButtonModule,
-    MatButtonToggleModule,
     MatCardModule,
     MatChipsModule,
     MatFormFieldModule,
@@ -113,48 +113,18 @@ export class ExamAttempts implements OnInit {
   );
 
   search = signal('');
-  semesterFilter = signal<number | 'ALL'>('ALL'); // id des Semesterplans
-  gradingFilter = signal<Grading[]>(['GRADED', 'UNGRADED']); // eins oder beides
-  statusFilter = signal<StatusFilter>('ALL');
+  showFilter = signal<ShowFilter>('ALL');
 
-  readonly statusOptions: { value: StatusFilter; label: string }[] = [
-    { value: 'ALL', label: 'Alle' },
+  readonly showOptions: { value: ShowFilter; label: string }[] = [
+    { value: 'ALL', label: 'Alle Module' },
+    { value: 'RETRY', label: 'Wiederholung offen' },
+    { value: 'CRITICAL', label: 'Letzter Versuch' },
     { value: 'PASSED', label: 'Bestanden' },
-    { value: 'OPEN', label: 'Offen' },
-    { value: 'CRITICAL', label: 'Kritisch' },
+    { value: 'GRADED', label: 'Benotet' },
+    { value: 'UNGRADED', label: 'Unbenotet' },
   ];
 
-  // Text im geschlossenen Statusfilter: ohne Auswahl "Status" statt "Alle", damit klar ist, was gefiltert wird
-  statusTriggerLabel = computed(() =>
-    this.statusFilter() === 'ALL'
-      ? 'Status'
-      : this.statusOptions.find((option) => option.value === this.statusFilter())!.label,
-  );
-
-  // Eigene Semester zur Auswahl. Plaene ohne id sind Luecken, dort ist nichts eingeplant.
-  semesterOptions = computed(() => {
-    const currentSemesterLabel = getSemesterLabelByDate(new Date());
-    return this.semesterPlans()
-      .filter((plan) => plan.id !== null)
-      .map(({ id, semesterLabel }) => ({
-        value: id,
-        label:
-          semesterLabel === currentSemesterLabel ? `${semesterLabel} (aktuell)` : semesterLabel,
-      }));
-  });
-
-  // Gewaehlter Plan im Filter, undefined = alle Semester
-  selectedPlan = computed(() =>
-    this.semesterPlans().find((plan) => plan.id === this.semesterFilter()),
-  );
-
-  hasActiveFilter = computed(
-    () =>
-      this.search() !== '' ||
-      this.semesterFilter() !== 'ALL' ||
-      this.gradingFilter().length < 2 ||
-      this.statusFilter() !== 'ALL',
-  );
+  hasActiveFilter = computed(() => this.search() !== '' || this.showFilter() !== 'ALL');
 
   // Namen der Module mit nur noch einem Versuch, fuer die Warnung. Unabhaengig von Suche und Filter.
   criticalModuleNames = computed(() =>
@@ -164,19 +134,13 @@ export class ExamAttempts implements OnInit {
       .join(', '),
   );
 
-  // Suche und alle Filter gelten zusammen. Wie gesucht wird, steht bei matchesSearch (models/module.ts).
-  // Sind benotet und unbenotet beide an oder beide aus, werden alle Module gezeigt.
+  // Suche und Filter gelten zusammen. Wie gesucht wird, steht bei matchesSearch (models/module.ts).
   filteredTiles = computed(() => {
     const query = this.search();
-    const plan = this.selectedPlan();
-    const grading = this.gradingFilter();
-    const status = this.statusFilter();
+    const show = this.showFilter();
     return this.tiles().filter(
-      ({ module, state }) =>
-        matchesSearch(module, query) &&
-        (!plan || plan.modules.some(({ moduleId }) => moduleId === module.id)) &&
-        (grading.length !== 1 || module.gradable === (grading[0] === 'GRADED')) &&
-        (status === 'ALL' || STATES_BY_FILTER[status].includes(state)),
+      (tile) =>
+        matchesSearch(tile.module, query) && (show === 'ALL' || MATCHES_SHOW_FILTER[show](tile)),
     );
   });
 
@@ -190,9 +154,7 @@ export class ExamAttempts implements OnInit {
 
   resetFilters(): void {
     this.search.set('');
-    this.semesterFilter.set('ALL');
-    this.gradingFilter.set(['GRADED', 'UNGRADED']);
-    this.statusFilter.set('ALL');
+    this.showFilter.set('ALL');
   }
 
   // Laedt alle Module und ihren Stand, dazu Semesterplaene und Noten fuer den Dialog.

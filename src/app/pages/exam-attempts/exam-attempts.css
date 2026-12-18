@@ -13,8 +13,12 @@
 .modules-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--pi-space-3);
+}
+
+/* Text des Buttons buendig mit dem Suchfeld, der Button hat links eigenen Innenabstand */
+.reset {
+  margin-inline-start: calc(-1 * var(--mat-button-text-horizontal-padding, 12px));
 }
 
 /* Suche nimmt den Platz, den die Filter uebrig lassen */
@@ -50,24 +54,6 @@
   --mat-select-focused-arrow-color: var(--pi-green-ink);
   width: 168px;
   background: var(--pi-green);
-}
-
-/* Benotet und unbenotet lassen sich einzeln an- und ausschalten, gewaehlte sind gruen wie die Filter */
-.grading-filter {
-  --mat-button-toggle-height: 42px;
-  --mat-button-toggle-shape: var(--pi-radius);
-  --mat-button-toggle-label-text-size: var(--pi-text-md);
-  --mat-button-toggle-label-text-tracking: normal;
-  --mat-button-toggle-label-text-weight: 600;
-  --mat-button-toggle-text-color: var(--pi-ink);
-  --mat-button-toggle-selected-state-background-color: var(--pi-green);
-  --mat-button-toggle-selected-state-text-color: var(--pi-green-ink);
-  flex: none;
-  width: 256px; /* Platz fuer beide Haken, damit beim Umschalten nichts springt */
-}
-
-.grading-filter mat-button-toggle {
-  flex: 1;
 }
 
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel. Rechts mehr Platz fuer Punkte, Status und Button */
@@ -245,10 +231,6 @@ mat-chip mat-icon {
   /* Mindestens 140px, sonst wird der Text abgeschnitten */
   .filter {
     flex: 1 1 140px;
-  }
-
-  .grading-filter {
-    flex: 1 1 256px;
   }
 }
 
