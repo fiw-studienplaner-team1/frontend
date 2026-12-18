@@ -45,6 +45,15 @@ describe('App routes', () => {
     expect(await children.find((route) => route.path === path)?.loadComponent?.()).toBe(page);
   });
 
+  it.each(['home', 'exam-attempts', 'statistics', 'manage-modules'])(
+    'sollte /%s nur mit passender Rolle oeffnen (roleGuard)',
+    (path) => {
+      const children = routes.find((route) => route.path === '')?.children ?? [];
+
+      expect(children.find((route) => route.path === path)?.canActivate).toHaveLength(1);
+    }
+  );
+
   it('sollte die leere Adresse im Layout ueber den startPageGuard umleiten', () => {
     const layout = routes.find((route) => route.path === '');
     const emptyPath = layout?.children?.find((route) => route.path === '');

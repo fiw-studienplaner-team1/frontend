@@ -46,6 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'exam-attempts',
+        canActivate: [roleGuard('STUDENT')],
         loadComponent: () =>
           import('./pages/exam-attempts/exam-attempts').then((m) => m.ExamAttempts),
       },
