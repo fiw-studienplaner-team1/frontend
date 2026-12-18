@@ -386,13 +386,14 @@ export class ExamAttempts implements OnInit {
   }
 
   // Erst ein Punkt pro Versuch, dann einer pro uebrigem Versuch. Unbenotete Module haben keine Grenze,
-  // dort gibt es nur Punkte fuer die genutzten Versuche.
+  // dort gibt es nur Punkte fuer die genutzten Versuche, und zwar fuer die letzten (so viele wie bei benoteten),
+  // damit die Kachel nicht beliebig breit wird. Der Screenreader-Text nennt trotzdem alle Ergebnisse.
   private createDots(module: Module, overview?: ModuleExamOverview): AttemptDot[] {
     if (!overview) {
       const max = module.gradable ? this.maxAttempts() : 0;
       return Array<AttemptDot>(max).fill({ style: 'open', label: null });
     }
-    const used = overview.examAttempts.map(({ passed, grade }): AttemptDot => ({
+    const used = overview.examAttempts.slice(-this.maxAttempts()).map(({ passed, grade }): AttemptDot => ({
       style: passed ? 'passed' : 'failed',
       label: grade === null ? (passed ? '✓' : '✗') : formatGrade(grade),
     }));

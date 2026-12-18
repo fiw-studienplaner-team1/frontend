@@ -176,6 +176,22 @@ describe('ExamAttempts', () => {
         '2 Versuche genutzt, Ergebnisse: nicht bestanden und bestanden',
       );
     });
+
+    it('zeigt bei unbenoteten Modulen nur die letzten 4 Versuche als Punkte, nennt aber alle', () => {
+      const attempts = [
+        ...[1, 2, 3, 4, 5].map((n) => ({ ...failed, id: n, attemptNumber: n, grade: null })),
+        { ...passed, id: 6, attemptNumber: 6, grade: null },
+      ];
+      load(
+        [{ ...module, gradable: false }],
+        [{ ...overview, gradable: false, usedAttempts: 6, remainingAttempts: null, examAttempts: attempts }],
+      );
+
+      expect(dots(0)).toEqual(['failed', 'failed', 'failed', 'passed']);
+      expect(tiles()[0].querySelector('.dots')!.getAttribute('aria-label')).toBe(
+        '6 Versuche genutzt, Ergebnisse: ' + Array(5).fill('nicht bestanden').join(' und ') + ' und bestanden',
+      );
+    });
   });
 
   it('zeigt eine Fehlermeldung, wenn das Laden fehlschlaegt', () => {
