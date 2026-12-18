@@ -118,11 +118,18 @@ export class ExamAttempts implements OnInit {
   statusFilter = signal<StatusFilter>('ALL');
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
-    { value: 'ALL', label: 'Alle Stände' },
+    { value: 'ALL', label: 'Alle' },
     { value: 'PASSED', label: 'Bestanden' },
     { value: 'OPEN', label: 'Offen' },
     { value: 'CRITICAL', label: 'Kritisch' },
   ];
+
+  // Text im geschlossenen Statusfilter: ohne Auswahl "Status" statt "Alle", damit klar ist, was gefiltert wird
+  statusTriggerLabel = computed(() =>
+    this.statusFilter() === 'ALL'
+      ? 'Status'
+      : this.statusOptions.find((option) => option.value === this.statusFilter())!.label,
+  );
 
   // Eigene Semester zur Auswahl. Plaene ohne id sind Luecken, dort ist nichts eingeplant.
   semesterOptions = computed(() => {

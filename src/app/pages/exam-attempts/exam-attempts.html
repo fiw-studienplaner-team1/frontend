@@ -45,8 +45,9 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="status-filter" aria-label="Nach Stand filtern" panelClass="filter-panel" panelWidth=""
+          <mat-select id="status-filter" aria-label="Nach Status filtern" panelClass="filter-panel" panelWidth=""
             [(value)]="statusFilter">
+            <mat-select-trigger>{{ statusTriggerLabel() }}</mat-select-trigger>
             @for (option of statusOptions; track option.value) {
               <mat-option [value]="option.value">{{ option.label }}</mat-option>
             }

@@ -344,13 +344,21 @@ describe('ExamAttempts', () => {
       );
       const expected: Record<string, string[]> = {
         Kritisch: ['B21'], Offen: ['B11', 'B21', 'B23'], Bestanden: ['B22'],
-        'Alle Stände': ['B11', 'B21', 'B22', 'B23', 'B24'],
+        Alle: ['B11', 'B21', 'B22', 'B23', 'B24'],
       };
 
       for (const [label, modules] of Object.entries(expected)) {
         await choose('status-filter', label);
         expect(numbers()).toEqual(modules);
       }
+    });
+
+    it('zeigt im geschlossenen Statusfilter "Status", solange Alle gewaehlt ist, sonst die Auswahl', async () => {
+      const statusFilter = await select('status-filter');
+      expect(await statusFilter.getValueText()).toBe('Status');
+
+      await choose('status-filter', 'Kritisch');
+      expect(await statusFilter.getValueText()).toBe('Kritisch');
     });
 
     it('kombiniert Suche und Filter und sagt, wenn nichts passt', async () => {
@@ -376,7 +384,7 @@ describe('ExamAttempts', () => {
       fixture.detectChanges();
       expect(numbers()).toEqual(['B11', 'B21', 'B22']);
       expect(el().querySelector('input')!.value).toBe('');
-      expect(await (await select('status-filter')).getValueText()).toBe('Alle Stände');
+      expect(await (await select('status-filter')).getValueText()).toBe('Status');
       expect(await (await gradingToggle('Benotet')).isChecked()).toBe(true);
       expect(reset().getAttribute('aria-disabled')).toBe('true');
     });
