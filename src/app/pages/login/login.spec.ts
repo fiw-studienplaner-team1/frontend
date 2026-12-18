@@ -71,7 +71,7 @@ describe('Login', () => {
       undefined,
       expect.anything()
     );
-    expect(navigate).toHaveBeenCalledWith(['/home']);
+    expect(navigate).toHaveBeenCalledWith(['/']);
   });
 
   it('sollte nach erfolgreicher Registrierung die passende Meldung zeigen', () => {

@@ -104,7 +104,7 @@ export class Login {
     request.subscribe({
       next: () => {
         this.showSuccess(mode);
-        this.router.navigate(['/home']);
+        this.router.navigate(['/']); // die Startseite haengt von der Rolle ab
       },
       error: (error: HttpErrorResponse) => {
         this.loading.set(false);

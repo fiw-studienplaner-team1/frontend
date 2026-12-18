@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Header } from './header';
 import { AuthService } from '../../services/auth/auth-service';
 
@@ -10,7 +11,7 @@ describe('Header', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Header],
-      providers: [{ provide: AuthService, useValue: authMock }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authMock }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Header);
@@ -21,6 +22,12 @@ describe('Header', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('sollte ueber das Personen-Symbol zu Mein Profil fuehren', () => {
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[aria-label="Mein Profil"]')!;
+
+    expect(link.getAttribute('href')).toBe('/profile');
   });
 
   it('sollte beim Abmelden den manuellen Logout ausloesen', () => {

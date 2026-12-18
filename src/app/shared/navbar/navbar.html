@@ -2,31 +2,18 @@
 
   <span class="menu-brand">plan<span class="menu-brand-accent">IT</span></span>
 
-  <!-- Hauptnavigation: Icon + Text, aktiver Eintrag wird hervorgehoben -->
-  <ul class="menu-links">
-    <li>
-      <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon fontSet="material-symbols-outlined">home</mat-icon>
-        <span>Übersicht</span>
-      </a>
-    </li>
-    <li>
-      <a routerLink="/module-planner" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon fontSet="material-symbols-outlined">calendar_today</mat-icon>
-        <span>Modulplaner</span>
-      </a>
-    </li>
-    <li>
-      <a routerLink="/module" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon fontSet="material-symbols-outlined">list_alt</mat-icon>
-        <span>Alle Module</span>
-      </a>
-    </li>
-    <li>
-      <a routerLink="/exam-attempts" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon fontSet="material-symbols-outlined">assignment_turned_in</mat-icon>
-        <span>Prüfungsversuche</span>
-      </a>
-    </li>
-  </ul>
+  <!-- Ein Abschnitt je Rolle: Ueberschrift, darunter Icon + Text. Der aktive Eintrag wird hervorgehoben. -->
+  @for (section of sections(); track section.role) {
+    <h2 class="menu-section" [id]="'menu-' + section.role">{{ section.title }}</h2>
+    <ul class="menu-links" [attr.aria-labelledby]="'menu-' + section.role">
+      @for (item of section.items; track item.route) {
+        <li>
+          <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <mat-icon fontSet="material-symbols-outlined">{{ item.icon }}</mat-icon>
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
 </nav>

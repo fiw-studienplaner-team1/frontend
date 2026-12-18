@@ -1,11 +1,16 @@
 import { routes } from './app.routes';
+import { ManageModules } from './pages/manage-modules/manage-modules';
+import { NoAccess } from './pages/no-access/no-access';
+import { Profile } from './pages/profile/profile';
+import { Statistics } from './pages/statistics/statistics';
+import { startPageGuard } from './services/auth/start-page-guard';
 
 describe('App routes', () => {
   it('sollte Login als oeffentliche Gast-Seite registrieren', () => {
     const login = routes.find((route) => route.path === 'login');
 
     expect(login).toBeTruthy();
-    expect(login?.component).toBeTruthy();
+    expect(login?.loadComponent).toBeTruthy();
     expect(login?.canActivate).toBeTruthy(); // guestGuard
   });
 
@@ -20,16 +25,40 @@ describe('App routes', () => {
       'module/:id',
       'module/:id/:slug',
       'exam-attempts',
+      'statistics',
+      'manage-modules',
+      'profile',
+      'no-access',
       '',
       '**',
     ]);
   });
 
-  it('sollte die leere Adresse im Layout zur Startseite (home) umleiten', () => {
+  it.each([
+    ['statistics', Statistics],
+    ['manage-modules', ManageModules],
+    ['profile', Profile],
+    ['no-access', NoAccess],
+  ])('sollte unter /%s die passende Seite laden', async (path, page) => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+
+    expect(await children.find((route) => route.path === path)?.loadComponent?.()).toBe(page);
+  });
+
+  it.each(['home', 'exam-attempts', 'statistics', 'manage-modules'])(
+    'sollte /%s nur mit passender Rolle oeffnen (roleGuard)',
+    (path) => {
+      const children = routes.find((route) => route.path === '')?.children ?? [];
+
+      expect(children.find((route) => route.path === path)?.canActivate).toHaveLength(1);
+    }
+  );
+
+  it('sollte die leere Adresse im Layout ueber den startPageGuard umleiten', () => {
     const layout = routes.find((route) => route.path === '');
     const emptyPath = layout?.children?.find((route) => route.path === '');
 
-    expect(emptyPath?.redirectTo).toBe('home');
+    expect(emptyPath?.canActivate).toEqual([startPageGuard]);
     expect(emptyPath?.pathMatch).toBe('full');
   });
 
