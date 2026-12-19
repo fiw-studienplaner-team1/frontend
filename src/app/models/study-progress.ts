@@ -1,8 +1,9 @@
 // Studienfortschritt fuer die Startseite: Semester-Leiste und Kacheln (Notenschnitt, ECTS, abgeschlossene Module).
 // Das Backend liefert dafuer keine fertigen Zahlen, deshalb werden sie hier aus den Pruefungsversuchen
-// (GET /exam-attempts/by-module) und dem Modulkatalog (GET /modules) berechnet.
+// (GET /exam-attempts/by-module), dem Modulkatalog (GET /modules) und den Semesterplaenen (GET /semesterplans) berechnet.
 import { ModuleExamOverview } from './exam-attempt';
 import { Module } from './module';
+import { SemesterPlan } from './semester-plan';
 
 // ---------- Semester-Leiste ----------
 
@@ -15,6 +16,7 @@ export interface SemesterProgressItem {
   termLabel: string; // z. B. "WiSe 2026/27", wie semesterLabel im Semesterplan
   status: SemesterProgressStatus;
   progressPercent: number; // Fuellung des Balkens, 0 bis 100
+  ects: number; // Summe der ECTS aller Belegungen im Semester ("27 ECTS", "24 belegt", "6 geplant")
 }
 
 // Status als Text, z. B. fuer Screenreader (der Balken zeigt ihn sonst nur ueber die Farbe)
@@ -23,6 +25,51 @@ export const SEMESTER_PROGRESS_STATUS_LABEL: Record<SemesterProgressStatus, stri
   current: 'aktuell',
   open: 'offen',
 };
+
+// Fuellung des Balkens je Status. Das laufende Semester ist bewusst halb gefuellt;
+// spaeter koennte man es nach den vergangenen Wochen im Semester berechnen.
+const PROGRESS_PERCENT_BY_STATUS: Record<SemesterProgressStatus, number> = {
+  completed: 100,
+  current: 50,
+  open: 0,
+};
+
+// Baut die Semester-Leiste aus den Semesterplaenen (GET /semesterplans).
+// Erwartet die Plaene schon gefiltert und in zeitlicher Reihenfolge: ohne Luecken (id null) und ohne
+// Urlaubssemester, weil die nicht als Fachsemester zaehlen. Das Filtern macht das Dashboard, weil der
+// Plan-Typ bis Issue 207 nur im localStorage steht (SemesterPlanTypeStorage).
+// currentLabel = aktuelles Semester als Text, z. B. "WiSe 2026/27" (getSemesterLabelByDate).
+// Als Parameter statt new Date() hier drin, damit sich die Funktion mit festem Datum testen laesst.
+export function buildSemesterProgress(
+  plans: SemesterPlan[],
+  currentLabel: string,
+): SemesterProgressItem[] {
+  // Position des aktuellen Semesters; -1, wenn es nicht in der Liste ist (dann sind alle "open")
+  const currentIndex = plans.findIndex((plan) => plan.semesterLabel === currentLabel);
+
+  return plans.map((plan, index) => {
+    let status: SemesterProgressStatus = 'open';
+    if (index < currentIndex) {
+      status = 'completed';
+    } else if (index === currentIndex) {
+      status = 'current';
+    }
+
+    // ECTS des Semesters = Summe ueber alle Belegungen (plan.modules sind Belegungen mit ects)
+    let ects = 0;
+    for (const enrollment of plan.modules) {
+      ects += enrollment.ects;
+    }
+
+    return {
+      semesterNumber: index + 1,
+      termLabel: plan.semesterLabel,
+      status,
+      progressPercent: PROGRESS_PERCENT_BY_STATUS[status],
+      ects,
+    };
+  });
+}
 
 // ---------- Kacheln ----------
 
