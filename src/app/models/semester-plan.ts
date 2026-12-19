@@ -34,6 +34,7 @@ export interface SemesterPlan {
     semesterLabel: string;
     modules: Enrollment[];
     locked: boolean; // true = Plan ist gesperrt, keine Aenderungen moeglich
+    semesterPlanType: SemesterPlanType;
 }
 
 // Semesterbeginn als Monat (1 = Januar): Sommersemester ab April, Wintersemester ab Oktober
