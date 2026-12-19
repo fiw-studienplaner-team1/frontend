@@ -1,5 +1,10 @@
-
 <div class="pi-content">
-    <app-welcome-banner [name]="name()"/>
-</div>
+  <app-welcome-banner [name]="name()" />
 
+  <!-- Drei Kacheln nebeneinander, auf schmalen Bildschirmen untereinander -->
+  <section class="tiles" aria-label="Studienstand">
+    <app-grade-average-card [average]="gradeAverage()" />
+    <app-ects-card [earnedEcts]="earnedEcts()" />
+    <app-completed-modules-card [count]="completedModules()" />
+  </section>
+</div>
