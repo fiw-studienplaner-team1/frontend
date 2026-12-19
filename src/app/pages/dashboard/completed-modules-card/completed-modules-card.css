@@ -1,0 +1,38 @@
+/* Kachel fuellt ihre Rasterzelle, damit alle drei gleich hoch sind */
+:host {
+  display: block;
+}
+
+/* Karte: Innenabstand und Inhalte untereinander */
+mat-card {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px;
+  gap: 6px;
+}
+
+/* Ueberschrift: klein, grau, in Grossbuchstaben */
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+/* Grosse Zahl */
+.value {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--pi-ink);
+}
+
+/* Einheit hinter der Zahl ("Module"): kleiner und grau */
+.unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pi-muted);
+}
