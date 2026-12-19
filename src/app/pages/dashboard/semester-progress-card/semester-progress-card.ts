@@ -1,9 +1,28 @@
-import { Component } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { SemesterProgressItem } from '../../../models/study-progress';
 
+// Semester-Leiste auf der Startseite: ein Balken pro Fachsemester (Sem. 1, Sem. 2, ...).
+// Reine Anzeige: Das Dashboard laedt die Semesterplaene, baut daraus die Items (buildSemesterProgress)
+// und gibt sie per Input herein. Die Anzahl ist nicht fest, ab dem 7. Semester scrollt die Leiste in der Karte.
 @Component({
   imports: [],
   selector: 'app-semester-progress-card',
   styleUrl: './semester-progress-card.css',
   templateUrl: './semester-progress-card.html',
 })
-export class SemesterProgressCard {}
+export class SemesterProgressCard {
+  items = input.required<SemesterProgressItem[]>();
+
+  // Das laufende Semester, oder undefined, wenn es nicht in der Leiste ist (z. B. Urlaubssemester)
+  currentItem = computed(() => this.items().find((item) => item.status === 'current'));
+
+  // Text fuer Screenreader, z. B. "Semesteruebersicht: Semester 5 von 6"
+  ariaLabel = computed(() => {
+    const current = this.currentItem();
+    const total = this.items().length;
+    if (current === undefined) {
+      return `Semesterübersicht: ${total} Semester`;
+    }
+    return `Semesterübersicht: Semester ${current.semesterNumber} von ${total}`;
+  });
+}

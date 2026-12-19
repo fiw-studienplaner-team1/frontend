@@ -1,6 +1,8 @@
 <div class="pi-content">
   <app-welcome-banner [name]="name()" />
 
+  <app-semester-progress-card [items]="semesterProgress()" />
+
   <!-- Kacheln: am Handy Notenschnitt und ECTS nebeneinander, Abgeschlossen darunter ueber die volle Breite;
        ab 700px alle drei nebeneinander -->
   <section class="tiles" aria-label="Studienstand">
