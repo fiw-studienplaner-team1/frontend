@@ -1,0 +1,6 @@
+/* Kachel-Raster: so viele Spalten wie passen, jede mindestens 240px breit */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--pi-space-4);
+}

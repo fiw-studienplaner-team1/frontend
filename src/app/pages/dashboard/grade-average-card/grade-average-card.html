@@ -1,1 +1,25 @@
-<p>grade-average-card works!</p>
+<!-- Kachel "Notendurchschnitt": Schnitt als Zahl links und als Ring rechts (Wert per input() vom Dashboard) -->
+<mat-card appearance="outlined">
+  <div class="text">
+    <h2 class="label">Notendurchschnitt</h2>
+    <p class="value">{{ formattedAverage() }}</p>
+    <p class="hint">aus bestandenen Prüfungen</p>
+  </div>
+
+  <!-- Zwei Spinner uebereinander: hinten der graue volle Ring als Spur, vorne die Fuellung -->
+  <div class="ring" aria-hidden="true">
+    <mat-progress-spinner
+      class="track"
+      mode="determinate"
+      [value]="100"
+      [diameter]="56"
+      [strokeWidth]="6"
+    />
+    <mat-progress-spinner
+      mode="determinate"
+      [value]="ringPercent()"
+      [diameter]="56"
+      [strokeWidth]="6"
+    />
+  </div>
+</mat-card>

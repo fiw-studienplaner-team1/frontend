@@ -1,0 +1,64 @@
+/* Kachel fuellt ihre Rasterzelle, damit alle drei gleich hoch sind */
+:host {
+  display: block;
+}
+
+/* Karte: Text links, Ring rechts */
+mat-card {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-space-4);
+}
+
+/* Textspalte: Ueberschrift, Zahl und Hinweis untereinander */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Ueberschrift: klein, grau, in Grossbuchstaben */
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+/* Grosse Zahl */
+.value {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--pi-ink);
+}
+
+/* Hinweistext unter der Zahl */
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pi-muted);
+}
+
+/* Beide Spinner liegen genau uebereinander */
+.ring {
+  display: grid;
+  flex-shrink: 0;
+}
+
+.ring mat-progress-spinner {
+  grid-area: 1 / 1;
+  --mat-progress-spinner-active-indicator-color: var(--pi-chart-1);
+}
+
+/* Hinterer Ring = graue Spur */
+.ring .track {
+  --mat-progress-spinner-active-indicator-color: var(--pi-chart-track);
+}
