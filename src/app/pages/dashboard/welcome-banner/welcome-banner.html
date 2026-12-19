@@ -1,2 +1,7 @@
 <app-page-banner [eyebrow]="today" [heading]="greeting()" [subtitle]="currentSemester">
+  <!-- Erscheint rechts im Banner (ng-content). Link statt button, weil er zu einer anderen Seite fuehrt. -->
+  <a mat-flat-button routerLink="/module-planner">
+    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+    Semester planen
+  </a>
 </app-page-banner>
