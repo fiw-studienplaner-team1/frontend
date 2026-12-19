@@ -1,24 +1,14 @@
-/* Kachel fuellt ihre Rasterzelle, damit alle drei gleich hoch sind */
+/* Kachel fuellt ihre Rasterzelle, damit alle gleich hoch sind */
 :host {
   display: block;
 }
 
-/* Karte: Text links, Ring rechts */
+/* Mobile First: Handy-Werte zuerst, ab 700px groesser (siehe @media unten) */
 mat-card {
   height: 100%;
   box-sizing: border-box;
-  padding: 22px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pi-space-4);
-}
-
-/* Textspalte: Ueberschrift, Zahl und Hinweis untereinander */
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: var(--pi-space-4);
+  gap: var(--pi-space-1);
 }
 
 /* Ueberschrift: klein, grau, in Grossbuchstaben */
@@ -34,22 +24,47 @@ mat-card {
 /* Grosse Zahl */
 .value {
   margin: 0;
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.1;
   color: var(--pi-ink);
 }
 
-/* Hinweistext unter der Zahl */
+/* Einheit hinter der Zahl: kleiner und grau */
+.unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pi-muted);
+}
+
+/* Hinweistext */
 .hint {
   margin: 0;
   font-size: 12px;
   color: var(--pi-muted);
 }
 
+/* Nur am Desktop sichtbar (z. B. lange Ueberschrift) */
+.desktop-only {
+  display: none;
+}
+
+/* Karte: Text links, Ring rechts (der Ring ist nur am Desktop sichtbar) */
+mat-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Textspalte: Ueberschrift, Zahl und Hinweis untereinander */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-1);
+}
+
 /* Beide Spinner liegen genau uebereinander */
 .ring {
-  display: grid;
   flex-shrink: 0;
 }
 
@@ -61,4 +76,34 @@ mat-card {
 /* Hinterer Ring = graue Spur */
 .ring .track {
   --mat-progress-spinner-active-indicator-color: var(--pi-chart-track);
+}
+
+@media (min-width: 700px) {
+  .text {
+    gap: 6px;
+  }
+
+  /* Ring als Raster, damit die zwei Spinner uebereinander liegen */
+  .ring.desktop-only {
+    display: grid;
+  }
+}
+
+@media (min-width: 700px) {
+  mat-card {
+    padding: 22px;
+    gap: 6px;
+  }
+
+  .value {
+    font-size: 36px;
+  }
+
+  .desktop-only {
+    display: revert;
+  }
+
+  .mobile-only {
+    display: none;
+  }
 }

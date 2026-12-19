@@ -1,13 +1,14 @@
-<!-- Kachel "Notendurchschnitt": Schnitt als Zahl links und als Ring rechts (Wert per input() vom Dashboard) -->
+<!-- Kachel "Notendurchschnitt": Schnitt als Zahl links und als Ring rechts (Wert per input() vom Dashboard).
+     Am Handy kuerzere Ueberschrift "Notenschnitt" und ohne Ring. -->
 <mat-card appearance="outlined">
   <div class="text">
-    <h2 class="label">Notendurchschnitt</h2>
+    <h2 class="label">Noten<span class="desktop-only">durch</span>schnitt</h2>
     <p class="value">{{ formattedAverage() }}</p>
     <p class="hint">aus bestandenen Prüfungen</p>
   </div>
 
   <!-- Zwei Spinner uebereinander: hinten der graue volle Ring als Spur, vorne die Fuellung -->
-  <div class="ring" aria-hidden="true">
+  <div class="ring desktop-only" aria-hidden="true">
     <mat-progress-spinner
       class="track"
       mode="determinate"
