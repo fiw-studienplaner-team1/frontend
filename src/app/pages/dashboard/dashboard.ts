@@ -1,20 +1,37 @@
-import { Component } from '@angular/core';
-import { signal } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { signal, inject} from '@angular/core';
 import { computed } from '@angular/core';
 import { SemesterProgressItem } from '../../models/dashboard';
 import { SemesterProgressStatus } from '../../models/dashboard';
 import { SEMESTER_PROGRESS_STATUS_LABEL } from '../../models/dashboard';
+import { LoadStatus } from '../../models/load-status';
 import { RouterLink } from '@angular/router';
+import { WelcomeBanner } from './welcome-banner/welcome-banner';
+import { UserApi } from '../../services/user-api';
 
 @Component({
-  imports: [RouterLink],
+  imports: [WelcomeBanner],
   selector: 'app-dashboard',
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',
 })
-export class Dashboard {
-// TODO: Sobald Username im Backend verfügbar ist, hier Benutzername laden
-name = signal<string>('');
+export class Dashboard implements OnInit {
+ private readonly userApi = inject(UserApi);
+ name = signal<string>('');
+ 
+ status = signal<LoadStatus>('loading');
+ 
+ 
+  ngOnInit() {
+    this.userApi.getCurrentUser().subscribe({
+      next: (user) => {
+        this.name.set(user.username);
+        this.status.set('ok');
+      },
+      error: () => this.status.set('error'),
+    });
+  }
+
 
 
 
