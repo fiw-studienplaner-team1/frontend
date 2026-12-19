@@ -1,1 +1,9 @@
-<p>ects-card works!</p>
+<!-- Kachel "ECTS-Punkte": erreichte ECTS von 180 mit Fortschrittsbalken (Werte per input() vom Dashboard) -->
+<mat-card appearance="outlined">
+  <h2 class="label">ECTS-Punkte</h2>
+  <p class="value">
+    {{ earnedEcts() }} <span class="unit">/ {{ totalEcts }}</span>
+  </p>
+  <mat-progress-bar mode="determinate" [value]="percent()" />
+  <p class="hint">{{ percent() }} % deines Studiums geschafft</p>
+</mat-card>

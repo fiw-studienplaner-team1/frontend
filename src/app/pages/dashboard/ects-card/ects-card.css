@@ -1,0 +1,55 @@
+/* Kachel fuellt ihre Rasterzelle, damit alle drei gleich hoch sind */
+:host {
+  display: block;
+}
+
+/* Karte: Innenabstand und Inhalte untereinander */
+mat-card {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px;
+  gap: 6px;
+}
+
+/* Ueberschrift: klein, grau, in Grossbuchstaben */
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+/* Grosse Zahl */
+.value {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--pi-ink);
+}
+
+/* "/ 180" hinter der Zahl: kleiner und grau */
+.unit {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pi-muted);
+}
+
+/* Balken in planIT-Farben ueber die Material-Variablen, mit runden Enden */
+mat-progress-bar {
+  --mat-progress-bar-active-indicator-color: var(--pi-chart-1);
+  --mat-progress-bar-track-color: var(--pi-chart-track);
+  --mat-progress-bar-track-height: 8px;
+  --mat-progress-bar-active-indicator-height: 8px;
+  border-radius: var(--pi-radius-pill);
+  margin: 4px 0;
+}
+
+/* Hinweistext unter dem Balken */
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pi-muted);
+}
