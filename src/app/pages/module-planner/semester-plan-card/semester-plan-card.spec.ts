@@ -4,7 +4,6 @@ import { By } from '@angular/platform-browser';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { Module } from '../../../models/module';
 import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
-import { SemesterPlanTypeStorage } from '../../../services/semester-plan-type-storage';
 import { DragState } from '../../../shared/drag-state/drag-state';
 import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
@@ -17,12 +16,15 @@ const belegungen: Enrollment[] = [
   { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4, hasExamAttempt: false },
 ];
 // ANGEPASST (Task #228): locked auf allen Semesterplaenen ergaenzt (Pflichtfeld)
-const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen, locked: false };
-const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [], locked: false };
-const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [], locked: false };
-const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [], locked: false };
-// NEU: gesperrtes Semester fuer die Sperr-Tests unten
-const gesperrtesSemester: SemesterPlan = { id: 400, semesterId: 5, semesterLabel: 'WiSe 2028/29', modules: belegungen, locked: true };
+// ANGEPASST (Task #20): semesterPlanType auf allen Semesterplaenen ergaenzt (Pflichtfeld, kommt jetzt vom Backend)
+const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen, locked: false, semesterPlanType: 'REGULAER' };
+const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [], locked: false, semesterPlanType: 'REGULAER' };
+const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [], locked: false, semesterPlanType: 'REGULAER' };
+const luecke: SemesterPlan = { id: null, semesterId: 3, semesterLabel: 'SoSe 2027', modules: [], locked: false, semesterPlanType: 'REGULAER' };
+// gesperrtes Semester fuer die Sperr-Tests
+const gesperrtesSemester: SemesterPlan = { id: 400, semesterId: 5, semesterLabel: 'WiSe 2028/29', modules: belegungen, locked: true, semesterPlanType: 'REGULAER' };
+// Urlaubssemester fuer die Semestertyp-Tests (Task #20)
+const urlaubsSemester: SemesterPlan = { id: 500, semesterId: 6, semesterLabel: 'SoSe 2029', modules: [], locked: false, semesterPlanType: 'URLAUB' };
 
 describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
@@ -30,7 +32,6 @@ describe('SemesterPlanCard', () => {
 
   // ANGEPASST: "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
   function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction } = {}) {
-    localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     TestBed.configureTestingModule({
       imports: [SemesterPlanCard],
       // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
@@ -90,31 +91,60 @@ describe('SemesterPlanCard', () => {
   });
 
   describe('Semestertyp', () => {
+    const typeMenuButton = () => element().querySelector('.semester-plan-type-button') as HTMLButtonElement;
+
     it('zeigt einen Button mit beschreibendem aria-label', () => {
       setup();
-      const button = element().querySelector('.semester-plan-type-button') as HTMLElement;
-      expect(button.getAttribute('aria-label')).toBe('Semestertyp von WiSe 2026/27 ändern');
+      expect(typeMenuButton().getAttribute('aria-label')).toBe('Semestertyp von WiSe 2026/27 ändern');
     });
 
-    it('speichert den gewaehlten Typ und kennzeichnet die Kachel', () => {
-      setup();
-
-      component.setSemesterPlanType('URLAUB');
-      fixture.detectChanges();
-
-      expect(TestBed.inject(SemesterPlanTypeStorage).getSemesterPlanType(100)).toBe('URLAUB');
+    it('zeigt getoenten Hintergrund und Label bei einem Urlaubssemester', () => {
+      setup(urlaubsSemester);
       expect(element().querySelector('mat-card')!.classList).toContain('semester-plan-type-urlaub');
       expect(element().querySelector('.semester-plan-type-label')!.textContent).toContain('Urlaubssemester');
     });
 
-    it('zeigt bei einer Luecke keinen Button und speichert keinen Typ', () => {
-      setup(luecke);
+    it('zeigt bei einem Urlaubssemester weder Modulanzahl noch ECTS', () => {
+      setup(urlaubsSemester);
+      expect(element().textContent).not.toContain('ECTS');
+      expect(element().textContent).not.toContain('0 Module');
+    });
 
-      component.setSemesterPlanType('URLAUB');
+    it('zeigt bei einem leeren Urlaubssemester "Keine Module einplanbar." statt des normalen Hinweises', () => {
+      setup(urlaubsSemester);
+      expect(element().textContent).toContain('Keine Module einplanbar.');
+      expect(element().textContent).not.toContain('Noch keine Module geplant.');
+    });
+
+    it('meldet die Wahl eines Typs ueber setSemesterPlanType an den Modulplaner', () => {
+      setup();
+      const emitted: string[] = [];
+      component.setSemesterPlanType.subscribe((type) => emitted.push(type));
+
+      typeMenuButton().click();
+      fixture.detectChanges();
+      const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
+      menuItems.find((b) => b.textContent?.includes('Urlaubssemester'))!.click();
+
+      expect(emitted).toEqual(['URLAUB']);
+    });
+
+    it('deaktiviert den Typ-Button bei einem gesperrten Semester, mit Hinweistext', () => {
+      setup(gesperrtesSemester);
+      expect(typeMenuButton().disabled).toBe(true);
+      expect(component.semesterPlanTypeMenuTooltip()).toBe('Semesterplan für WiSe 2028/29 ist gesperrt - Der Semestertyp kann nicht geändert werden.');
+    });
+
+    it('zeigt bei einer Luecke keinen Typ-Button und meldet nichts, wenn man es trotzdem versucht', () => {
+      setup(luecke);
+      const emitted: string[] = [];
+      component.setSemesterPlanType.subscribe((type) => emitted.push(type));
 
       expect(element().querySelector('.semester-plan-type-button')).toBeNull();
-      expect(localStorage.getItem('semesterPlanTypes')).toBeNull();
-      expect(component.semesterPlanType()).toBe('REGULAER');
+
+      component.changeSemesterPlanType('URLAUB');
+
+      expect(emitted).toEqual([]);
     });
   });
 
@@ -358,6 +388,48 @@ describe('SemesterPlanCard', () => {
       fixture.detectChanges();
 
       expect(element().querySelector('mat-card-content')!.classList).not.toContain('drag-interaction-blocked');
+    });
+  });
+
+  // Urlaubssemester verhalten sich beim Drag-and-Drop wie gesperrte Semester (Task #20),
+  // bleiben aber im Verschieben-Menue als Ziel sichtbar-aber-deaktiviert mit eigenem Hinweistext.
+  describe('Urlaubssemester', () => {
+    it('nimmt keine Module per Drag-and-Drop an', () => {
+      setup(urlaubsSemester);
+      expect(element().querySelector('mat-card')!.classList).toContain('cdk-drop-list-disabled');
+    });
+
+    it('canEnterDropList verweigert ein Urlaubssemester', () => {
+      setup(urlaubsSemester);
+      expect(component.canEnterDropList()).toBe(false);
+    });
+
+    it('getMoveTargetHint nennt ein gesperrtes Zielsemester', () => {
+      setup();
+      expect(component.getMoveTargetHint({ ...semester2, locked: true })).toBe('WiSe 2027/28 ist gesperrt.');
+    });
+
+    it('getMoveTargetHint nennt ein Urlaubssemester als Zielsemester', () => {
+      setup();
+      expect(component.getMoveTargetHint(urlaubsSemester)).toBe('SoSe 2029 ist ein Urlaubssemester.');
+    });
+
+    it('getMoveTargetHint ist leer bei einem normalen Zielsemester', () => {
+      setup();
+      expect(component.getMoveTargetHint(semester2)).toBe('');
+    });
+
+    it('laesst ein Urlaubssemester als Ziel im Verschieben-Menue, zeigt es aber deaktiviert', () => {
+      setup(semester1);
+      fixture.componentRef.setInput('assignableSemesterPlans', [semester1, { ...semester2, semesterPlanType: 'URLAUB' }]);
+      fixture.detectChanges();
+
+      buttonWithText('Verschieben').click();
+      fixture.detectChanges();
+      const menuItem = document.querySelector('.mat-mdc-menu-item') as HTMLButtonElement;
+
+      expect(menuItem.textContent).toContain('WiSe 2027/28');
+      expect(menuItem.disabled).toBe(true);
     });
   });
 });

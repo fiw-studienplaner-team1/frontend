@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Service, inject } from "@angular/core";
 import { Observable } from "rxjs";
-import { Enrollment, SemesterPlan } from "../models/semester-plan";
+import { Enrollment, SemesterPlan, SemesterPlanType } from "../models/semester-plan";
 import { API_URL } from "./api.config";
 
 export interface ClearEnrollmentsResponse {
@@ -47,6 +47,10 @@ export class SemesterPlanApi {
     
     setLocked(planId: number, locked: boolean): Observable<SemesterPlan> {
         return this.http.put<SemesterPlan>(`${this.baseUrl}/semesterplans/${planId}/locked`, { locked });
+    }
+
+    setSemesterPlanType(planId: number, semesterPlanType: SemesterPlanType): Observable<SemesterPlan> {
+        return this.http.put<SemesterPlan>(`${this.baseUrl}/semesterplans/${planId}/semester-plan-type`, { semesterPlanType });
     }
  
     // Entfernt in einem Aufruf alle Belegungen aus allen ungesperrten
