@@ -1,0 +1,108 @@
+/* Mobile First: zuerst das Handy, ab 700px das Desktop-Layout (siehe @media unten) */
+
+:host {
+  display: block;
+}
+
+mat-card {
+  padding: var(--pi-space-3);
+}
+
+/* Leiste: Semester nebeneinander. Passen nicht alle hinein (ab dem 7.), scrollt sie in der Karte. */
+.track {
+  --gap: var(--pi-space-2);
+  display: flex;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory; /* beim Wischen an einem Semester einrasten */
+}
+
+/* Jedes Semester ist 1/6 der Breite (6 sichtbar, 5 Abstaende).
+   Bei weniger als 6 wachsen sie (flex-grow 1), damit die Leiste trotzdem voll ist; kleiner werden sie nie. */
+.semester {
+  flex: 1 0 calc((100% - 5 * var(--gap)) / 6);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-1);
+  scroll-snap-align: start;
+  font-size: 11px;
+  color: var(--pi-ink);
+}
+
+/* Balken in planIT-Farben ueber die Material-Variablen */
+mat-progress-bar {
+  --mat-progress-bar-track-height: 8px;
+  --mat-progress-bar-active-indicator-height: 8px;
+  --mat-progress-bar-active-indicator-color: var(--pi-chart-2);
+  --mat-progress-bar-track-color: color-mix(in srgb, var(--pi-green) 30%, var(--pi-surface));
+  border-radius: var(--pi-radius-pill);
+  margin-bottom: var(--pi-space-1);
+}
+
+/* Offenes Semester: leerer, gestrichelter Balken */
+.open mat-progress-bar {
+  --mat-progress-bar-track-color: transparent;
+  box-sizing: border-box;
+  border: 1.5px dashed color-mix(in srgb, var(--pi-green) 60%, var(--pi-surface));
+}
+
+/* Texte duerfen nicht umbrechen; zu lange Texte enden mit "..." */
+.term,
+.info {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.term {
+  color: var(--pi-muted);
+}
+
+.term strong {
+  color: var(--pi-ink);
+}
+
+.open .info {
+  color: var(--pi-muted);
+}
+
+.current-text {
+  color: var(--pi-pink-text);
+}
+
+.empty {
+  color: var(--pi-muted);
+  font-size: 13px;
+}
+
+/* Handy: lange Texte aus, kurze an */
+.desktop-only {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  mat-card {
+    padding: var(--pi-space-4) var(--pi-space-5);
+  }
+
+  .track {
+    --gap: var(--pi-space-4);
+  }
+
+  .semester {
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .desktop-only {
+    display: inline;
+  }
+
+  .mobile-only {
+    display: none;
+  }
+}
