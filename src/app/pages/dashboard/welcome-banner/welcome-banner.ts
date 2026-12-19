@@ -1,7 +1,5 @@
 import { Component, input } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { PlanSemesterButton } from '../plan-semester-button/plan-semester-button';
 import { PageBanner } from '../../../shared/page-banner/page-banner';
 import { computed } from '@angular/core';
 import { getSemesterLabelByDate } from '../../../models/semester-plan';
@@ -10,7 +8,7 @@ import { getSemesterLabelByDate } from '../../../models/semester-plan';
 // Reine Anzeige: Den Namen laedt das Dashboard und gibt ihn per Input herein.
 // Datum und Semester braucht es nicht vom Backend, die berechnet der Banner selbst.
 @Component({
-  imports: [PageBanner, MatButtonModule, MatIconModule, RouterLink],
+  imports: [PageBanner, PlanSemesterButton],
   selector: 'app-welcome-banner',
   styleUrl: './welcome-banner.css',
   templateUrl: './welcome-banner.html',

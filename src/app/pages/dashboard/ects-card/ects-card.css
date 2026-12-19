@@ -1,14 +1,14 @@
-/* Kachel fuellt ihre Rasterzelle, damit alle drei gleich hoch sind */
+/* Kachel fuellt ihre Rasterzelle, damit alle gleich hoch sind */
 :host {
   display: block;
 }
 
-/* Karte: Innenabstand und Inhalte untereinander */
+/* Mobile First: Handy-Werte zuerst, ab 700px groesser (siehe @media unten) */
 mat-card {
   height: 100%;
   box-sizing: border-box;
-  padding: 22px;
-  gap: 6px;
+  padding: var(--pi-space-4);
+  gap: var(--pi-space-1);
 }
 
 /* Ueberschrift: klein, grau, in Grossbuchstaben */
@@ -24,17 +24,29 @@ mat-card {
 /* Grosse Zahl */
 .value {
   margin: 0;
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.1;
   color: var(--pi-ink);
 }
 
-/* "/ 180" hinter der Zahl: kleiner und grau */
+/* Einheit hinter der Zahl: kleiner und grau */
 .unit {
   font-size: 14px;
   font-weight: 500;
   color: var(--pi-muted);
+}
+
+/* Hinweistext */
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pi-muted);
+}
+
+/* Nur am Desktop sichtbar (z. B. lange Ueberschrift) */
+.desktop-only {
+  display: none;
 }
 
 /* Balken in planIT-Farben ueber die Material-Variablen, mit runden Enden */
@@ -47,9 +59,21 @@ mat-progress-bar {
   margin: 4px 0;
 }
 
-/* Hinweistext unter dem Balken */
-.hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--pi-muted);
+@media (min-width: 700px) {
+  mat-card {
+    padding: 22px;
+    gap: 6px;
+  }
+
+  .value {
+    font-size: 36px;
+  }
+
+  .desktop-only {
+    display: revert;
+  }
+
+  .mobile-only {
+    display: none;
+  }
 }

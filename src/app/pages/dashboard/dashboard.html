@@ -1,10 +1,14 @@
 <div class="pi-content">
   <app-welcome-banner [name]="name()" />
 
-  <!-- Drei Kacheln nebeneinander, auf schmalen Bildschirmen untereinander -->
+  <!-- Kacheln: am Handy Notenschnitt und ECTS nebeneinander, Abgeschlossen darunter ueber die volle Breite;
+       ab 700px alle drei nebeneinander -->
   <section class="tiles" aria-label="Studienstand">
     <app-grade-average-card [average]="gradeAverage()" />
     <app-ects-card [earnedEcts]="earnedEcts()" />
-    <app-completed-modules-card [count]="completedModules()" />
+    <app-completed-modules-card class="wide-on-mobile" [count]="completedModules()" />
   </section>
+
+  <!-- Nur am Handy: dort steht der Button nicht im Banner, sondern breit unter den Kacheln -->
+  <app-plan-semester-button class="mobile-only" />
 </div>

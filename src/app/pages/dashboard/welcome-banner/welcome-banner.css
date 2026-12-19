@@ -1,0 +1,10 @@
+/* Mobile First: am Handy kein Button im Banner (er steht dort unter den Kacheln) */
+.desktop-only {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .desktop-only {
+    display: block;
+  }
+}

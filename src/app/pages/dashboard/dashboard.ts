@@ -10,7 +10,7 @@ import {
 import { SemesterProgressStatus } from '../../models/study-progress';
 import { SEMESTER_PROGRESS_STATUS_LABEL } from '../../models/study-progress';
 import { LoadStatus } from '../../models/load-status';
-import { RouterLink } from '@angular/router';
+import { PlanSemesterButton } from './plan-semester-button/plan-semester-button';
 import { WelcomeBanner } from './welcome-banner/welcome-banner';
 import { UserApi } from '../../services/user-api';
 import { ModuleApi } from '../../services/module-api';
@@ -24,7 +24,7 @@ import { GradeAverageCard } from './grade-average-card/grade-average-card';
 import { SemesterProgressCard } from './semester-progress-card/semester-progress-card';
 
 @Component({
-  imports: [WelcomeBanner, GradeAverageCard, EctsCard, CompletedModulesCard],
+  imports: [WelcomeBanner, GradeAverageCard, EctsCard, CompletedModulesCard, PlanSemesterButton],
   selector: 'app-dashboard',
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',
