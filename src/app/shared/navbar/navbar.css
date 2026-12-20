@@ -25,6 +25,12 @@
   color: var(--pi-green-text);
 }
 
+/* Abschnittstitel ueber den Links */
+.menu-section {
+  margin: 1.5rem 0 0.5rem 0.75rem;
+  font: var(--mat-sys-title-small);
+}
+
 .menu-links {
   display: flex;
   flex-direction: column;
@@ -78,6 +84,7 @@ mat-icon {
   }
 
   .menu-links {
+    flex: auto; /* mehr Platz fuer Abschnitte mit mehr Menuepunkten */
     flex-direction: row;
   }
 

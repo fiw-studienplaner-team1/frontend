@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import {API_URL} from '../api.config';
 import { SemesterCycle } from '../../models/semester-plan';
+import { CurrentUser } from './current-user';
 
 export interface LoginRequest {
   email: string;
@@ -35,6 +36,7 @@ const ACTIVITY_EVENTS = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly currentUser = inject(CurrentUser);
 
   private token = signal<string | null>(null); // null = nicht eingeloggt, sonst JWT-Token
 
@@ -74,6 +76,7 @@ export class AuthService {
   logout(reason: LogoutReason = 'manual'): void {
     this.stopWatching();
     this.token.set(null);
+    this.currentUser.clear(); // sonst saehe das naechste Konto kurz die alte Navigation
     localStorage.removeItem('token');
     localStorage.removeItem('lastActivity');
     this.logoutReason.set(reason);

@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../services/auth/auth-service';
@@ -6,7 +7,7 @@ import { AuthService } from '../../services/auth/auth-service';
 // Kopfzeile ueber dem Seiteninhalt: Logo (nur mobil), Profil und Abmelden
 @Component({
   selector: 'app-header',
-  imports: [ MatButtonModule, MatIconModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })

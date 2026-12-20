@@ -4,10 +4,9 @@
 
   <!-- Aktionen rechts -->
   <div class="header-actions">
-    <!-- TODO:Profil-Einstellungen: Seite folgt spaeter, daher noch ohne Aktion -->
-    <button mat-icon-button type="button" aria-label="Profil-Einstellungen">
-      <mat-icon>person</mat-icon> 
-    </button>
+    <a mat-icon-button routerLink="/profile" aria-label="Mein Profil">
+      <mat-icon>person</mat-icon>
+    </a>
     <button mat-stroked-button type="button" (click)="logout()">Abmelden</button>
   </div>
 </header>
