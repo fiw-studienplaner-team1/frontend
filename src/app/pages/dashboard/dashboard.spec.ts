@@ -7,6 +7,8 @@ import { API_URL } from '../../services/api.config';
 
 const USER_URL = `${API_URL}/users/me`;
 
+// TODO: Tests reparieren: /modules, /exam-attempts/by-module und /semesterplans per expectOne beantworten
+//  und provideRouter([]) ergaenzen (fuer den Button "Semester planen"). Danach Tests fuer Leiste und Kacheln.
 describe('Dashboard', () => {
   let fixture: ComponentFixture<Dashboard>;
   let httpMock: HttpTestingController;
