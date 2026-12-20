@@ -28,6 +28,7 @@ export const SEMESTER_PROGRESS_STATUS_LABEL: Record<SemesterProgressStatus, stri
 
 // Fuellung des Balkens je Status. Das laufende Semester ist bewusst halb gefuellt;
 // spaeter koennte man es nach den vergangenen Wochen im Semester berechnen.
+// TODO: Laufendes Semester nach vergangenen Wochen fuellen (Semesterbeginn April/Oktober, siehe getSemesterByDate).
 const PROGRESS_PERCENT_BY_STATUS: Record<SemesterProgressStatus, number> = {
   completed: 100,
   current: 50,
@@ -44,7 +45,9 @@ export function buildSemesterProgress(
   plans: SemesterPlan[],
   currentLabel: string,
 ): SemesterProgressItem[] {
-  // Position des aktuellen Semesters; -1, wenn es nicht in der Liste ist (dann sind alle "open")
+  // Position des aktuellen Semesters; -1, wenn es nicht in der Liste ist (dann sind alle "open").
+  // TODO: Ist das aktuelle Semester ein Urlaubssemester (herausgefiltert), stehen so auch vergangene Semester
+  //  auf "open". Besser zeitlich vergleichen, z. B. ueber die Position in der ungefilterten Liste.
   const currentIndex = plans.findIndex((plan) => plan.semesterLabel === currentLabel);
 
   return plans.map((plan, index) => {
@@ -98,7 +101,8 @@ export function calculateEarnedEcts(overviews: ModuleExamOverview[], modules: Mo
 // Notendurchschnitt (Kachel "Notendurchschnitt"): einfacher Durchschnitt der Noten, mit denen Module bestanden wurden.
 // Nicht bestandene Versuche (z. B. 5,0 vor einer 2,3) und unbenotete Module zaehlen nicht mit.
 // null, solange es noch keine Note gibt. Gerundet wird erst in der Anzeige (formatGrade).
-// TODO: Mit dem Team klaeren, ob nach ECTS gewichtet werden soll (wie bei der Abschlussnote laut StuPO).
+// TODO: Mit dem Team klaeren, ob nach ECTS gewichtet werden soll (wie bei der Abschlussnote laut StuPO)
+//  und ob nicht bestandene Versuche (5,0) mitzaehlen sollen (bisher Variante A: nur bestandene Noten).
 export function calculateGradeAverage(overviews: ModuleExamOverview[]): number | null {
   const grades: number[] = [];
   for (const overview of overviews) {

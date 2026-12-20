@@ -28,6 +28,8 @@ export class WelcomeBanner {
   //  (GET /users/me liefert nur username und roles). Backend-Ticket: Fachsemester oder Einschreibesemester
   //  in /users/me aufnehmen (Urlaubssemester zaehlen nicht als Fachsemester). Danach im Model User ergaenzen,
   //  im Dashboard wie den Namen per Input hereingeben und den Satz hier als computed bauen (wie greeting).
+  //  Alternative ohne Backend: die Nummer aus der Semester-Leiste nehmen (Dashboard.semesterProgress, Item mit
+  //  status 'current' -> semesterNumber); das passt aber nur, wenn alle Semester im Modulplaner angelegt sind.
   readonly currentSemester = getSemesterLabelByDate(new Date());
 
   // Name der angemeldeten Person, kommt vom Dashboard. Leer, solange er noch laedt.
