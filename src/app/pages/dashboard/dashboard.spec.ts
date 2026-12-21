@@ -18,6 +18,9 @@ const PLANS_URL = `${API_URL}/semesterplans`;
 
 // ---------- Testdaten ----------
 
+// Angemeldete Studentin (wie GET /users/me sie liefert, mit Rollen seit PR #46)
+const LEA: User = { username: 'Lea', roles: ['STUDENT'] };
+
 const MODULES: Module[] = [
   {
     id: 1,
@@ -124,7 +127,7 @@ describe('Dashboard', () => {
   it('sollte beim Oeffnen das angemeldete Konto per GET laden', () => {
     const req = httpMock.expectOne(USER_URL);
     expect(req.request.method).toBe('GET');
-    req.flush({ username: 'Lea' } satisfies User);
+    req.flush(LEA);
     flushStats();
   });
 
@@ -135,7 +138,7 @@ describe('Dashboard', () => {
   });
 
   it('sollte nach dem Laden den Namen in der Begruessung zeigen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' } satisfies User);
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     expect(text()).toContain('Hallo Lea!');
@@ -153,7 +156,7 @@ describe('Dashboard', () => {
   // ---------- Kacheln ----------
 
   it('sollte Module, Pruefungsstand und Semesterplaene per GET laden', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
 
     expect(httpMock.expectOne(MODULES_URL).request.method).toBe('GET');
     expect(httpMock.expectOne(OVERVIEWS_URL).request.method).toBe('GET');
@@ -161,7 +164,7 @@ describe('Dashboard', () => {
   });
 
   it('sollte aus den geladenen Daten die Werte fuer die Kacheln berechnen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const dashboard = fixture.componentInstance;
@@ -172,7 +175,7 @@ describe('Dashboard', () => {
   });
 
   it('sollte die Werte in den Kacheln anzeigen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     expect(text()).toContain('2,3');
@@ -181,7 +184,7 @@ describe('Dashboard', () => {
   });
 
   it('sollte bei einem Fehler den Ladezustand der Kacheln auf error setzen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     httpMock.expectOne(MODULES_URL).flush('Fehler', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
@@ -196,7 +199,7 @@ describe('Dashboard', () => {
   // ---------- Semester-Leiste ----------
 
   it('sollte Luecken (id null) nicht als Semester zaehlen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const items = fixture.componentInstance.semesterProgress();
@@ -210,7 +213,7 @@ describe('Dashboard', () => {
 
   it('sollte Urlaubssemester nicht als Fachsemester zaehlen', () => {
     TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(11, 'URLAUB');
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const items = fixture.componentInstance.semesterProgress();
@@ -219,14 +222,14 @@ describe('Dashboard', () => {
 
   it('sollte Auslandssemester als Fachsemester zaehlen', () => {
     TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(11, 'AUSLAND');
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     expect(fixture.componentInstance.semesterProgress()).toHaveLength(3);
   });
 
   it('sollte die Semester-Leiste auf der Seite anzeigen', () => {
-    httpMock.expectOne(USER_URL).flush({ username: 'Lea' });
+    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const semesters = (fixture.nativeElement as HTMLElement).querySelectorAll(
