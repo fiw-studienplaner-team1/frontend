@@ -23,7 +23,7 @@
                     }
                     <mat-card-title> {{ plan().semesterLabel }}</mat-card-title>
                     <!-- Bei Urlaub/Ausland steht der Typ als Text (mit Icon als Zierde) vor der Modulanzahl.
-                         ANGEPASST (Task #20): Im Urlaubssemester koennen keine Module eingeplant werden,
+                         Im Urlaubssemester koennen keine Module eingeplant werden,
                          daher werden Modulanzahl und ECTS hier gar nicht erst angezeigt. -->
                     <mat-card-subtitle>
                         @if (planType !== 'REGULAER') {
@@ -125,7 +125,7 @@
                                         @if (targetPlan.locked) {
                                             <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">lock</mat-icon>
                                         } @else if (targetPlan.semesterPlanType === 'URLAUB') {
-                                            <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">beach_access</mat-icon>
+                                            <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">{{ semesterPlanTypeIcon['URLAUB'] }}</mat-icon>
                                         }
                                     </button>
                                 </span>

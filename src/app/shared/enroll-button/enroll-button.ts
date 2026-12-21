@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { isSelectableSemesterPlan, semesterPlanSelectionHint } from '../../models/semester-plan';
 
 @Component({
   imports: [MatButtonModule, MatMenuModule, MatTooltipModule],
@@ -30,12 +31,12 @@ export class EnrollButton {
   enrolledSemesterPlan = computed(() =>
     this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
 
-  // Urlaubssemester bleiben im Menue sichtbar, sind aber deaktiviert und tragen einen Hinweis
-  // (Tooltip), statt herausgefiltert zu werden - analog zu gesperrten Zielsemestern im
-  // Verschieben-Menue der Semesterkachel. Gesperrte Semester bleiben hier bewusst auswaehlbar:
-  // Das Backend lehnt ab und die verstaendliche Meldung kommt ueber die ErrorSnackbar.
-  isLeaveSemester(plan: SemesterPlan): boolean {
-    return plan.semesterPlanType === 'URLAUB';
+  isSelectable(plan: SemesterPlan): boolean {
+    return isSelectableSemesterPlan(plan);
+  }
+  
+  selectionHint(plan: SemesterPlan): string {
+    return semesterPlanSelectionHint(plan);
   }
   
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)

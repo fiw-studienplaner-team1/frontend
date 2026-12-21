@@ -84,7 +84,6 @@ private isMovedEnrollment(data: Module | MovedEnrollment): data is MovedEnrollme
   return !!data && 'enrollment' in data;
 }
 
-// Verschieben-Logik fuer bereits eingeplante Module erweitert (siehe isMovedEnrollment).
 drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: SemesterPlan): void {
   if (event.previousContainer === event.container) return;
  
@@ -403,7 +402,6 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
       this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
-      // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
       this.loadSemesterPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert

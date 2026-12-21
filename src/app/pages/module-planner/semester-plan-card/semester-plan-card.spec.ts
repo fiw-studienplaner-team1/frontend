@@ -10,13 +10,13 @@ import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card
 const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true };
 const db: Module = { id: 2, name: 'Datenbanken', moduleNumber: 'B63', shortName: 'DB', ects: 5, weeklyHours: 4, moduleType: 'PFLICHT', cycle: 'SOSE', moduleForm: 'PÜ', gradable: true };
 
-// ANGEPASST (Task #228): hasExamAttempt auf allen Belegungen ergaenzt (Pflichtfeld seit Option B)
+// hasExamAttempt auf allen Belegungen ergaenzt (Pflichtfeld seit Option B)
 const belegungen: Enrollment[] = [
   { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6, hasExamAttempt: false },
   { id: 11, semesterPlanId: 100, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4, hasExamAttempt: false },
 ];
-// ANGEPASST (Task #228): locked auf allen Semesterplaenen ergaenzt (Pflichtfeld)
-// ANGEPASST (Task #20): semesterPlanType auf allen Semesterplaenen ergaenzt (Pflichtfeld, kommt jetzt vom Backend)
+// locked auf allen Semesterplaenen ergaenzt (Pflichtfeld)
+// semesterPlanType auf allen Semesterplaenen ergaenzt (Pflichtfeld, kommt jetzt vom Backend)
 const semester1: SemesterPlan = { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: belegungen, locked: false, semesterPlanType: 'REGULAER' };
 const semester2: SemesterPlan = { id: 200, semesterId: 2, semesterLabel: 'WiSe 2027/28', modules: [], locked: false, semesterPlanType: 'REGULAER' };
 const semesterSoSe: SemesterPlan = { id: 300, semesterId: 4, semesterLabel: 'SoSe 2028', modules: [], locked: false, semesterPlanType: 'REGULAER' };
@@ -30,7 +30,7 @@ describe('SemesterPlanCard', () => {
   let fixture: ComponentFixture<SemesterPlanCard>;
   let component: SemesterPlanCard;
 
-  // ANGEPASST: "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
+  // "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
   function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction } = {}) {
     TestBed.configureTestingModule({
       imports: [SemesterPlanCard],
@@ -254,7 +254,7 @@ describe('SemesterPlanCard', () => {
     });
   });
 
-  // NEU (ganzer Block): Sperr-Logik aus Task #228 - Schloss-Icon, Drag-and-Drop-Sperre,
+  // Sperr-Logik: Schloss-Icon, Drag-and-Drop-Sperre,
   // ausgeblendetes/deaktiviertes Verschieben/Entfernen, Hinweis bei gesperrten Zielsemestern.
   describe('Sperren (locked)', () => {
     it('zeigt "lock_open" bei einem ungesperrten Semester', () => {

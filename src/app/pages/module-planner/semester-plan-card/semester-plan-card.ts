@@ -10,6 +10,7 @@ import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { semesterPlanSelectionHint } from '../../../models/semester-plan';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
 // Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
@@ -61,7 +62,7 @@ export class SemesterPlanCard {
   // Icons nur als Zierde neben dem Text (Material-Icons sind fuer Screenreader ausgeblendet)
   readonly semesterPlanTypeIcon: Record<SemesterPlanType, string> = {
     REGULAER: '',
-    URLAUB: '',
+    URLAUB: 'event_busy',
     AUSLAND: 'flight',
   };
 
@@ -83,11 +84,10 @@ export class SemesterPlanCard {
       (targetPlan) => targetPlan.id !== this.plan().id && fitsCycle(cycle, targetPlan.semesterLabel));
   }
 
-  // Gesperrt geht vor Urlaubssemester, falls (theoretisch) beides zutrifft.
+  // Logik/Texte zentral in models/semester-plan.ts, damit Verschieben-
+  // und Einplanen (EnrollButton) denselben Hinweis zeigen.
   getMoveTargetHint(targetPlan: SemesterPlan): string {
-    if (targetPlan.locked) return `${targetPlan.semesterLabel} ist gesperrt.`;
-    if (targetPlan.semesterPlanType === 'URLAUB') return `${targetPlan.semesterLabel} ist ein Urlaubssemester.`;
-    return '';
+    return semesterPlanSelectionHint(targetPlan);
   }
 
   // Zusaetzliche Absicherung zu cdkDropListDisabled - verhindert das Eintreten in einen

@@ -49,7 +49,7 @@ const planMitZweiModulenLetztes = {
   semesterPlanType: 'REGULAER',
 } as unknown as SemesterPlan;
 
-// NEU: Fixtures fuer die Sperr-Tests (Task #228) - "as unknown as" wie oben, damit nicht
+// "as unknown as" wie oben, damit nicht
 // jedes bestehende Fixture um locked/hasExamAttempt ergaenzt werden muss.
 const planGesperrtLeer = { id: 404, semesterLabel: 'Semester E', modules: [], locked: true, semesterPlanType: 'REGULAER' } as unknown as SemesterPlan;
 const planGesperrtMitModulen = {
@@ -138,7 +138,7 @@ class FakeApi {
     return this.deleteSemesterPlan$;
   }
 
-  // NEU (Task #228): Sperren/Entsperren und globales Leeren
+  // Sperren/Entsperren und globales Leeren
   setLocked$: Observable<SemesterPlan> = of({ id: 100, semesterLabel: 'Semester 1', modules: [], locked: true } as unknown as SemesterPlan);
   setLockedCalls: [number, boolean][] = [];
   setLocked(planId: number, locked: boolean) {
@@ -370,7 +370,7 @@ describe('ModulePlanner', () => {
       expect(api.deleteCalls).toEqual([[100, 10]]);
     });
 
-    // ANGEPASST: war "card.canDelete()" (boolean) - seit US #20 vier moegliche Zustaende (siehe getTrashAction)
+    // vier moegliche Zustaende (siehe getTrashAction)
     it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, und ob sie das aktuelle Semester ist', () => {
       const { fixture } = setup();
       // Semester 1 hat ein Modul und ist nicht das letzte -> clearSemesterPlan
@@ -389,7 +389,7 @@ describe('ModulePlanner', () => {
       expect(spy).toHaveBeenCalledWith(plaene[1]);
     });
 
-    // NEU (Task #228): Schloss-Icon der Kachel meldet toggleLocked an den Modulplaner
+    // Schloss-Icon der Kachel meldet toggleLocked an den Modulplaner
     it('ruft toggleLocked auf, wenn eine Semesterkachel "toggleLocked" meldet', () => {
       const { component, fixture } = setup();
       const spy = vi.spyOn(component, 'toggleLocked');
@@ -770,8 +770,7 @@ describe('ModulePlanner', () => {
       expect(component.getTrashAction(planMitZweiModulenLetztes)).toBe('clearAndOrDeleteSemesterPlan');
     });
 
-    // NEU (Task #228): gesperrte Semester sind immer "disabled", egal ob leer, letztes oder mit Modulen -
-    // schliesst die Luecke aus der PR-Review zu #127 (Trash-Icon muss bei gesperrten Plaenen komplett aus sein).
+    // Gesperrte Semester sind immer "disabled", egal ob leer, letztes oder mit Modulen
     it('ist bei einem gesperrten Semester immer "disabled" - leer, letztes oder mit Modulen', () => {
       const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen, planGesperrtLeer]); });
       expect(component.getTrashAction(planGesperrtMitModulen)).toBe('disabled');
@@ -1002,7 +1001,7 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Sperren/Entsperren eines einzelnen Semesters ueber das Schloss-Icon
+  // Sperren/Entsperren eines einzelnen Semesters ueber das Schloss-Icon
   describe('Sperren (toggleLocked)', () => {
     it('sperrt ein ungesperrtes Semester, zeigt Snackbar und laedt neu', () => {
       const { component } = setup();
@@ -1081,7 +1080,7 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Deaktivierungs-Bedingung und Aufruf des globalen "Plan leeren"-Buttons
+  // Deaktivierungs-Bedingung und Aufruf des globalen "Plan leeren"-Buttons
   describe('Plan leeren (canClearEnrollments/confirmClearEnrollments)', () => {
     it('ist aktiv, wenn mindestens eine ungesperrte Belegung ohne Pruefungsversuch existiert', () => {
       const { component } = setup((a) => { a.plans$ = of([planUngesperrtMitEntfernbaremModul]); });
@@ -1154,7 +1153,7 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Der globale Button im Header ist an canClearEnrollments gebunden
+  // Der globale Button im Header ist an canClearEnrollments gebunden
   describe('"Plan leeren"-Button im Header', () => {
     it('ist deaktiviert, wenn canClearEnrollments() false ist', () => {
       const { fixture } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });

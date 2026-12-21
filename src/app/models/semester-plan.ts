@@ -70,3 +70,15 @@ export function getSemesterLabelByDate(date: Date): string {
   const { cycle, year } = getSemesterByDate(date);
   return getSemesterLabel(cycle, year);
 }
+
+// Gemeinsame Logik für Verschieben und Einplanen von Modulen: Nur in Semesterplänen, 
+// die nicht gesperrt sind und kein Urlaubssemester sind, darf die Studentin Module einplanen.
+export function isSelectableSemesterPlan(plan: SemesterPlan): boolean {
+  return !plan.locked && plan.semesterPlanType !== 'URLAUB';
+}
+
+export function semesterPlanSelectionHint(plan: SemesterPlan): string {
+  if (plan.locked) return `${plan.semesterLabel} ist gesperrt.`;
+  if (plan.semesterPlanType === 'URLAUB') return `${plan.semesterLabel} ist ein Urlaubssemester.`;
+  return '';
+}

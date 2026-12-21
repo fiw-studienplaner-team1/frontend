@@ -54,7 +54,7 @@ export class SemesterPlanApi {
     }
  
     // Entfernt in einem Aufruf alle Belegungen aus allen ungesperrten
-    // Semesterplaenen, die keinen Pruefungsversuch haben (Task #228, globaler "Plan leeren"-Button).
+    // Semesterplaenen, die keinen Pruefungsversuch haben.
     clearEnrollments(): Observable<ClearEnrollmentsResponse> {
         return this.http.post<ClearEnrollmentsResponse>(`${this.baseUrl}/semesterplans/clear-enrollments`, null);
     }

@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/d
 import { MatButtonModule } from '@angular/material/button';
 import { map, Observable } from 'rxjs';
 
-// Dialog fuer den Muelleimer im letzten Semester, solange dort noch Module liegen (US #20,
+// Dialog fuer den Muelleimer im letzten Semester, solange dort noch Module liegen.
 // Zustand 'clearAndOrDeleteSemesterPlan' in semester-plan-card.ts / module-planner.ts). Anders als
 // beim einfachen ConfirmDialog (ja/nein) muss die Userin hier zwischen zwei unterschiedlichen
 // Aktionen waehlen (nur die Module entfernen oder zusaetzlich das dann leere Semester mit entfernen)
