@@ -1,0 +1,13 @@
+<h1>Mein Profil</h1>
+
+<p>Diese Seite folgt bald. Bis dahin: Du machst das super!</p>
+
+@if (user(); as user) {
+  <app-user-info [user]="user" />
+}
+@if (roles().includes('STUDENT')) {
+  <app-student-profile />
+}
+@if (roles().includes('LECTURER')) {
+  <app-lecturer-profile />
+}

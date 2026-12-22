@@ -9,9 +9,9 @@ export const authGuard: CanActivateFn = () => {
   return auth.hasValidSession() ? true : router.createUrlTree(['/login']);
 };
 
-// Fuer die Login-Seite: wer schon eingeloggt ist, wird zur App weitergeleitet
+// Fuer die Login-Seite: wer schon eingeloggt ist, wird zur eigenen Startseite weitergeleitet
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return auth.hasValidSession() ? router.createUrlTree(['/home']) : true;
+  return auth.hasValidSession() ? router.createUrlTree(['/']) : true;
 };

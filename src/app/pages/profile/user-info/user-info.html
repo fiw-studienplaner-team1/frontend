@@ -1,0 +1,12 @@
+<h2>Konto</h2>
+
+<p>Das sehen alle: Ja, das bist wirklich du.</p>
+
+<dl>
+  <dt>Name</dt>
+  <dd>{{ user().username }}</dd>
+  <!-- TODO: Entscheiden, ob die Rollen hier als Text stehen bleiben. Sie koennen auch ausgeblendet werden,
+       weil die Navigation schon zeigt, welche Rollen das Konto hat. -->
+  <dt>Rollen</dt>
+  <dd>{{ roleNames() }}</dd>
+</dl>

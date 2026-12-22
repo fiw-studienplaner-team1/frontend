@@ -35,6 +35,6 @@ describe('authGuard', () => {
     const executeGuestGuard: CanActivateFn = (...parameters) =>
       TestBed.runInInjectionContext(() => guestGuard(...parameters));
 
-    expect(executeGuestGuard({} as never, {} as never)).toEqual(['/home']);
+    expect(executeGuestGuard({} as never, {} as never)).toEqual(['/']);
   });
 });

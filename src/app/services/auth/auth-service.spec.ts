@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from './auth-service';
+import { CurrentUser } from './current-user';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -66,6 +67,14 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('token')).toBeNull();
     expect(service.logoutReason()).toBe('manual');
+  });
+
+  it('sollte beim Logout Name und Rollen leeren', () => {
+    const clear = vi.spyOn(TestBed.inject(CurrentUser), 'clear');
+
+    service.logout('manual');
+
+    expect(clear).toHaveBeenCalled();
   });
 
   it('sollte nach 30 Minuten ohne Aktivitaet automatisch abmelden', () => {
