@@ -5,8 +5,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SemesterPlan, getSemesterLabelByDate } from '../../models/semester-plan';
-import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
+import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
@@ -37,7 +36,6 @@ private readonly snackBar = inject(MatSnackBar);
 private readonly errorSnackbar = inject(ErrorSnackbar);
 private readonly moduleEnrollment = inject(ModuleEnrollment);
 private readonly confirmService = inject(ConfirmService);
-private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 private readonly clearSemesterPlanDialog = inject(ClearSemesterPlanDialogService);
 
 modules = signal<Module[]>([]);
@@ -85,9 +83,7 @@ canClearEnrollments = computed(() =>
 private isMovedEnrollment(data: Module | MovedEnrollment): data is MovedEnrollment {
   return !!data && 'enrollment' in data;
 }
- 
-// ANGEPASST: gab es vorher schon nur fuer Module aus dem Katalog - ist jetzt um die
-// Verschieben-Logik fuer bereits eingeplante Module erweitert (siehe isMovedEnrollment).
+
 drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: SemesterPlan): void {
   if (event.previousContainer === event.container) return;
  
@@ -252,6 +248,27 @@ toggleLocked(plan: SemesterPlan): void {
     error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.'),
   });
 }
+
+// Kennzeichnet einen Semesterplan als Regulaer, Urlaub oder Ausland - Reaktion auf das
+// Typ-Auswahl-Menue in der Semesterkachel (siehe setSemesterPlanType-Output in semester-plan-card.ts).
+// Bei einem Fehler (z. B. gesperrt oder Urlaub mit Modulen) wird nicht neu geladen,
+// der bisherige Typ bleibt dadurch in der Ansicht unveraendert stehen.
+setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
+  if (plan.id === null) return; // Luecke, siehe createEnrollment
+  const planId = plan.id;
+
+  this.semesterPlanApi.setSemesterPlanType(planId, type).subscribe({
+    next: () => {
+      this.snackBar.open(
+        `${plan.semesterLabel} wurde als ${SEMESTER_PLAN_TYPE_LABEL[type]} gekennzeichnet.`,
+        'OK',
+        { duration: 3000 },
+      );
+      this.loadSemesterPlans();
+    },
+    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semestertyp konnte nicht geändert werden.'),
+  });
+}
  
 confirmClearSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
@@ -385,8 +402,6 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
       this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', {
         duration: 3000,
       });
-      // Gespeicherten Semestertyp mit entfernen, damit kein verwaister Eintrag im Browser bleibt
-      this.semesterPlanTypeStorage.removeSemesterPlanType(planId);
       this.loadSemesterPlans();
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert

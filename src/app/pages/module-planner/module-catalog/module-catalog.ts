@@ -44,7 +44,7 @@ export class ModuleCatalog {
 
   // Modulkatalog ohne eingeplante Module, nach Modulnummer oder Name gefiltert
   // TODO: matchesSearch aus models/module.ts nutzen, dann findet die Suche wie bei den Pruefungsversuchen
-  // auch das Kuerzel (siehe Review zu #32). Bleibt vorerst so, weil die US zu Filtern und Kuerzeln hier noch laeuft.
+  // auch das Kuerzel. Bleibt vorerst so, weil die US zu Filtern und Kuerzeln hier noch laeuft.
   filteredModules = computed(() => {
     const query = this.search().toLowerCase().trim();
     return this.modules().filter((m) =>

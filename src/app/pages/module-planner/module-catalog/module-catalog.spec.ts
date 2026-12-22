@@ -36,8 +36,8 @@ const katalog: Module[] = [
 ];
 
 const plaene = [
-  { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [], locked: false },
-  { id: 200, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [], locked: false },
+  { id: 100, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules: [], locked: false, semesterPlanType: 'REGULAER' },
+  { id: 200, semesterId: 2, semesterLabel: 'SoSe 2027', modules: [], locked: false, semesterPlanType: 'REGULAER' },
 ] as SemesterPlan[];
 
 describe('ModuleCatalog', () => {

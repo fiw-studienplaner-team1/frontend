@@ -133,6 +133,19 @@ describe('EnrollButton', () => {
     expect(button().disabled).toBe(true);
   });
 
+  it('laesst ein Urlaubssemester im Menue, zeigt es aber deaktiviert mit Hinweis', () => {
+    const testPlanUrlaub = { id: 11, semesterLabel: 'WiSe 2028/29', modules: [], semesterPlanType: 'URLAUB' } as unknown as SemesterPlan;
+    fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanUrlaub]);
+    fixture.detectChanges();
+
+    button().click();
+    fixture.detectChanges();
+    const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
+
+    expect(menuItems.map((b) => b.textContent?.trim())).toEqual(['WiSe 2026/27', 'WiSe 2028/29']);
+    expect(menuItems[1].disabled).toBe(true);
+  });
+
   it('plant das Modul im gewählten Semester ein und sagt der Seite Bescheid', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));

@@ -3,14 +3,14 @@
      Gesperrte Semester (locked) nehmen ebenfalls keine Module per Drag-and-Drop an (409 im Backend).
      Die Verbindung zum Modulkatalog und zu den anderen Semestern stellt cdkDropListGroup im Modulplaner her. -->
 
-@let planType = semesterPlanType();
+@let planType = plan().semesterPlanType;
 <mat-card appearance="outlined"
     [class.current-semester]="isCurrentSemester()"
     [class.semester-plan-type-urlaub]="planType === 'URLAUB'"
     [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
     cdkDropList
     [cdkDropListData]="plan()"
-    [cdkDropListDisabled]="plan().id === null || plan().locked"
+    [cdkDropListDisabled]="plan().id === null || plan().locked|| planType === 'URLAUB'"
     [cdkDropListEnterPredicate]="canEnterDropList"
     (cdkDropListDropped)="dropped.emit($event)">
     <div class="semester-plan-card-header">
@@ -18,42 +18,52 @@
             <mat-card-header>
                 <!-- Aktuelles Semester: Kennzeichnung als Obertitel.
                      mat-card-subtitle statt span, weil Material nur Titel/Untertitel in den Textbereich einsortiert. -->
-                @if (isCurrentSemester()) {
-                    <mat-card-subtitle class="current-semester-label">Aktuelles Semester</mat-card-subtitle>
-                }
-                <mat-card-title> {{ plan().semesterLabel }}</mat-card-title>
-                <!-- Bei Urlaub/Ausland steht der Typ als Text (mit Icon als Zierde) vor der Modulanzahl -->
-                <mat-card-subtitle>
-                    @if (planType !== 'REGULAER') {
-                        <span class="semester-plan-type-label">
-                            <mat-icon fontSet="material-symbols-outlined" class="semester-plan-type-icon">{{ semesterPlanTypeIcon[planType] }}</mat-icon>
-                            {{ semesterPlanTypeLabel[planType] }} ·
-                        </span>
+                     @if (isCurrentSemester()) {
+                        <mat-card-subtitle class="current-semester-label">Aktuelles Semester</mat-card-subtitle>
                     }
-                    {{ plan().modules.length }} {{ plan().modules.length === 1 ? 'Modul' : 'Module' }}
-                </mat-card-subtitle>
-            </mat-card-header>
-        </div>
+                    <mat-card-title> {{ plan().semesterLabel }}</mat-card-title>
+                    <!-- Bei Urlaub/Ausland steht der Typ als Text (mit Icon als Zierde) vor der Modulanzahl.
+                         Im Urlaubssemester koennen keine Module eingeplant werden,
+                         daher werden Modulanzahl und ECTS hier gar nicht erst angezeigt. -->
+                    <mat-card-subtitle>
+                        @if (planType !== 'REGULAER') {
+                            <span class="semester-plan-type-label">
+                                @if (semesterPlanTypeIcon[planType]; as icon) {
+                                    <mat-icon fontSet="material-symbols-outlined" class="semester-plan-type-icon">{{ icon }}</mat-icon>
+                                }
+                                {{ semesterPlanTypeLabel[planType] }}{{ planType !== 'URLAUB' ? ' · ' : '' }}
+                            </span>
+                        }
+                        @if (planType !== 'URLAUB') {
+                            {{ plan().modules.length }} {{ plan().modules.length === 1 ? 'Modul' : 'Module' }}
+                        }
+                    </mat-card-subtitle>
+                </mat-card-header>
+            </div>
 
         <div class="semester-plan-ects">
-            <span>
-                {{ totalEcts() }}/30 ECTS
-            </span>
+            @if (planType !== 'URLAUB') {
+                <span>
+                    {{ totalEcts() }}/30 ECTS
+                </span>
+            }
             <!-- Semestertyp aendern: Menue mit regulaer, Urlaub, Ausland; der gewaehlte Typ hat einen Haken.
                  aria-label, weil der Button nur ein Icon zeigt.
                  Nicht bei Luecken (id null): Dort gibt es keinen Plan, an dem der Typ gespeichert werden kann. -->
             @if (plan().id !== null) {
-                <button mat-icon-button class="semester-plan-type-button"
-                    [matMenuTriggerFor]="semesterPlanTypeMenu"
-                    matTooltip="Semestertyp ändern"
-                    [attr.aria-label]="'Semestertyp von ' + plan().semesterLabel + ' ändern'">
-                    <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
-                </button>
+                <span [matTooltip]="semesterPlanTypeMenuTooltip()">
+                    <button mat-icon-button class="semester-plan-type-button"
+                        [matMenuTriggerFor]="semesterPlanTypeMenu"
+                        [disabled]="plan().locked"
+                        [attr.aria-label]="'Semestertyp von ' + plan().semesterLabel + ' ändern'">
+                        <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
+                    </button>
+                </span>
                 <mat-menu #semesterPlanTypeMenu="matMenu">
                     @for (type of semesterPlanTypes; track type) {
                         <button mat-menu-item role="menuitemradio"
                             [attr.aria-checked]="type === planType"
-                            (click)="setSemesterPlanType(type)">
+                            (click)="changeSemesterPlanType(type)">
                             <mat-icon fontSet="material-symbols-outlined">{{ type === planType ? 'check' : '' }}</mat-icon>
                             <span>{{ semesterPlanTypeLabel[type] }}</span>
                         </button>
@@ -83,7 +93,7 @@
 
     <mat-card-content [class.drag-interaction-blocked]="plan().locked && dragState.isDragging()">
         @if (plan().modules.length === 0) {
-            <p class="hint drop-hint">Noch keine Module geplant.</p>
+            <p class="hint drop-hint">{{ planType === 'URLAUB' ? 'Keine Module einplanbar.' : 'Noch keine Module geplant.' }}</p>
         } @else {
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
@@ -107,14 +117,15 @@
                         </button>
                         <mat-menu #moveMenu="matMenu">
                             @for (targetPlan of moveTargets; track targetPlan.id) {
-                                <!-- NEU: gesperrte Zielsemester bleiben im Menue sichtbar, sind aber
-                                     deaktiviert und tragen einen Hinweis (Tooltip), statt herausgefiltert zu werden. -->
-                                <span [matTooltip]="targetPlan.locked ? (targetPlan.semesterLabel + ' ist gesperrt.') : ''">
-                                    <button mat-menu-item [disabled]="targetPlan.locked"
+                                @let targetDisabled = targetPlan.locked || targetPlan.semesterPlanType === 'URLAUB';
+                                <span [matTooltip]="getMoveTargetHint(targetPlan)">
+                                    <button mat-menu-item [disabled]="targetDisabled"
                                         (click)="moveEnrollment.emit({ enrollment, targetPlan })">
                                         {{ targetPlan.semesterLabel }}
                                         @if (targetPlan.locked) {
                                             <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">lock</mat-icon>
+                                        } @else if (targetPlan.semesterPlanType === 'URLAUB') {
+                                            <mat-icon fontSet="material-symbols-outlined" class="move-target-locked-icon">{{ semesterPlanTypeIcon['URLAUB'] }}</mat-icon>
                                         }
                                     </button>
                                 </span>

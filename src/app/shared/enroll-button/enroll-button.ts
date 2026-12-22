@@ -4,9 +4,11 @@ import { SemesterPlan } from '../../models/semester-plan';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { isSelectableSemesterPlan, semesterPlanSelectionHint } from '../../models/semester-plan';
 
 @Component({
-  imports: [MatButtonModule, MatMenuModule],
+  imports: [MatButtonModule, MatMenuModule, MatTooltipModule],
   selector: 'app-enroll-button',
   styleUrl: './enroll-button.css',
   templateUrl: './enroll-button.html',
@@ -29,6 +31,14 @@ export class EnrollButton {
   enrolledSemesterPlan = computed(() =>
     this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
 
+  isSelectable(plan: SemesterPlan): boolean {
+    return isSelectableSemesterPlan(plan);
+  }
+  
+  selectionHint(plan: SemesterPlan): string {
+    return semesterPlanSelectionHint(plan);
+  }
+  
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   createEnrollment(module: Module, plan: SemesterPlan): void {
     this.moduleEnrollment.createEnrollment(module, plan, this.showPlannerLink()).subscribe(() => this.enrolled.emit());
