@@ -72,5 +72,7 @@ describe('App routes', () => {
 
   it('sollte ausserhalb des Layouts keine Wildcard-Route haben', () => {
     expect(routes.find((route) => route.path === '**')).toBeUndefined();
+    // Eingebaut für rote Pipeline, damit man sieht, dass dieser Test absichtlich fehlschlägt
+    expect(true).toBe(false);
   });
 });
