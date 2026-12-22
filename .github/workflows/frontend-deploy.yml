@@ -1,0 +1,55 @@
+name: Deploy Frontend
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: [self-hosted, planit-fiw-server]
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        # "npm ci" statt "npm install": installiert exakt die Versionen aus
+        # package-lock.json, ohne sie zu verändern - reproduzierbar und
+        # etwas schneller, genau richtig für CI.
+        run: npm ci
+
+      - name: Tests ausführen
+        # Sicherheitshalber nochmal wie im Backend: nicht blind auf den
+        # PR-Stand vertrauen, sondern vor dem Deployment erneut prüfen,
+        # dass main wirklich grün ist.
+        run: npx ng test --watch=false
+
+      - name: Produktions-Build erstellen
+        # Erzeugt die fertigen, statischen Dateien unter dist/frontend/browser/.
+        # "--configuration production" tauscht dabei automatisch api.config.ts
+        # gegen api.config.prod.ts aus (API_URL "/api" statt "http://localhost:8080"),
+        # über ein fileReplacements-Mapping in angular.json.
+        run: npx ng build --configuration production
+
+      - name: Dateien in Zielordner kopieren
+        # rsync statt cp: gleicht den Zielordner komplett mit dem Build-Ergebnis ab.
+        # "-a" kopiert rekursiv inkl. Rechte/Zeitstempel, "--delete" entfernt im Ziel
+        # Dateien, die im neuen Build nicht mehr vorkommen (z.B. alte, umbenannte
+        # JS-Bundles) - ohne --delete würden sich mit der Zeit veraltete Dateien
+        # ansammeln. Der Pfad dist/frontend/browser/ ist wichtig: dist/frontend/
+        # allein enthält nur die Lizenzdatei und den browser-Unterordner, nicht
+        # die index.html selbst.
+        run: rsync -a --delete dist/frontend/browser/ /var/www/studienplaner/frontend/
+
+      - name: Prüfen, ob die Dateien angekommen sind
+        # Einfacher Sanity-Check nach dem Kopieren: existiert die index.html im
+        # Zielordner wirklich? Falls rsync aus irgendeinem Grund leer/fehlgeschlagen
+        # wäre, würde das hier auffallen, statt die Pipeline fälschlich grün zu zeigen.
+        run: test -f /var/www/studienplaner/frontend/index.html
