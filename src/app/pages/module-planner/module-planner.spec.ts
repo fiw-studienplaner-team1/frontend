@@ -15,6 +15,8 @@ import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true },
@@ -145,6 +147,13 @@ class FakeApi {
   }
 }
 
+// Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
+    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  }
+}
+
 class FakeSnackBar {
   messages: string[] = [];
   open(message: string) { this.messages.push(message); }
@@ -194,6 +203,7 @@ describe('ModulePlanner', () => {
       imports: [ModulePlanner],
       providers: [
         { provide: SemesterPlanApi, useValue: api },
+        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
         // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
         { provide: ModuleApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },

@@ -1,4 +1,4 @@
-export type PrerequisiteMode = 'NOTWENDIG' | 'EMPFOHLEN' | 'NOTWENDIG_ABER_IM_GLEICHEN_SEMESTER_ERLAUBT';
+export type PrerequisiteMode = 'NOTWENDIG' | 'EMPFOHLEN' | 'NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT';
 export type EnrollmentStatus = 'BESTANDEN' | 'BELEGT' | 'NICHT_BESTANDEN' | 'OFFEN'; 
 
 export interface PredecessorModule{

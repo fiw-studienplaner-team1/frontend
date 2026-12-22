@@ -1,6 +1,7 @@
-import { Component, inject, Service } from '@angular/core';
+import { Component, inject, Service, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { map, Observable } from 'rxjs';
 
 // Allgemeiner Bestaetigungs-Dialog ("Bist du sicher?"), wiederverwendbar ueberall,
@@ -11,21 +12,31 @@ import { map, Observable } from 'rxjs';
 // result === true normalisiert das Ergebnis (undefined bei Escape/Backdrop-Klick -> false).
 
 // Daten, die beim Öffnen des Dialogs übergeben werden (siehe dialog.open(ConfirmDialog, { data: ... }))
+export interface ConfirmDialogSection {
+  heading: string;
+  items: string[];
+}
+
 export interface ConfirmDialogData {
   title: string;
-  message: string;
+  message?: string; // Text oben im Dialog
+  sections?: ConfirmDialogSection[]; // je Abschnitt eine Ueberschrift mit Aufzaehlung, unter message
+  note?: string; // Text unter den Abschnitten
   confirmText?: string;
   cancelText?: string;
+  confirmStyle?: 'danger' | 'normal'; // ohne Angabe: 'danger' (roter Bestaetigen-Button)
+  acknowledgeText?: string; // gesetzt: Checkbox mit diesem Text, Bestaetigen erst nach Anhaken moeglich
 }
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
 })
 
 export class ConfirmDialog {
   data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  acknowledged = signal(false); // Zustand der Checkbox (nur relevant, wenn acknowledgeText gesetzt ist)
 }
 
 @Service()

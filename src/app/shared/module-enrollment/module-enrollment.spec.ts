@@ -6,6 +6,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { Module } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 import { ModuleEnrollment } from './module-enrollment';
 
 // Stil an das Projekt angelehnt (siehe error-snackbar.spec.ts): eigene Fake-Klassen statt vi.fn()
@@ -15,6 +17,19 @@ class FakeSemesterPlanApi {
   createEnrollment(planId: number, moduleId: number) {
     this.enrollCalls.push([planId, moduleId]);
     return this.enroll$;
+  }
+}
+
+// Voraussetzungspruefung: liefert standardmaessig "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  check$: Observable<AllPrerequisitesOfModule> = of({
+    id: 1,
+    moduleNumber: 'B11',
+    ectsPrerequisites: [],
+    modulePrerequisites: [],
+  });
+  getCheckedPrerequisitesOfModule() {
+    return this.check$;
   }
 }
 
@@ -56,6 +71,7 @@ describe('ModuleEnrollment', () => {
       providers: [
         provideRouter([]),
         { provide: SemesterPlanApi, useValue: api },
+        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     });
