@@ -19,6 +19,8 @@ import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollme
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { DeleteSemesterPlanAction, MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
+import { ModulePrerequisites } from '../module-detail/module-prerequisites/module-prerequisites';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
 
 // Seite Modulplaner: Semesterkacheln (SemesterPlanCard) links, Modulkatalog (ModuleCatalog) rechts.
 // Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
@@ -39,6 +41,7 @@ private readonly moduleEnrollment = inject(ModuleEnrollment);
 private readonly confirmService = inject(ConfirmService);
 private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 private readonly clearSemesterPlanDialog = inject(ClearSemesterPlanDialogService);
+private readonly modulePrerequisites = inject(ModulePrerequisitesApi)
 
 modules = signal<Module[]>([]);
 semesterPlans = signal<SemesterPlan[]>([]);
@@ -98,6 +101,11 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
     this.moveEnrollment(data.enrollment, data.sourcePlanId, plan);
   } 
   else {
+    if (plan.id !== null) {
+      this.modulePrerequisites
+      .getCheckedPrerequisitesOfModule(data.id, plan.id)
+      .subscribe(result => console.log(result));
+    }
     this.createEnrollment(data, plan);
   }
 }
