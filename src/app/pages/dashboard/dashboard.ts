@@ -15,7 +15,6 @@ import { ModuleExamOverview } from '../../models/exam-attempt';
 import { Module } from '../../models/module';
 import { forkJoin } from 'rxjs';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
-import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 import { getSemesterLabelByDate, SemesterPlan } from '../../models/semester-plan';
 import { CompletedModulesCard } from './completed-modules-card/completed-modules-card';
 import { EctsCard } from './ects-card/ects-card';
@@ -45,8 +44,6 @@ export class Dashboard implements OnInit {
   private readonly moduleApi = inject(ModuleApi);
   private readonly examAttemptApi = inject(ExamAttemptApi);
   private readonly semesterPlanApi = inject(SemesterPlanApi);
-  // Plan-Typ (Urlaub usw.) aus dem localStorage, bis das Backend ihn speichert (Issue 207)
-  private readonly semesterPlanTypeStorage = inject(SemesterPlanTypeStorage);
 
   // ---------- Geladene Daten (Signals, damit sich die Ansicht ohne zone.js aktualisiert) ----------
 
@@ -76,12 +73,10 @@ export class Dashboard implements OnInit {
   gradeAverage = computed(() => calculateGradeAverage(this.overviews()));
 
   // Nur Plaene, die als Fachsemester zaehlen: keine Luecken (id null) und keine Urlaubssemester.
-  // Der Typ kommt wie im Modulplaner aus dem localStorage (TODO Issue 207: dann plan.semesterPlanType vom Backend).
+  // Den Plan-Typ (REGULAER, URLAUB, AUSLAND) liefert das Backend direkt am Plan mit (semesterPlanType).
+  // Auslandssemester zaehlen als Fachsemester.
   countedSemesterPlans = computed(() =>
-    this.semesterPlans().filter(
-      (plan) =>
-        plan.id !== null && this.semesterPlanTypeStorage.getSemesterPlanType(plan.id) !== 'URLAUB',
-    ),
+    this.semesterPlans().filter((plan) => plan.id !== null && plan.semesterPlanType !== 'URLAUB'),
   );
 
   // Semester-Leiste; das aktuelle Semester wird wie im Banner aus dem heutigen Datum bestimmt

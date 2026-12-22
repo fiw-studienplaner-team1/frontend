@@ -63,6 +63,7 @@ function plan(id: number, semesterLabel: string, ectsList: number[] = []): Semes
     semesterId: id,
     semesterLabel,
     locked: false,
+    semesterPlanType: 'REGULAER',
     modules: ectsList.map((ects, index) => ({
       id: index + 1,
       semesterPlanId: id,

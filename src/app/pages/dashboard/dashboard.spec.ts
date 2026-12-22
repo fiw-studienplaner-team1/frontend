@@ -6,9 +6,8 @@ import { Dashboard } from './dashboard';
 import { User } from '../../models/user';
 import { Module } from '../../models/module';
 import { ModuleExamOverview } from '../../models/exam-attempt';
-import { SemesterPlan } from '../../models/semester-plan';
+import { SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { API_URL } from '../../services/api.config';
-import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 
 // Die vier Anfragen, die das Dashboard beim Oeffnen stellt
 const USER_URL = `${API_URL}/users/me`;
@@ -82,8 +81,12 @@ const OVERVIEWS: ModuleExamOverview[] = [
   },
 ];
 
-function plan(id: number | null, semesterLabel: string): SemesterPlan {
-  return { id, semesterId: id ?? 99, semesterLabel, modules: [], locked: false };
+function plan(
+  id: number | null,
+  semesterLabel: string,
+  semesterPlanType: SemesterPlanType = 'REGULAER',
+): SemesterPlan {
+  return { id, semesterId: id ?? 99, semesterLabel, modules: [], locked: false, semesterPlanType };
 }
 
 // Vier Eintraege: drei echte Plaene und eine Luecke (id null)
@@ -101,15 +104,14 @@ describe('Dashboard', () => {
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   // Beantwortet die drei Anfragen fuer Semester-Leiste und Kacheln (forkJoin)
-  function flushStats() {
+  function flushStats(plans: SemesterPlan[] = PLANS) {
     httpMock.expectOne(MODULES_URL).flush(MODULES);
     httpMock.expectOne(OVERVIEWS_URL).flush(OVERVIEWS);
-    httpMock.expectOne(PLANS_URL).flush(PLANS);
+    httpMock.expectOne(PLANS_URL).flush(plans);
     fixture.detectChanges();
   }
 
   beforeEach(() => {
-    localStorage.clear(); // Plan-Typen (Urlaub) aus anderen Tests entfernen
     TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -212,18 +214,24 @@ describe('Dashboard', () => {
   });
 
   it('sollte Urlaubssemester nicht als Fachsemester zaehlen', () => {
-    TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(11, 'URLAUB');
     httpMock.expectOne(USER_URL).flush(LEA);
-    flushStats();
+    flushStats([
+      plan(10, 'WiSe 2024/25'),
+      plan(11, 'WiSe 2025/26', 'URLAUB'),
+      plan(12, 'SoSe 2026'),
+    ]);
 
     const items = fixture.componentInstance.semesterProgress();
     expect(items.map((item) => item.termLabel)).toEqual(['WiSe 2024/25', 'SoSe 2026']);
   });
 
   it('sollte Auslandssemester als Fachsemester zaehlen', () => {
-    TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(11, 'AUSLAND');
     httpMock.expectOne(USER_URL).flush(LEA);
-    flushStats();
+    flushStats([
+      plan(10, 'WiSe 2024/25'),
+      plan(11, 'WiSe 2025/26', 'AUSLAND'),
+      plan(12, 'SoSe 2026'),
+    ]);
 
     expect(fixture.componentInstance.semesterProgress()).toHaveLength(3);
   });
