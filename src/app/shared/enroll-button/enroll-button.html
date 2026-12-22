@@ -10,9 +10,11 @@
 </button>
 <mat-menu #semesterMenu="matMenu">
     @for (plan of assignableSemesterPlans(); track plan.id) {
-    <button mat-menu-item (click)="createEnrollment(module(), plan)">
-        {{ plan.semesterLabel }}
-    </button>
-    }
+        <span [matTooltip]="selectionHint(plan)">
+            <button mat-menu-item [disabled]="!isSelectable(plan)" (click)="createEnrollment(module(), plan)">
+                {{ plan.semesterLabel }}
+            </button>
+        </span>
+        }
 </mat-menu>
 }

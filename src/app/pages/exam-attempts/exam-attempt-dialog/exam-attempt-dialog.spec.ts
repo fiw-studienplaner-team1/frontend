@@ -5,6 +5,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { ExamAttemptDialog, ExamAttemptDialogData } from './exam-attempt-dialog';
 import { ExamAttempt } from '../../../models/exam-attempt';
 import { Module } from '../../../models/module';
+import { SemesterPlan } from '../../../models/semester-plan';
 
 const graded: Module = {
   id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6,
@@ -17,7 +18,7 @@ const attempts: ExamAttempt[] = [
   { id: 8, enrollmentId: 1, attemptNumber: 2, grade: 4, passed: true, status: 'BESTANDEN' },
 ];
 
-const plan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [], locked: false };
+const plan: SemesterPlan = { id: 5, semesterId: 3, semesterLabel: 'WiSe 2026/27', modules: [], locked: false, semesterPlanType: 'REGULAER' };
 
 describe('ExamAttemptDialog', () => {
   let fixture: ComponentFixture<ExamAttemptDialog>;

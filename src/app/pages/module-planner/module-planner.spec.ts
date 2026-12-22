@@ -5,7 +5,7 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
-import { Enrollment, SemesterPlan } from '../../models/semester-plan';
+import { Enrollment, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ClearSemesterPlanDialogService, ClearSemesterPlanDialogResult } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
@@ -13,7 +13,6 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { ModuleCatalog } from './module-catalog/module-catalog';
-import { SemesterPlanTypeStorage } from '../../services/semester-plan-type-storage';
 import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 
 const katalog: Module[] = [
@@ -27,17 +26,19 @@ const plaene = [
     id: 100,
     semesterLabel: 'Semester 1',
     modules: [{ id: 10, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6 }],
+    semesterPlanType: 'REGULAER',
   },
-  { id: 200, semesterLabel: 'Semester 2', modules: [] },
+  { id: 200, semesterLabel: 'Semester 2', modules: [], semesterPlanType: 'REGULAER' },
 ] as unknown as SemesterPlan[];
 
-const planLeerMitte = { id: 400, semesterLabel: 'Semester A', modules: [] } as unknown as SemesterPlan;
+const planLeerMitte = { id: 400, semesterLabel: 'Semester A', modules: [], semesterPlanType: 'REGULAER' } as unknown as SemesterPlan;
 const planMitModulenMitte = {
   id: 401,
   semesterLabel: 'Semester B',
   modules: [{ id: 20, moduleId: 1, moduleName: 'Modul B1', ects: 5, weeklyHours: 4 }],
+  semesterPlanType: 'REGULAER',
 } as unknown as SemesterPlan;
-const planLeerLetztes = { id: 402, semesterLabel: 'Semester C', modules: [] } as unknown as SemesterPlan;
+const planLeerLetztes = { id: 402, semesterLabel: 'Semester C', modules: [], semesterPlanType: 'REGULAER' } as unknown as SemesterPlan;
 const planMitZweiModulenLetztes = {
   id: 403,
   semesterLabel: 'Semester D',
@@ -45,29 +46,37 @@ const planMitZweiModulenLetztes = {
     { id: 21, moduleId: 1, moduleName: 'Modul D1', ects: 5, weeklyHours: 4 },
     { id: 22, moduleId: 2, moduleName: 'Modul D2', ects: 4, weeklyHours: 4 },
   ],
+  semesterPlanType: 'REGULAER',
 } as unknown as SemesterPlan;
 
-// NEU: Fixtures fuer die Sperr-Tests (Task #228) - "as unknown as" wie oben, damit nicht
+// "as unknown as" wie oben, damit nicht
 // jedes bestehende Fixture um locked/hasExamAttempt ergaenzt werden muss.
-const planGesperrtLeer = { id: 404, semesterLabel: 'Semester E', modules: [], locked: true } as unknown as SemesterPlan;
+const planGesperrtLeer = { id: 404, semesterLabel: 'Semester E', modules: [], locked: true, semesterPlanType: 'REGULAER' } as unknown as SemesterPlan;
 const planGesperrtMitModulen = {
   id: 405,
   semesterLabel: 'Semester F',
   locked: true,
+  semesterPlanType: 'REGULAER',
   modules: [{ id: 23, moduleId: 1, moduleName: 'Modul F1', ects: 5, weeklyHours: 4, hasExamAttempt: false }],
 } as unknown as SemesterPlan;
 const planUngesperrtOhneEntfernbareModule = {
   id: 406,
   semesterLabel: 'Semester G',
   locked: false,
+  semesterPlanType: 'REGULAER',
   modules: [{ id: 24, moduleId: 2, moduleName: 'Modul G1', ects: 5, weeklyHours: 4, hasExamAttempt: true }],
 } as unknown as SemesterPlan;
 const planUngesperrtMitEntfernbaremModul = {
   id: 407,
   semesterLabel: 'Semester H',
   locked: false,
+  semesterPlanType: 'REGULAER',
   modules: [{ id: 25, moduleId: 1, moduleName: 'Modul H1', ects: 5, weeklyHours: 4, hasExamAttempt: false }],
 } as unknown as SemesterPlan;
+
+// Fixtures fuer die Semestertyp-Tests (frueher per SemesterPlanTypeStorage im Browser, jetzt vom Backend)
+const planUrlaubLeer = { id: 408, semesterLabel: 'Semester I', modules: [], locked: false, semesterPlanType: 'URLAUB' } as unknown as SemesterPlan;
+const planAuslandLeer = { id: 409, semesterLabel: 'Semester J', modules: [], locked: false, semesterPlanType: 'AUSLAND' } as unknown as SemesterPlan;
 
 class FakeApi {
   modules$: Observable<Module[]> = of(katalog);
@@ -129,12 +138,20 @@ class FakeApi {
     return this.deleteSemesterPlan$;
   }
 
-  // NEU (Task #228): Sperren/Entsperren und globales Leeren
+  // Sperren/Entsperren und globales Leeren
   setLocked$: Observable<SemesterPlan> = of({ id: 100, semesterLabel: 'Semester 1', modules: [], locked: true } as unknown as SemesterPlan);
   setLockedCalls: [number, boolean][] = [];
   setLocked(planId: number, locked: boolean) {
     this.setLockedCalls.push([planId, locked]);
     return this.setLocked$;
+  }
+
+  // Semestertyp aendern (frueher SemesterPlanTypeStorage im Browser, jetzt im Backend)
+  setSemesterPlanType$: Observable<SemesterPlan> = of({ id: 100, semesterLabel: 'Semester 1', modules: [], semesterPlanType: 'URLAUB' } as unknown as SemesterPlan);
+  setSemesterPlanTypeCalls: [number, SemesterPlanType][] = [];
+  setSemesterPlanType(planId: number, semesterPlanType: SemesterPlanType) {
+    this.setSemesterPlanTypeCalls.push([planId, semesterPlanType]);
+    return this.setSemesterPlanType$;
   }
 
   clearEnrollments$: Observable<ClearEnrollmentsResponse> = of({ removedCount: 0 });
@@ -182,7 +199,6 @@ describe('ModulePlanner', () => {
     prepareConfirm?: (c: FakeConfirmService) => void,
     prepareClearDialog?: (c: FakeClearSemesterPlanDialogService) => void,
   ) {
-    localStorage.clear(); // Semestertypen aus vorherigen Tests entfernen
     api = new FakeApi();
     snack = new FakeSnackBar();
     confirmService = new FakeConfirmService();
@@ -354,7 +370,7 @@ describe('ModulePlanner', () => {
       expect(api.deleteCalls).toEqual([[100, 10]]);
     });
 
-    // ANGEPASST: war "card.canDelete()" (boolean) - seit US #20 vier moegliche Zustaende (siehe getTrashAction)
+    // vier moegliche Zustaende (siehe getTrashAction)
     it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, und ob sie das aktuelle Semester ist', () => {
       const { fixture } = setup();
       // Semester 1 hat ein Modul und ist nicht das letzte -> clearSemesterPlan
@@ -373,7 +389,7 @@ describe('ModulePlanner', () => {
       expect(spy).toHaveBeenCalledWith(plaene[1]);
     });
 
-    // NEU (Task #228): Schloss-Icon der Kachel meldet toggleLocked an den Modulplaner
+    // Schloss-Icon der Kachel meldet toggleLocked an den Modulplaner
     it('ruft toggleLocked auf, wenn eine Semesterkachel "toggleLocked" meldet', () => {
       const { component, fixture } = setup();
       const spy = vi.spyOn(component, 'toggleLocked');
@@ -381,6 +397,16 @@ describe('ModulePlanner', () => {
       cards(fixture)[0].toggleLocked.emit();
 
       expect(spy).toHaveBeenCalledWith(plaene[0]);
+    });
+
+    // Typ-Menue der Kachel meldet setSemesterPlanType an den Modulplaner
+    it('ruft setSemesterPlanType auf, wenn eine Semesterkachel "setSemesterPlanType" meldet', () => {
+      const { component, fixture } = setup();
+      const spy = vi.spyOn(component, 'setSemesterPlanType');
+
+      cards(fixture)[0].setSemesterPlanType.emit('URLAUB');
+
+      expect(spy).toHaveBeenCalledWith(plaene[0], 'URLAUB');
     });
   });
 
@@ -640,10 +666,7 @@ describe('ModulePlanner', () => {
     });
 
     it('kennzeichnet ein Urlaubssemester mit Text und Hintergrund', () => {
-      const { fixture } = setup();
-
-      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'URLAUB');
-      fixture.detectChanges();
+      const { fixture } = setup((a) => { a.plans$ = of([planUrlaubLeer]); });
 
       const typedCards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-type-urlaub'));
       expect(typedCards.length).toBe(1);
@@ -657,21 +680,11 @@ describe('ModulePlanner', () => {
     });
 
     it('laesst im Auslandssemester weiterhin Module einplanen', () => {
-      const { component } = setup();
-      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
+      const { component } = setup((a) => { a.plans$ = of([planAuslandLeer]); });
 
-      component.createEnrollment(katalog[1], plaene[1]);
+      component.createEnrollment(katalog[1], planAuslandLeer);
 
-      expect(api.enrollCalls).toEqual([[200, 2]]);
-    });
-
-    it('entfernt den gespeicherten Typ, wenn das Semester entfernt wird', () => {
-      const { component } = setup();
-      TestBed.inject(SemesterPlanTypeStorage).setSemesterPlanType(200, 'AUSLAND');
-
-      component.confirmDeleteSemesterPlan(plaene[1]);
-
-      expect(TestBed.inject(SemesterPlanTypeStorage).getSemesterPlanType(200)).toBe('REGULAER');
+      expect(api.enrollCalls).toEqual([[409, 2]]);
     });
   });
 
@@ -757,8 +770,7 @@ describe('ModulePlanner', () => {
       expect(component.getTrashAction(planMitZweiModulenLetztes)).toBe('clearAndOrDeleteSemesterPlan');
     });
 
-    // NEU (Task #228): gesperrte Semester sind immer "disabled", egal ob leer, letztes oder mit Modulen -
-    // schliesst die Luecke aus der PR-Review zu #127 (Trash-Icon muss bei gesperrten Plaenen komplett aus sein).
+    // Gesperrte Semester sind immer "disabled", egal ob leer, letztes oder mit Modulen
     it('ist bei einem gesperrten Semester immer "disabled" - leer, letztes oder mit Modulen', () => {
       const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen, planGesperrtLeer]); });
       expect(component.getTrashAction(planGesperrtMitModulen)).toBe('disabled');
@@ -945,8 +957,9 @@ describe('ModulePlanner', () => {
 
   // Luecke = Semester in der Mitte, das im Backend geloescht wurde: GET /semesterplans liefert es mit id null
   describe('Luecken (id null)', () => {
-    const gap = { id: null, semesterId: 2, semesterLabel: 'Semester 2', modules: [] } as unknown as SemesterPlan;
-    const plansWithGap = [plaene[0], gap, { id: 300, semesterLabel: 'Semester 3', modules: [] }] as unknown as SemesterPlan[];
+    // Luecken kommen vom Backend immer mit semesterPlanType REGULAER (siehe SemesterPlanService.toGapResponse)
+    const gap = { id: null, semesterId: 2, semesterLabel: 'Semester 2', modules: [], semesterPlanType: 'REGULAER' } as unknown as SemesterPlan;
+    const plansWithGap = [plaene[0], gap, { id: 300, semesterLabel: 'Semester 3', modules: [], semesterPlanType: 'REGULAER' }] as unknown as SemesterPlan[];
 
     function setupWithGap() {
       return setup((a) => { a.plans$ = of(plansWithGap); });
@@ -974,7 +987,7 @@ describe('ModulePlanner', () => {
       expect(dropLists.filter((list) => list.data !== gap && list.data !== undefined).every((list) => !list.disabled)).toBe(true);
     });
 
-    // Dass fuer eine Luecke kein Semestertyp gespeichert wird, testet semester-plan-card.spec.ts
+    // Dass bei einer Luecke keine Typaenderung ans Backend geschickt wird, testet semester-plan-card.spec.ts (changeSemesterPlanType)
 
     it('ruft fuer eine Luecke weder Einplanen noch Verschieben im Backend auf', () => {
       const { component } = setupWithGap();
@@ -988,7 +1001,7 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Sperren/Entsperren eines einzelnen Semesters ueber das Schloss-Icon
+  // Sperren/Entsperren eines einzelnen Semesters ueber das Schloss-Icon
   describe('Sperren (toggleLocked)', () => {
     it('sperrt ein ungesperrtes Semester, zeigt Snackbar und laedt neu', () => {
       const { component } = setup();
@@ -1032,7 +1045,42 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Deaktivierungs-Bedingung und Aufruf des globalen "Plan leeren"-Buttons
+  // Kennzeichnet ein Semester als regulaer, Urlaub oder Ausland ueber das Typ-Menue der Kachel
+  describe('Semestertyp aendern (setSemesterPlanType)', () => {
+    it('setzt den Typ, zeigt Snackbar und laedt neu', () => {
+      const { component } = setup();
+      const vorher = api.semesterPlanLoads;
+
+      component.setSemesterPlanType(plaene[0], 'URLAUB');
+
+      expect(api.setSemesterPlanTypeCalls).toEqual([[100, 'URLAUB']]);
+      expect(snack.messages).toEqual(['Semester 1 wurde als Urlaubssemester gekennzeichnet.']);
+      expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('tut nichts bei einer Luecke', () => {
+      const gap = { id: null, semesterLabel: 'Semester X', modules: [] } as unknown as SemesterPlan;
+      const { component } = setup();
+
+      component.setSemesterPlanType(gap, 'URLAUB');
+
+      expect(api.setSemesterPlanTypeCalls.length).toBe(0);
+    });
+
+    it('zeigt bei einem Fehler die Backend-Meldung und laedt nicht neu (bisheriger Typ bleibt)', () => {
+      const { component } = setup((a) => {
+        a.setSemesterPlanType$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Enthält noch Module' } }));
+      });
+      const vorher = api.semesterPlanLoads;
+
+      component.setSemesterPlanType(plaene[0], 'URLAUB');
+
+      expect(snack.messages).toEqual(['Enthält noch Module']);
+      expect(api.semesterPlanLoads).toBe(vorher);
+    });
+  });
+
+  // Deaktivierungs-Bedingung und Aufruf des globalen "Plan leeren"-Buttons
   describe('Plan leeren (canClearEnrollments/confirmClearEnrollments)', () => {
     it('ist aktiv, wenn mindestens eine ungesperrte Belegung ohne Pruefungsversuch existiert', () => {
       const { component } = setup((a) => { a.plans$ = of([planUngesperrtMitEntfernbaremModul]); });
@@ -1105,7 +1153,7 @@ describe('ModulePlanner', () => {
     });
   });
 
-  // NEU (ganzer Block, Task #228): Der globale Button im Header ist an canClearEnrollments gebunden
+  // Der globale Button im Header ist an canClearEnrollments gebunden
   describe('"Plan leeren"-Button im Header', () => {
     it('ist deaktiviert, wenn canClearEnrollments() false ist', () => {
       const { fixture } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });

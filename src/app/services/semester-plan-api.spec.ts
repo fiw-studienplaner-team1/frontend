@@ -25,7 +25,7 @@ describe('SemesterPlanApi', () => {
   describe('getAllSemesterPlans', () => {
     it('sollte alle Semesterpläne per GET laden', () => {
       const mockPlans: SemesterPlan[] = [
-        { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [], locked: false },
+        { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [], locked: false, semesterPlanType: 'REGULAER' },
       ];
 
       service.getAllSemesterPlans().subscribe(plans => {
@@ -71,6 +71,21 @@ describe('SemesterPlanApi', () => {
       expect(req.request.method).toBe('PUT');
       expect(req.request.body).toEqual({ targetSemesterPlanId: 2 });
       req.flush(mockEnrollment);
+    });
+  });
+
+  describe('setSemesterPlanType', () => {
+    it('sollte den Semestertyp per PUT setzen', () => {
+      const mockPlan: SemesterPlan = { id: 1, semesterId: 10, semesterLabel: 'WiSe 2026/27', modules: [], locked: false, semesterPlanType: 'URLAUB' };
+
+      service.setSemesterPlanType(1, 'URLAUB').subscribe(plan => {
+        expect(plan).toEqual(mockPlan);
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/semesterplans/1/semester-plan-type`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ semesterPlanType: 'URLAUB' });
+      req.flush(mockPlan);
     });
   });
 
