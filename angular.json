@@ -34,7 +34,7 @@
                   "replace": "src/app/services/api.config.ts",
                   "with": "src/app/services/api.config.prod.ts"
                 }
-              ],              
+              ],
               "budgets": [
                 {
                   "type": "initial",
