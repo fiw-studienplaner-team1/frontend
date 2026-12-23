@@ -42,5 +42,5 @@ Die App läuft unter http://localhost:4200 und lädt bei Änderungen automatisch
 | `npm start` | Entwicklungsserver starten |
 | `npx ng serve` | Entwicklungsserver starten (gleich wie `npm start`, direkt über die Angular-CLI) |
 | `npx ng generate component name` | Komponente anlegen |
-| `npm run build` | Produktions-Build nach `dist/frontend browser/` (verwendet `/api` statt `localhost:8080`, siehe `api.config.prod.ts`) |
+| `npm run build` | Produktions-Build nach `dist/frontend/browser/` (verwendet `/api` statt `localhost:8080`, siehe `api.config.prod.ts`) |
 | `npm test` | Tests ausführen |
