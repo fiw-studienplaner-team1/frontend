@@ -1,0 +1,32 @@
+name: CI Frontend
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Tests ausführen
+        # --watch=false ist zwingend nötig: ohne das Flag bleibt Vitest im
+        # Watch-Modus hängen und wartet dauerhaft auf Dateiänderungen,
+        # die Pipeline würde nie fertig werden.
+        run: npx ng test --watch=false
+
+      - name: Build prüfen
+        run: npx ng build --configuration production
