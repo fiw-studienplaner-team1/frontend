@@ -1,15 +1,25 @@
 <div class="pi-content">
   <app-welcome-banner [name]="name()" />
 
-  <app-semester-progress-card [items]="semesterProgress()" />
+  <!-- Semester-Leiste und Kacheln erst zeigen, wenn alle Daten da sind (statsStatus),
+       damit waehrend des Ladens oder bei einem Fehler keine falschen Nullen erscheinen -->
+  @if (statsStatus() === 'loading') {
+    <p class="status-text">Dein Studienstand wird geladen …</p>
+  } @else if (statsStatus() === 'error') {
+    <p class="status-text">
+      Dein Studienstand konnte nicht geladen werden. Bitte versuche es später erneut.
+    </p>
+  } @else {
+    <app-semester-progress-card [items]="semesterProgress()" />
 
-  <!-- Kacheln: am Handy Notenschnitt und ECTS nebeneinander, Abgeschlossen darunter ueber die volle Breite;
-       ab 700px alle drei nebeneinander -->
-  <section class="tiles" aria-label="Studienstand">
-    <app-grade-average-card [average]="gradeAverage()" />
-    <app-ects-card [earnedEcts]="earnedEcts()" />
-    <app-completed-modules-card class="wide-on-mobile" [count]="completedModules()" />
-  </section>
+    <!-- Kacheln: am Handy Notenschnitt und ECTS nebeneinander, Abgeschlossen darunter ueber die volle Breite;
+         ab 700px alle drei nebeneinander -->
+    <section class="tiles" aria-label="Studienstand">
+      <app-grade-average-card [average]="gradeAverage()" />
+      <app-ects-card [earnedEcts]="earnedEcts()" />
+      <app-completed-modules-card class="wide-on-mobile" [count]="completedModules()" />
+    </section>
+  }
 
   <!-- Nur am Handy: dort steht der Button nicht im Banner, sondern breit unter den Kacheln -->
   <app-plan-semester-button class="mobile-only" />

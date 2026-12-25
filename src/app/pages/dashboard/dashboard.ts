@@ -58,9 +58,8 @@ export class Dashboard implements OnInit {
 
   // Ladezustand der Begruessung (GET /users/me)
   status = signal<LoadStatus>('loading');
-  // Ladezustand von Semester-Leiste und Kacheln (alle drei Aufrufe im forkJoin zusammen)
-  // TODO: statsStatus im Template nutzen: waehrend des Ladens nicht "0" bzw. "–" zeigen, bei 'error' einen Hinweis
-  //  (wie auf den anderen Seiten, z. B. ErrorSnackbar). Bisher sieht man bei einem Fehler nur leere Kacheln.
+  // Ladezustand von Semester-Leiste und Kacheln (alle drei Aufrufe im forkJoin zusammen).
+  // Das Template zeigt waehrend des Ladens und bei einem Fehler einen Hinweistext statt der Kacheln.
   statsStatus = signal<LoadStatus>('loading');
 
   // ---------- Berechnete Werte (computed: rechnen neu, sobald sich die geladenen Daten aendern) ----------
@@ -72,6 +71,10 @@ export class Dashboard implements OnInit {
   // Kachel "Notendurchschnitt": einfacher Schnitt der bestandenen Noten, null ohne Note
   gradeAverage = computed(() => calculateGradeAverage(this.overviews()));
 
+  // TODO: Urlaubs- und Auslandssemester in der Semester-Leiste kennzeichnen (semesterPlanType):
+  //  URLAUB: grauer Balken mit "Urlaub", ohne Nummer, weil es nicht als Fachsemester zaehlt.
+  //  Dafuer darf es hier nicht mehr herausgefiltert werden.
+  //  AUSLAND: normaler Balken mit Nummer und dem Label "Ausland".
   // Nur Plaene, die als Fachsemester zaehlen: keine Luecken (id null) und keine Urlaubssemester.
   // Den Plan-Typ (REGULAER, URLAUB, AUSLAND) liefert das Backend direkt am Plan mit (semesterPlanType).
   // Auslandssemester zaehlen als Fachsemester.

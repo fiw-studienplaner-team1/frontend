@@ -196,6 +196,17 @@ describe('Dashboard', () => {
     expect(cancelled.every((req) => req.cancelled)).toBe(true);
 
     expect(fixture.componentInstance.statsStatus()).toBe('error');
+    expect(text()).toContain('Dein Studienstand konnte nicht geladen werden.');
+    expect(fixture.nativeElement.querySelector('app-ects-card')).toBeNull();
+  });
+
+  it('sollte waehrend des Ladens einen Hinweis statt der Kacheln zeigen', () => {
+    httpMock.expectOne(USER_URL).flush(LEA);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Dein Studienstand wird geladen');
+    expect(fixture.nativeElement.querySelector('app-ects-card')).toBeNull();
+    flushStats();
   });
 
   // ---------- Semester-Leiste ----------
