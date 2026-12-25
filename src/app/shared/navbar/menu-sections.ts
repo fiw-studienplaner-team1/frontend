@@ -21,7 +21,7 @@ export const MENU_SECTIONS: MenuSection[] = [
     role: 'STUDENT',
     title: 'Studium',
     items: [
-      { label: 'Übersicht', route: '/home', icon: 'home' },
+      { label: 'Home', route: '/home', icon: 'home' },
       MODULE_PLANNER,
       ALL_MODULES,
       { label: 'Prüfungsversuche', route: '/exam-attempts', icon: 'assignment_turned_in' },

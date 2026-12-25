@@ -5,7 +5,7 @@ import { computed } from '@angular/core';
 import { getSemesterLabelByDate } from '../../../models/semester-plan';
 
 // Begruessung oben auf der Startseite: Datum, "Hallo ...!" und aktuelles Semester im gemeinsamen PageBanner.
-// Reine Anzeige: Den Namen laedt das Dashboard und gibt ihn per Input herein.
+// Reine Anzeige: Den Namen laedt die Home-Seite und gibt ihn per Input herein.
 // Datum und Semester braucht es nicht vom Backend, die berechnet der Banner selbst.
 @Component({
   imports: [PageBanner, PlanSemesterButton],
@@ -27,12 +27,12 @@ export class WelcomeBanner {
   //  Das Backend kennt das Einschreibesemester (Student.matriculationSemester), schickt es aber nicht mit
   //  (GET /users/me liefert nur username und roles). Backend-Ticket: Fachsemester oder Einschreibesemester
   //  in /users/me aufnehmen (Urlaubssemester zaehlen nicht als Fachsemester). Danach im Model User ergaenzen,
-  //  im Dashboard wie den Namen per Input hereingeben und den Satz hier als computed bauen (wie greeting).
-  //  Alternative ohne Backend: die Nummer aus der Semester-Leiste nehmen (Dashboard.semesterProgress, Item mit
+  //  auf der Home-Seite wie den Namen per Input hereingeben und den Satz hier als computed bauen (wie greeting).
+  //  Alternative ohne Backend: die Nummer aus der Semester-Leiste nehmen (Home.semesterProgress, Item mit
   //  status 'current' -> semesterNumber); das passt aber nur, wenn alle Semester im Modulplaner angelegt sind.
   readonly currentSemester = getSemesterLabelByDate(new Date());
 
-  // Name der angemeldeten Person, kommt vom Dashboard. Leer, solange er noch laedt.
+  // Name der angemeldeten Person, kommt von der Home-Seite. Leer, solange er noch laedt.
   name = input<string>('');
 
   // Titel des Banners. computed, damit der Name erscheint, sobald das Backend geantwortet hat.

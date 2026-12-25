@@ -34,11 +34,11 @@ import { SemesterProgressCard } from './semester-progress-card/semester-progress
     CompletedModulesCard,
     PlanSemesterButton,
   ],
-  selector: 'app-dashboard',
-  styleUrl: './dashboard.css',
-  templateUrl: './dashboard.html',
+  selector: 'app-home',
+  styleUrl: './home.css',
+  templateUrl: './home.html',
 })
-export class Dashboard implements OnInit {
+export class Home implements OnInit {
   // Backend-Aufrufe: GET /users/me, /modules, /exam-attempts/by-module und /semesterplans
   private readonly userApi = inject(UserApi);
   private readonly moduleApi = inject(ModuleApi);

@@ -37,7 +37,7 @@ const PROGRESS_PERCENT_BY_STATUS: Record<SemesterProgressStatus, number> = {
 
 // Baut die Semester-Leiste aus den Semesterplaenen (GET /semesterplans).
 // Erwartet die Plaene schon gefiltert und in zeitlicher Reihenfolge: ohne Luecken (id null) und ohne
-// Urlaubssemester, weil die nicht als Fachsemester zaehlen. Das Filtern macht das Dashboard
+// Urlaubssemester, weil die nicht als Fachsemester zaehlen. Das Filtern macht die Home-Seite
 // (countedSemesterPlans), damit diese Funktion nur die Leiste baut.
 // currentLabel = aktuelles Semester als Text, z. B. "WiSe 2026/27" (getSemesterLabelByDate).
 // Als Parameter statt new Date() hier drin, damit sich die Funktion mit festem Datum testen laesst.
