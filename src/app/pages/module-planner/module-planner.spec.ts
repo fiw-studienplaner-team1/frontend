@@ -5,6 +5,8 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
+import { ExamAttemptApi } from '../../services/exam-attempt-api';
+import { ModuleExamOverview, ModuleExamStatus } from '../../models/exam-attempt';
 import { Enrollment, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
@@ -95,7 +97,10 @@ class FakeApi {
   deleteFailsAtCall?: number;
   private deleteCallCount = 0;
 
+  examOverviews$: Observable<ModuleExamOverview[]> = of([]);
+
   getAllModules() { return this.modules$; }
+  getAllExamAttemptsByModule() { return this.examOverviews$; }
   getAllSemesterPlans() { this.semesterPlanLoads++; return this.plans$; }
 
   // ANGEPASST: war addEnrollModule
@@ -222,6 +227,7 @@ describe('ModulePlanner', () => {
         { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
         // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
         { provide: ModuleApi, useValue: api },
+        { provide: ExamAttemptApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
         { provide: ClearSemesterPlanDialogService, useValue: clearDialog },
@@ -333,6 +339,37 @@ describe('ModulePlanner', () => {
   // Die Suche testet module-catalog/module-catalog.spec.ts
 
   describe('Modulkatalog', () => {
+    // Programmierung 1 (id 1, B11) liegt in Semester 1, mit oder ohne Versuch
+    function setupWiederholung(hasExamAttempt: boolean, moduleExamStatus: ModuleExamStatus) {
+      return setup((a) => {
+        a.plans$ = of([
+          { ...plaene[0], modules: [{ ...plaene[0].modules[0], hasExamAttempt }] },
+          plaene[1],
+        ]);
+        a.examOverviews$ = of([{ moduleNumber: 'B11', moduleExamStatus } as ModuleExamOverview]);
+      });
+    }
+
+    it('blendet eingeplante Module aus', () => {
+      const { component } = setup();
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
+    it('zeigt ein nicht bestandenes Modul wieder an, damit man die Wiederholung einplanen kann', () => {
+      const { component } = setupWiederholung(true, 'NOCH_NICHT_BESTANDEN');
+      expect(component.plannedModuleIds().has(1)).toBe(false);
+    });
+
+    it('blendet es aus, solange eine Belegung noch keinen Versuch hat', () => {
+      const { component } = setupWiederholung(false, 'NOCH_NICHT_BESTANDEN');
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
+    it.each<ModuleExamStatus>(['BESTANDEN', 'ENDGUELTIG_NICHT_BESTANDEN'])('blendet es bei %s aus', (status) => {
+      const { component } = setupWiederholung(true, status);
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
     it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
       const { fixture } = setup();
       const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;

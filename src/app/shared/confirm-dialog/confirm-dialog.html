@@ -8,8 +8,14 @@
   @for (section of data.sections ?? []; track section.heading) {
     <p>{{ section.heading }}</p>
     <ul>
-      @for (item of section.items; track item) {
-        <li>{{ item }}</li>
+      @for (item of section.items; track item.text) {
+        <li>
+          {{ item.text }}
+          @if (item.info; as text) {
+            <mat-icon fontSet="material-symbols-outlined" class="info-icon" role="img" aria-hidden="false" tabindex="0"
+              [attr.aria-label]="text" [matTooltip]="text">info</mat-icon>
+          }
+        </li>
       }
     </ul>
   }

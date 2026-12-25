@@ -2,6 +2,8 @@ import { Component, inject, Service, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { map, Observable } from 'rxjs';
 
 // Allgemeiner Bestaetigungs-Dialog ("Bist du sicher?"), wiederverwendbar ueberall,
@@ -12,9 +14,14 @@ import { map, Observable } from 'rxjs';
 // result === true normalisiert das Ergebnis (undefined bei Escape/Backdrop-Klick -> false).
 
 // Daten, die beim Öffnen des Dialogs übergeben werden (siehe dialog.open(ConfirmDialog, { data: ... }))
+export interface ConfirmDialogItem {
+  text: string;
+  info?: string; // gesetzt: Info-Icon hinter dem Text, info steht im Tooltip
+}
+
 export interface ConfirmDialogSection {
   heading: string;
-  items: string[];
+  items: ConfirmDialogItem[];
 }
 
 export interface ConfirmDialogData {
@@ -29,7 +36,7 @@ export interface ConfirmDialogData {
 }
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule],
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
 })
