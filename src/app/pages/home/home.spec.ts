@@ -8,16 +8,16 @@ import { Module } from '../../models/module';
 import { ModuleExamOverview } from '../../models/exam-attempt';
 import { SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { API_URL } from '../../services/api.config';
+import { CurrentUser } from '../../services/auth/current-user';
 
-// Die vier Anfragen, die die Home-Seite beim Oeffnen stellt
-const USER_URL = `${API_URL}/users/me`;
+// Die drei Anfragen, die die Home-Seite beim Oeffnen stellt
 const MODULES_URL = `${API_URL}/modules`;
 const OVERVIEWS_URL = `${API_URL}/exam-attempts/by-module`;
 const PLANS_URL = `${API_URL}/semesterplans`;
 
 // ---------- Testdaten ----------
 
-// Angemeldete Studentin (wie GET /users/me sie liefert, mit Rollen seit PR #46)
+// Angemeldete Studentin (wie GET /users/me sie liefert; in der App laedt sie der Role-Guard in CurrentUser)
 const LEA: User = { username: 'Lea', roles: ['STUDENT'] };
 
 const MODULES: Module[] = [
@@ -116,6 +116,8 @@ describe('Home', () => {
       imports: [Home],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    // In der App hat der Role-Guard das Konto schon geladen, bevor die Seite erscheint
+    TestBed.inject(CurrentUser).user.set(LEA);
     fixture = TestBed.createComponent(Home);
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // startet ngOnInit und damit alle Anfragen
@@ -126,47 +128,33 @@ describe('Home', () => {
 
   // ---------- Begruessung ----------
 
-  it('sollte beim Oeffnen das angemeldete Konto per GET laden', () => {
-    const req = httpMock.expectOne(USER_URL);
-    expect(req.request.method).toBe('GET');
-    req.flush(LEA);
-    flushStats();
-  });
-
-  it('sollte waehrend des Ladens "Hallo!" ohne Namen zeigen', () => {
-    expect(text()).toContain('Hallo!');
-    httpMock.expectOne(USER_URL);
-    flushStats();
-  });
-
-  it('sollte nach dem Laden den Namen in der Begruessung zeigen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
+  it('sollte den Namen aus CurrentUser in der Begruessung zeigen', () => {
     flushStats();
 
     expect(text()).toContain('Hallo Lea!');
-    expect(fixture.componentInstance.status()).toBe('ok');
   });
 
-  it('sollte bei einem Fehler weiter "Hallo!" zeigen und den Status auf error setzen', () => {
-    httpMock.expectOne(USER_URL).flush('Fehler', { status: 500, statusText: 'Server Error' });
+  it('sollte ohne Konto "Hallo!" ohne Namen zeigen', () => {
+    TestBed.inject(CurrentUser).user.set(null);
     flushStats();
 
     expect(text()).toContain('Hallo!');
-    expect(fixture.componentInstance.status()).toBe('error');
+  });
+
+  it('sollte GET /users/me nicht selbst aufrufen (das macht schon der Role-Guard)', () => {
+    httpMock.expectNone(`${API_URL}/users/me`);
+    flushStats();
   });
 
   // ---------- Kacheln ----------
 
   it('sollte Module, Pruefungsstand und Semesterplaene per GET laden', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
-
     expect(httpMock.expectOne(MODULES_URL).request.method).toBe('GET');
     expect(httpMock.expectOne(OVERVIEWS_URL).request.method).toBe('GET');
     expect(httpMock.expectOne(PLANS_URL).request.method).toBe('GET');
   });
 
   it('sollte aus den geladenen Daten die Werte fuer die Kacheln berechnen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const home = fixture.componentInstance;
@@ -177,7 +165,6 @@ describe('Home', () => {
   });
 
   it('sollte die Werte in den Kacheln anzeigen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     expect(text()).toContain('2,3');
@@ -186,7 +173,6 @@ describe('Home', () => {
   });
 
   it('sollte bei einem Fehler den Ladezustand der Kacheln auf error setzen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     httpMock.expectOne(MODULES_URL).flush('Fehler', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
@@ -201,7 +187,6 @@ describe('Home', () => {
   });
 
   it('sollte waehrend des Ladens einen Hinweis statt der Kacheln zeigen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     fixture.detectChanges();
 
     expect(text()).toContain('Dein Studienstand wird geladen');
@@ -212,7 +197,6 @@ describe('Home', () => {
   // ---------- Semester-Leiste ----------
 
   it('sollte Luecken (id null) nicht als Semester zaehlen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const items = fixture.componentInstance.semesterProgress();
@@ -225,7 +209,6 @@ describe('Home', () => {
   });
 
   it('sollte Urlaubssemester nicht als Fachsemester zaehlen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats([
       plan(10, 'WiSe 2024/25'),
       plan(11, 'WiSe 2025/26', 'URLAUB'),
@@ -237,7 +220,6 @@ describe('Home', () => {
   });
 
   it('sollte Auslandssemester als Fachsemester zaehlen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats([
       plan(10, 'WiSe 2024/25'),
       plan(11, 'WiSe 2025/26', 'AUSLAND'),
@@ -248,7 +230,6 @@ describe('Home', () => {
   });
 
   it('sollte die Semester-Leiste auf der Seite anzeigen', () => {
-    httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
     const semesters = (fixture.nativeElement as HTMLElement).querySelectorAll(
