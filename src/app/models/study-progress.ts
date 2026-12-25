@@ -41,6 +41,7 @@ const PROGRESS_PERCENT_BY_STATUS: Record<SemesterProgressStatus, number> = {
 // (countedSemesterPlans), damit diese Funktion nur die Leiste baut.
 // currentLabel = aktuelles Semester als Text, z. B. "WiSe 2026/27" (getSemesterLabelByDate).
 // Als Parameter statt new Date() hier drin, damit sich die Funktion mit festem Datum testen laesst.
+// TODO: Status (vergangen, aktuell, geplant) vom Backend uebernehmen, sobald es ihn liefert.
 export function buildSemesterProgress(
   plans: SemesterPlan[],
   currentLabel: string,
@@ -77,6 +78,7 @@ export function buildSemesterProgress(
 // ---------- Kacheln ----------
 
 // ECTS fuer den Bachelor-Abschluss. Steht nicht im Backend, deshalb hier fest.
+// TODO: Aus der StuPO im Backend laden, sobald es sie dort gibt.
 export const TOTAL_ECTS = 180;
 
 // Anzahl der bestandenen Module (Kachel "Abgeschlossen")
