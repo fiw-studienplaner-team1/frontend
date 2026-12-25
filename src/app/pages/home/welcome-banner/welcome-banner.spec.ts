@@ -11,7 +11,7 @@ describe('WelcomeBanner', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [WelcomeBanner],
-      providers: [provideRouter([])], // fuer den Button "Semester planen" (routerLink)
+      providers: [provideRouter([])], // fuer den Button "Zum Modulplaner" (routerLink)
     });
     fixture = TestBed.createComponent(WelcomeBanner);
   });
@@ -37,7 +37,7 @@ describe('WelcomeBanner', () => {
     expect(text()).toContain(fixture.componentInstance.today);
   });
 
-  it('sollte den Button "Semester planen" enthalten', () => {
+  it('sollte den Button "Zum Modulplaner" enthalten', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-plan-semester-button')).not.toBeNull();

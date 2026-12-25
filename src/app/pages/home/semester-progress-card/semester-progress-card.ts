@@ -9,7 +9,7 @@ import { getShortSemesterLabel } from '../../../models/semester-plan';
 
 // Semester-Leiste auf der Startseite: ein Balken pro Fachsemester (Sem. 1, Sem. 2, ...).
 // Reine Anzeige: Die Home-Seite laedt die Semesterplaene, baut daraus die Items (buildSemesterProgress)
-// und gibt sie per Input herein. Die Anzahl ist nicht fest, ab dem 7. Semester scrollt die Leiste in der Karte.
+// und gibt sie per Input herein. Die Anzahl ist nicht fest; passen nicht alle Semester hinein, scrollt die Leiste in der Karte.
 @Component({
   imports: [MatCardModule, MatProgressBarModule],
   selector: 'app-semester-progress-card',
