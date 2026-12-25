@@ -1,0 +1,25 @@
+<!-- Kachel "Notendurchschnitt": Schnitt als Zahl mit Hinweis zur Berechnung (Wert per input() von der Home-Seite).
+     Am Handy kuerzere Ueberschrift "Notenschnitt", und der Hinweis steckt im Info-Button. -->
+<mat-card appearance="outlined" class="pi-stat">
+  <h2 class="pi-stat__label">Noten<span class="pi-desktop-only">durch</span>schnitt</h2>
+  <div class="value-row">
+    <p class="pi-stat__value">{{ formattedAverage() }}</p>
+    <!-- Nur am Handy: Antippen klappt den Hinweis auf und wieder zu -->
+    <span class="pi-mobile-only">
+      <button
+        mat-icon-button
+        class="info-button"
+        type="button"
+        aria-label="Hinweis zum Notenschnitt"
+        aria-controls="grade-average-hint"
+        [attr.aria-expanded]="showHint()"
+        (click)="toggleHint()"
+      >
+        <mat-icon fontSet="material-symbols-outlined">info</mat-icon>
+      </button>
+    </span>
+  </div>
+  <p id="grade-average-hint" class="pi-stat__hint" [class.pi-desktop-only]="!showHint()">
+    einfacher Durchschnitt, nicht nach StuPO gewichtet
+  </p>
+</mat-card>

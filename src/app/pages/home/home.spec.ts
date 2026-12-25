@@ -1,0 +1,243 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { Home } from './home';
+import { User } from '../../models/user';
+import { Module } from '../../models/module';
+import { ModuleExamOverview } from '../../models/exam-attempt';
+import { SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
+import { API_URL } from '../../services/api.config';
+import { CurrentUser } from '../../services/auth/current-user';
+
+// Die drei Anfragen, die die Home-Seite beim Oeffnen stellt
+const MODULES_URL = `${API_URL}/modules`;
+const EXAM_ATTEMPTS_BY_MODULE_URL = `${API_URL}/exam-attempts/by-module`;
+const PLANS_URL = `${API_URL}/semesterplans`;
+
+// ---------- Testdaten ----------
+
+// Angemeldete Studentin (wie GET /users/me sie liefert; in der App laedt sie der Role-Guard in CurrentUser)
+const LEA: User = { username: 'Lea', roles: ['STUDENT'] };
+
+const MODULES: Module[] = [
+  {
+    id: 1,
+    name: 'Programmierung 1',
+    moduleNumber: 'B11',
+    shortName: 'Prog1',
+    ects: 6,
+    weeklyHours: 6,
+    moduleType: 'PFLICHT',
+    cycle: 'WISE',
+    moduleForm: 'SL',
+    gradable: true,
+  },
+  {
+    id: 2,
+    name: 'Mathematik 1',
+    moduleNumber: 'B12',
+    shortName: 'Mathe1',
+    ects: 5,
+    weeklyHours: 4,
+    moduleType: 'PFLICHT',
+    cycle: 'WISE',
+    moduleForm: 'SL',
+    gradable: true,
+  },
+];
+
+// B11 im zweiten Versuch mit 2,3 bestanden (der erste Versuch 5,0 zaehlt nicht), B12 noch offen
+const OVERVIEWS: ModuleExamOverview[] = [
+  {
+    moduleNumber: 'B11',
+    moduleName: 'Programmierung 1',
+    gradable: true,
+    usedAttempts: 2,
+    remainingAttempts: 2,
+    moduleExamStatus: 'BESTANDEN',
+    critical: false,
+    examAttempts: [
+      {
+        id: 1,
+        enrollmentId: 1,
+        attemptNumber: 1,
+        grade: 5.0,
+        passed: false,
+        status: 'NICHT_BESTANDEN',
+      },
+      { id: 2, enrollmentId: 1, attemptNumber: 2, grade: 2.3, passed: true, status: 'BESTANDEN' },
+    ],
+  },
+  {
+    moduleNumber: 'B12',
+    moduleName: 'Mathematik 1',
+    gradable: true,
+    usedAttempts: 0,
+    remainingAttempts: 4,
+    moduleExamStatus: 'NOCH_NICHT_BESTANDEN',
+    critical: false,
+    examAttempts: [],
+  },
+];
+
+function plan(
+  id: number | null,
+  semesterLabel: string,
+  semesterPlanType: SemesterPlanType = 'REGULAER',
+): SemesterPlan {
+  return { id, semesterId: id ?? 99, semesterLabel, modules: [], locked: false, semesterPlanType };
+}
+
+// Vier Eintraege: drei echte Plaene und eine Luecke (id null)
+const PLANS: SemesterPlan[] = [
+  plan(10, 'WiSe 2024/25'),
+  plan(null, 'SoSe 2025'),
+  plan(11, 'WiSe 2025/26'),
+  plan(12, 'SoSe 2026'),
+];
+
+describe('Home', () => {
+  let fixture: ComponentFixture<Home>;
+  let httpMock: HttpTestingController;
+
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+  // Beantwortet die drei Anfragen fuer Semester-Leiste und Kacheln (forkJoin)
+  function flushStats(plans: SemesterPlan[] = PLANS) {
+    httpMock.expectOne(MODULES_URL).flush(MODULES);
+    httpMock.expectOne(EXAM_ATTEMPTS_BY_MODULE_URL).flush(OVERVIEWS);
+    httpMock.expectOne(PLANS_URL).flush(plans);
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    // In der App hat der Role-Guard das Konto schon geladen, bevor die Seite erscheint
+    TestBed.inject(CurrentUser).user.set(LEA);
+    fixture = TestBed.createComponent(Home);
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges(); // startet ngOnInit und damit alle Anfragen
+  });
+
+  // Prueft nach jedem Test, dass keine unerwartete Anfrage offen geblieben ist
+  afterEach(() => httpMock.verify());
+
+  // ---------- Begruessung ----------
+
+  it('sollte den Namen aus CurrentUser in der Begruessung zeigen', () => {
+    flushStats();
+
+    expect(text()).toContain('Hallo Lea!');
+  });
+
+  it('sollte ohne Konto "Hallo!" ohne Namen zeigen', () => {
+    TestBed.inject(CurrentUser).user.set(null);
+    flushStats();
+
+    expect(text()).toContain('Hallo!');
+  });
+
+  it('sollte GET /users/me nicht selbst aufrufen (das macht schon der Role-Guard)', () => {
+    httpMock.expectNone(`${API_URL}/users/me`);
+    flushStats();
+  });
+
+  // ---------- Kacheln ----------
+
+  it('sollte Module, Pruefungsstand und Semesterplaene per GET laden', () => {
+    expect(httpMock.expectOne(MODULES_URL).request.method).toBe('GET');
+    expect(httpMock.expectOne(EXAM_ATTEMPTS_BY_MODULE_URL).request.method).toBe('GET');
+    expect(httpMock.expectOne(PLANS_URL).request.method).toBe('GET');
+  });
+
+  it('sollte aus den geladenen Daten die Werte fuer die Kacheln berechnen', () => {
+    flushStats();
+
+    const home = fixture.componentInstance;
+    expect(home.statsStatus()).toBe('ok');
+    expect(home.completedModules()).toBe(1); // nur B11
+    expect(home.earnedEcts()).toBe(6); // ECTS von B11
+    expect(home.gradeAverage()).toBe(2.3); // 5,0 aus dem ersten Versuch zaehlt nicht
+  });
+
+  it('sollte die Werte in den Kacheln anzeigen', () => {
+    flushStats();
+
+    expect(text()).toContain('2,3');
+    expect(text()).toContain('/ 180');
+    expect(text()).toContain('1 Module');
+  });
+
+  it('sollte bei einem Fehler den Ladezustand der Kacheln auf error setzen', () => {
+    httpMock.expectOne(MODULES_URL).flush('Fehler', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    // Schlaegt eine Anfrage fehl, bricht forkJoin die anderen beiden ab. match() nimmt sie aus der
+    // Liste der offenen Anfragen, sonst meldet verify() sie als vergessen.
+    const cancelled = [
+      ...httpMock.match(EXAM_ATTEMPTS_BY_MODULE_URL),
+      ...httpMock.match(PLANS_URL),
+    ];
+    expect(cancelled.every((req) => req.cancelled)).toBe(true);
+
+    expect(fixture.componentInstance.statsStatus()).toBe('error');
+    expect(text()).toContain('Dein Studienstand konnte nicht geladen werden.');
+    expect(fixture.nativeElement.querySelector('app-ects-card')).toBeNull();
+  });
+
+  it('sollte waehrend des Ladens einen Hinweis statt der Kacheln zeigen', () => {
+    fixture.detectChanges();
+
+    expect(text()).toContain('Dein Studienstand wird geladen');
+    expect(fixture.nativeElement.querySelector('app-ects-card')).toBeNull();
+    flushStats();
+  });
+
+  // ---------- Semester-Leiste ----------
+
+  it('sollte Luecken (id null) nicht als Semester zaehlen', () => {
+    flushStats();
+
+    const items = fixture.componentInstance.semesterProgress();
+    expect(items.map((item) => item.termLabel)).toEqual([
+      'WiSe 2024/25',
+      'WiSe 2025/26',
+      'SoSe 2026',
+    ]);
+    expect(items.map((item) => item.semesterNumber)).toEqual([1, 2, 3]);
+  });
+
+  it('sollte Urlaubssemester nicht als Fachsemester zaehlen', () => {
+    flushStats([
+      plan(10, 'WiSe 2024/25'),
+      plan(11, 'WiSe 2025/26', 'URLAUB'),
+      plan(12, 'SoSe 2026'),
+    ]);
+
+    const items = fixture.componentInstance.semesterProgress();
+    expect(items.map((item) => item.termLabel)).toEqual(['WiSe 2024/25', 'SoSe 2026']);
+  });
+
+  it('sollte Auslandssemester als Fachsemester zaehlen', () => {
+    flushStats([
+      plan(10, 'WiSe 2024/25'),
+      plan(11, 'WiSe 2025/26', 'AUSLAND'),
+      plan(12, 'SoSe 2026'),
+    ]);
+
+    expect(fixture.componentInstance.semesterProgress()).toHaveLength(3);
+  });
+
+  it('sollte die Semester-Leiste auf der Seite anzeigen', () => {
+    flushStats();
+
+    const semesters = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      'app-semester-progress-card li.semester',
+    );
+    expect(semesters).toHaveLength(3);
+  });
+});

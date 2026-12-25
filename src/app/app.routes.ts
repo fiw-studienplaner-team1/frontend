@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { Dashboard } from './pages/dashboard/dashboard';
+import { Home } from './pages/home/home';
 import { AppLayout } from './pages/app-layout/app-layout';
 import { authGuard, guestGuard } from './services/auth/auth-guard';
 import { roleGuard } from './services/auth/role-guard';
 import { startPageGuard } from './services/auth/start-page-guard';
 
-// Die Startseite (Dashboard, /home) wird sofort geladen. Die anderen Seiten laedt der Browser erst,
+// Die Startseite (Home, /home) wird sofort geladen. Die anderen Seiten laedt der Browser erst,
 // wenn sie geoeffnet werden (Lazy Loading, loadComponent): Sie brauchen viel Angular Material/CDK
 // (Drag-and-Drop, Menues, Dialoge, Chips), das sonst schon beim Start geladen wuerde.
 export const routes: Routes = [
@@ -23,8 +23,7 @@ export const routes: Routes = [
     component: AppLayout,
     canActivate: [authGuard],
     children: [
-      // home ist als url kuerzer und einfacher als dashboard
-      { path: 'home', component: Dashboard, canActivate: [roleGuard('STUDENT')] },
+      { path: 'home', component: Home, canActivate: [roleGuard('STUDENT')] },
       {
         path: 'module',
         loadComponent: () => import('./pages/module-list/module-list').then((m) => m.ModuleList),

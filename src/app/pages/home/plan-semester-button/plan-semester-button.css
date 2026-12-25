@@ -1,0 +1,4 @@
+/* Der Link fuellt die Breite, die die Eltern dem Button geben (am Handy die ganze Zeile) */
+a {
+  width: 100%;
+}
