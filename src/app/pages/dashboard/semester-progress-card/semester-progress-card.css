@@ -8,22 +8,38 @@ mat-card {
   padding: var(--pi-space-3);
 }
 
-/* Leiste: Semester nebeneinander. Passen nicht alle hinein (ab dem 7.), scrollt sie in der Karte. */
+/* Leiste: Semester nebeneinander. Wie viele hineinpassen, haengt von der Fensterbreite ab;
+   passen nicht alle hinein, scrollt sie in der Karte. */
 .track {
   --gap: var(--pi-space-2);
   display: flex;
   gap: var(--gap);
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--pi-space-3); /* Platz unter den Semestern fuer die Scrollleiste */
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x mandatory; /* beim Wischen an einem Semester einrasten */
 }
 
-/* Jedes Semester ist 1/6 der Breite (6 sichtbar, 5 Abstaende).
-   Bei weniger als 6 wachsen sie (flex-grow 1), damit die Leiste trotzdem voll ist; kleiner werden sie nie. */
+/* Schmale Scrollleiste in planIT-Farben (Chrome, Safari, Edge) */
+.track::-webkit-scrollbar {
+  height: 6px;
+}
+
+.track::-webkit-scrollbar-track {
+  background: var(--pi-border);
+  border-radius: var(--pi-radius-pill);
+}
+
+.track::-webkit-scrollbar-thumb {
+  background: var(--pi-muted);
+  border-radius: var(--pi-radius-pill);
+}
+
+/* Mindestbreite, damit der Text lesbar bleibt. Ist mehr Platz da, wachsen die Semester mit
+   (flex-grow 1), damit die Leiste voll ist; kleiner als die Mindestbreite werden sie nie. */
 .semester {
-  flex: 1 0 calc((100% - 5 * var(--gap)) / 6);
+  flex: 1 0 42px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -41,6 +57,7 @@ mat-progress-bar {
   --mat-progress-bar-track-color: color-mix(in srgb, var(--pi-green) 30%, var(--pi-surface));
   border-radius: var(--pi-radius-pill);
   margin-bottom: var(--pi-space-1);
+  overflow: hidden; /* sonst zeigen die gestrichelten Balken unter Windows kleine Scroll-Pfeile */
 }
 
 /* Offenes Semester: leerer, gestrichelter Balken */
@@ -97,6 +114,7 @@ mat-progress-bar {
   }
 
   .semester {
+    flex-basis: 130px; /* Platz fuer "Sem. 5 · WiSe 26/27" */
     gap: 6px;
     font-size: 13px;
   }
