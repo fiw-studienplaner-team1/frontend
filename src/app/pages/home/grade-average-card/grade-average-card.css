@@ -49,13 +49,6 @@ mat-card {
   display: none;
 }
 
-/* Karte: Text links, Ring rechts (der Ring ist nur am Desktop sichtbar) */
-mat-card {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
 /* Textspalte: Ueberschrift, Zahl und Hinweis untereinander */
 .text {
   display: flex;
@@ -63,29 +56,9 @@ mat-card {
   gap: var(--pi-space-1);
 }
 
-/* Beide Spinner liegen genau uebereinander */
-.ring {
-  flex-shrink: 0;
-}
-
-.ring mat-progress-spinner {
-  grid-area: 1 / 1;
-  --mat-progress-spinner-active-indicator-color: var(--pi-chart-1);
-}
-
-/* Hinterer Ring = graue Spur */
-.ring .track {
-  --mat-progress-spinner-active-indicator-color: var(--pi-chart-track);
-}
-
 @media (min-width: 700px) {
   .text {
     gap: 6px;
-  }
-
-  /* Ring als Raster, damit die zwei Spinner uebereinander liegen */
-  .ring.desktop-only {
-    display: grid;
   }
 }
 
