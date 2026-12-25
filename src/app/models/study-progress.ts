@@ -82,6 +82,7 @@ export function buildSemesterProgress(
 export const TOTAL_ECTS = 180;
 
 // Anzahl der bestandenen Module (Kachel "Abgeschlossen")
+// TODO: Teilmodule mit 0 ECTS (z. B. B34.1) nicht mitzaehlen.
 export function countCompletedModules(overviews: ModuleExamOverview[]): number {
   return overviews.filter((overview) => overview.moduleExamStatus === 'BESTANDEN').length;
 }
