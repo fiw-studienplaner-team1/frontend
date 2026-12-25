@@ -371,19 +371,32 @@ a:hover { color: var(--pi-pink-dark); }
 .pi-card--muted     { background: var(--pi-surface-muted); border-color: transparent; }
 
 /* Kennzahl-/Highlight-Kachel */
+/* Genutzt von den Kacheln auf der Startseite (Notendurchschnitt, ECTS, Abgeschlossen) */
 .pi-stat {
+  height: 100%;
+  box-sizing: border-box;
   padding: var(--pi-space-4);
   border-radius: 14px;
   background: var(--pi-success-bg);
-  display: flex; flex-direction: column; gap: 8px;
+  display: flex; flex-direction: column; gap: var(--pi-space-1);
 }
-.pi-stat__value { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.1; }
-.pi-stat__label { margin: 0; font-size: var(--pi-text-sm); font-weight: 700; }
-.pi-stat__hint  { margin: 0; font-size: 12px; color: var(--pi-ink); }
+.pi-stat__label {
+  margin: 0;
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--pi-muted);
+}
+.pi-stat__value { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--pi-ink); }
+.pi-stat__unit  { font-size: 14px; font-weight: 500; color: var(--pi-muted); }
+.pi-stat__hint  { margin: 0; font-size: 12px; color: var(--pi-muted); }
 .pi-stat--tone-2 { background: #E2EFCC; }
 .pi-stat--tone-3 { background: #D3EAAE; }
 .pi-stat--tone-4 { background: #C5E19A; }
 .pi-stat--tone-5 { background: #B8DA86; }
+
+@media (min-width: 700px) {
+  .pi-stat { padding: 22px; gap: 6px; }
+  .pi-stat__value { font-size: 36px; }
+}
 
 @media (max-width: 700px) {
   .pi-card { padding: 18px var(--pi-space-4); border-radius: 14px; }
@@ -598,3 +611,7 @@ a:hover { color: var(--pi-pink-dark); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Nur am Desktop bzw. nur am Handy sichtbar */
+@media (max-width: 699px) { .pi-desktop-only { display: none; } }
+@media (min-width: 700px) { .pi-mobile-only { display: none; } }

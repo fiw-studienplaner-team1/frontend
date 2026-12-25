@@ -8,7 +8,6 @@ import { formatGrade } from '../../../models/exam-attempt';
 @Component({
   imports: [MatCardModule],
   selector: 'app-grade-average-card',
-  styleUrl: './grade-average-card.css',
   templateUrl: './grade-average-card.html',
 })
 export class GradeAverageCard {
