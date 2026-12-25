@@ -18,6 +18,6 @@ describe('PlanSemesterButton', () => {
     const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a');
 
     expect(link.getAttribute('href')).toBe('/module-planner');
-    expect(link.textContent).toContain('Semester planen');
+    expect(link.textContent).toContain('Zum Modulplaner');
   });
 });
