@@ -18,7 +18,7 @@ import {
 export class SemesterProgressCard {
   items = input.required<SemesterProgressItem[]>();
 
-  // Status als Text fuer Screenreader ("abgeschlossen", "aktuell", "offen"), siehe Template
+  // Status als Text fuer Screenreader ("vergangen", "aktuell", "geplant"), siehe Template
   readonly statusLabel = SEMESTER_PROGRESS_STATUS_LABEL;
 
   // Das laufende Semester, oder undefined, wenn es nicht in der Leiste ist (z. B. Urlaubssemester)

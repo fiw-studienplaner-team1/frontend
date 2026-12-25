@@ -21,9 +21,9 @@ export interface SemesterProgressItem {
 
 // Status als Text, z. B. fuer Screenreader (der Balken zeigt ihn sonst nur ueber die Farbe)
 export const SEMESTER_PROGRESS_STATUS_LABEL: Record<SemesterProgressStatus, string> = {
-  completed: 'abgeschlossen',
+  completed: 'vergangen',
   current: 'aktuell',
-  open: 'offen',
+  open: 'geplant',
 };
 
 // Fuellung des Balkens je Status. Das laufende Semester ist bewusst halb gefuellt;
