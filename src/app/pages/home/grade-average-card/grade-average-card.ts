@@ -1,12 +1,14 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { formatGrade } from '../../../models/exam-attempt';
 
 // Kachel "Notendurchschnitt" auf der Startseite: Schnitt als Zahl.
 // Reine Anzeige: Die Home-Seite rechnet den Schnitt aus (calculateGradeAverage) und gibt ihn per Input herein.
 // TODO: "0,2 besser als letztes Semester" ergaenzen; dafuer muesste jeder Versuch ueber enrollmentId einem Semester zugeordnet werden.
 @Component({
-  imports: [MatCardModule],
+  imports: [MatButtonModule, MatCardModule, MatIconModule],
   selector: 'app-grade-average-card',
   templateUrl: './grade-average-card.html',
 })
@@ -24,4 +26,11 @@ export class GradeAverageCard {
     }
     return formatGrade(average);
   });
+
+  // Nur fuer das Handy: Ist der Hinweis ueber den Info-Button aufgeklappt? Am Desktop steht er immer da.
+  showHint = signal(false);
+
+  toggleHint(): void {
+    this.showHint.update((open) => !open);
+  }
 }
