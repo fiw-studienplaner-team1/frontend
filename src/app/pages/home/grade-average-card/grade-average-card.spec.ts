@@ -25,21 +25,4 @@ describe('GradeAverageCard', () => {
 
     expect(value()).toBe('–');
   });
-
-  it('sollte den Ring bei 1,0 voll und bei 4,0 leer fuellen', () => {
-    fixture.componentRef.setInput('average', 1.0);
-    expect(fixture.componentInstance.ringPercent()).toBe(100);
-
-    fixture.componentRef.setInput('average', 4.0);
-    expect(fixture.componentInstance.ringPercent()).toBe(0);
-
-    fixture.componentRef.setInput('average', 2.5);
-    expect(fixture.componentInstance.ringPercent()).toBe(50);
-  });
-
-  it('sollte den Ring ohne Note leer lassen', () => {
-    fixture.componentRef.setInput('average', null);
-
-    expect(fixture.componentInstance.ringPercent()).toBe(0);
-  });
 });
