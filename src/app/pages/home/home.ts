@@ -55,7 +55,7 @@ export class Home implements OnInit {
   // Modulkatalog (GET /modules), gebraucht fuer die ECTS der bestandenen Module
   modules = signal<Module[]>([]);
   // Pruefungsstand je Modul (GET /exam-attempts/by-module): Status und Versuche mit Noten
-  overviews = signal<ModuleExamOverview[]>([]);
+  examOverviews = signal<ModuleExamOverview[]>([]);
   // Alle Semesterplaene in zeitlicher Reihenfolge, inklusive Luecken (GET /semesterplans)
   semesterPlans = signal<SemesterPlan[]>([]);
 
@@ -66,11 +66,11 @@ export class Home implements OnInit {
   // ---------- Berechnete Werte (computed: rechnen neu, sobald sich die geladenen Daten aendern) ----------
 
   // Kachel "Abgeschlossen": Anzahl der bestandenen Module
-  completedModules = computed(() => countCompletedModules(this.overviews()));
+  completedModules = computed(() => countCompletedModules(this.examOverviews()));
   // Kachel "ECTS-Punkte": Summe der ECTS aller bestandenen Module
-  earnedEcts = computed(() => calculateEarnedEcts(this.overviews(), this.modules()));
+  earnedEcts = computed(() => calculateEarnedEcts(this.examOverviews(), this.modules()));
   // Kachel "Notendurchschnitt": einfacher Schnitt der bestandenen Noten, null ohne Note
-  gradeAverage = computed(() => calculateGradeAverage(this.overviews()));
+  gradeAverage = computed(() => calculateGradeAverage(this.examOverviews()));
 
   // TODO: Urlaubs- und Auslandssemester in der Semester-Leiste kennzeichnen (semesterPlanType):
   //  URLAUB: grauer Balken mit "Urlaub", ohne Nummer, weil es nicht als Fachsemester zaehlt.
@@ -94,12 +94,12 @@ export class Home implements OnInit {
     // erst, wenn alle geantwortet haben; schlaegt einer fehl, landet alles im error-Zweig.
     forkJoin({
       modules: this.moduleApi.getAllModules(),
-      overviews: this.examAttemptApi.getAllExamAttemptsByModule(),
+      examOverviews: this.examAttemptApi.getAllExamAttemptsByModule(),
       semesterPlans: this.semesterPlanApi.getAllSemesterPlans(),
     }).subscribe({
-      next: ({ modules, overviews, semesterPlans }) => {
+      next: ({ modules, examOverviews, semesterPlans }) => {
         this.modules.set(modules);
-        this.overviews.set(overviews);
+        this.examOverviews.set(examOverviews);
         this.semesterPlans.set(semesterPlans);
         this.statsStatus.set('ok');
       },

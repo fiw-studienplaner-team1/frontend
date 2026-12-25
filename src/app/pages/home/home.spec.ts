@@ -12,7 +12,7 @@ import { CurrentUser } from '../../services/auth/current-user';
 
 // Die drei Anfragen, die die Home-Seite beim Oeffnen stellt
 const MODULES_URL = `${API_URL}/modules`;
-const OVERVIEWS_URL = `${API_URL}/exam-attempts/by-module`;
+const EXAM_ATTEMPTS_BY_MODULE_URL = `${API_URL}/exam-attempts/by-module`;
 const PLANS_URL = `${API_URL}/semesterplans`;
 
 // ---------- Testdaten ----------
@@ -106,7 +106,7 @@ describe('Home', () => {
   // Beantwortet die drei Anfragen fuer Semester-Leiste und Kacheln (forkJoin)
   function flushStats(plans: SemesterPlan[] = PLANS) {
     httpMock.expectOne(MODULES_URL).flush(MODULES);
-    httpMock.expectOne(OVERVIEWS_URL).flush(OVERVIEWS);
+    httpMock.expectOne(EXAM_ATTEMPTS_BY_MODULE_URL).flush(OVERVIEWS);
     httpMock.expectOne(PLANS_URL).flush(plans);
     fixture.detectChanges();
   }
@@ -150,7 +150,7 @@ describe('Home', () => {
 
   it('sollte Module, Pruefungsstand und Semesterplaene per GET laden', () => {
     expect(httpMock.expectOne(MODULES_URL).request.method).toBe('GET');
-    expect(httpMock.expectOne(OVERVIEWS_URL).request.method).toBe('GET');
+    expect(httpMock.expectOne(EXAM_ATTEMPTS_BY_MODULE_URL).request.method).toBe('GET');
     expect(httpMock.expectOne(PLANS_URL).request.method).toBe('GET');
   });
 
@@ -178,7 +178,10 @@ describe('Home', () => {
 
     // Schlaegt eine Anfrage fehl, bricht forkJoin die anderen beiden ab. match() nimmt sie aus der
     // Liste der offenen Anfragen, sonst meldet verify() sie als vergessen.
-    const cancelled = [...httpMock.match(OVERVIEWS_URL), ...httpMock.match(PLANS_URL)];
+    const cancelled = [
+      ...httpMock.match(EXAM_ATTEMPTS_BY_MODULE_URL),
+      ...httpMock.match(PLANS_URL),
+    ];
     expect(cancelled.every((req) => req.cancelled)).toBe(true);
 
     expect(fixture.componentInstance.statsStatus()).toBe('error');
