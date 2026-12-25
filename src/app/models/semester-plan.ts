@@ -65,6 +65,15 @@ export function getSemesterLabel(cycle: SemesterCycle, year: number): string {
   return `WiSe ${year}/${nextYearTwoDigits}`;
 }
 
+// Zeitliche Reihenfolge eines Semesters als Zahl, damit man Semester mit < und > vergleichen kann.
+// Jahr mal 10, beim Wintersemester plus 1: SoSe 2026 = 20260, WiSe 2026/27 = 20261, SoSe 2027 = 20270.
+// Erwartet das Format von getSemesterLabel ("SoSe 2026" bzw. "WiSe 2026/27"), das Jahr steht an Stelle 5 bis 8.
+export function getSemesterOrder(semesterLabel: string): number {
+  const year = Number(semesterLabel.slice(5, 9));
+  const winterOffset = semesterLabel.startsWith('WiSe') ? 1 : 0;
+  return year * 10 + winterOffset;
+}
+
 // Semesterbezeichnung zu einem Datum, z. B. "SoSe 2027" oder "WiSe 2026/27"
 export function getSemesterLabelByDate(date: Date): string {
   const { cycle, year } = getSemesterByDate(date);
