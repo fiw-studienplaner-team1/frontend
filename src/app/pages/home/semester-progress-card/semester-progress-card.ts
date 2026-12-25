@@ -5,6 +5,7 @@ import {
   SEMESTER_PROGRESS_STATUS_LABEL,
   SemesterProgressItem,
 } from '../../../models/study-progress';
+import { getShortSemesterLabel } from '../../../models/semester-plan';
 
 // Semester-Leiste auf der Startseite: ein Balken pro Fachsemester (Sem. 1, Sem. 2, ...).
 // Reine Anzeige: Die Home-Seite laedt die Semesterplaene, baut daraus die Items (buildSemesterProgress)
@@ -20,6 +21,9 @@ export class SemesterProgressCard {
 
   // Status als Text fuer Screenreader ("vergangen", "aktuell", "geplant"), siehe Template
   readonly statusLabel = SEMESTER_PROGRESS_STATUS_LABEL;
+
+  // Kurze Semesterbezeichnung fuer die Leiste ("WiSe 24/25"), damit das Template die Funktion kennt
+  readonly getShortSemesterLabel = getShortSemesterLabel;
 
   // Das laufende Semester, oder undefined, wenn es nicht in der Leiste ist (z. B. Urlaubssemester)
   currentItem = computed(() => this.items().find((item) => item.status === 'current'));

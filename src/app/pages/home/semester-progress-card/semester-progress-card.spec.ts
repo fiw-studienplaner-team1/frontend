@@ -36,7 +36,7 @@ describe('SemesterProgressCard', () => {
 
     expect(semesters()).toHaveLength(3);
     expect(semesters()[0].textContent).toContain('Sem. 1');
-    expect(semesters()[0].textContent).toContain('WiSe 2025/26');
+    expect(semesters()[0].textContent).toContain('WiSe 25/26');
   });
 
   it('sollte die zweite Zeile je nach Status beschriften', () => {

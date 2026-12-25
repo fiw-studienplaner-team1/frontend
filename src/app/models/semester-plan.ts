@@ -74,6 +74,12 @@ export function getSemesterOrder(semesterLabel: string): number {
   return year * 10 + winterOffset;
 }
 
+// Kurzform fuer Stellen mit wenig Platz: "WiSe 2024/25" -> "WiSe 24/25", "SoSe 2025" -> "SoSe 25".
+// getSemesterLabel selbst bleibt lang, weil darueber das aktuelle Semester erkannt wird.
+export function getShortSemesterLabel(semesterLabel: string): string {
+  return semesterLabel.replace(/ \d{2}(\d{2})/, ' $1');
+}
+
 // Semesterbezeichnung zu einem Datum, z. B. "SoSe 2027" oder "WiSe 2026/27"
 export function getSemesterLabelByDate(date: Date): string {
   const { cycle, year } = getSemesterByDate(date);
