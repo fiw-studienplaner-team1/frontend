@@ -3,6 +3,7 @@ import {
   getSemesterLabel,
   getSemesterLabelByDate,
   getSemesterOrder,
+  getShortSemesterLabel,
 } from './semester-plan';
 
 describe('getSemesterLabelByDate', () => {
@@ -46,5 +47,12 @@ describe('getSemesterOrder', () => {
     const orders = labels.map(getSemesterOrder);
 
     expect(orders).toEqual([20251, 20260, 20261, 20270]);
+  });
+});
+
+describe('getShortSemesterLabel', () => {
+  it('sollte die Jahre auf zwei Stellen kuerzen', () => {
+    expect(getShortSemesterLabel('WiSe 2024/25')).toBe('WiSe 24/25');
+    expect(getShortSemesterLabel('SoSe 2025')).toBe('SoSe 25');
   });
 });

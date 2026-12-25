@@ -1,7 +1,6 @@
 <!-- Semester-Leiste: ein Balken pro Fachsemester mit zwei Textzeilen darunter.
-     Desktop: "Sem. 5 · WiSe 2026/27" und "jetzt · 24 belegt"; Handy kurz: "Sem. 5" und "jetzt".
-     TODO: Beim Laden zum aktuellen Semester scrollen, wenn es ausserhalb des sichtbaren Bereichs liegt.
-     TODO: Kurze Bezeichnung wie im Design ("WiSe 24/25" statt "WiSe 2024/25"), z. B. ueber eine Hilfsfunktion in models/. -->
+     Desktop: "Sem. 5 · WiSe 26/27" und "jetzt · 24 belegt"; Handy kurz: "Sem. 5" und "jetzt".
+     TODO: Beim Laden zum aktuellen Semester scrollen, wenn es ausserhalb des sichtbaren Bereichs liegt. -->
 <mat-card appearance="outlined">
   <section [attr.aria-label]="ariaLabel()">
     <ul class="track">
@@ -15,7 +14,7 @@
 
           <span class="term">
             <strong>Sem. {{ item.semesterNumber }}</strong>
-            <span class="desktop-only"> · {{ item.termLabel }}</span>
+            <span class="desktop-only"> · {{ getShortSemesterLabel(item.termLabel) }}</span>
             <span class="pi-sr-only">, {{ statusLabel[item.status] }}</span>
           </span>
 
