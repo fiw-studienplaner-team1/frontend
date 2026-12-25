@@ -1,7 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { PlanSemesterButton } from '../plan-semester-button/plan-semester-button';
 import { PageBanner } from '../../../shared/page-banner/page-banner';
-import { computed } from '@angular/core';
 import { getSemesterLabelByDate } from '../../../models/semester-plan';
 
 // Begruessung oben auf der Startseite: Datum, "Hallo ...!" und aktuelles Semester im gemeinsamen PageBanner.
