@@ -25,4 +25,22 @@ describe('GradeAverageCard', () => {
 
     expect(value()).toBe('–');
   });
+
+  it('sollte den Hinweis beim Antippen des Info-Buttons auf- und zuklappen', () => {
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const button = element.querySelector<HTMLButtonElement>('.info-button')!;
+    const hint = element.querySelector('.pi-stat__hint')!;
+
+    expect(hint.classList).toContain('pi-desktop-only');
+
+    button.click();
+    fixture.detectChanges();
+    expect(hint.classList).not.toContain('pi-desktop-only');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    button.click();
+    fixture.detectChanges();
+    expect(hint.classList).toContain('pi-desktop-only');
+  });
 });
