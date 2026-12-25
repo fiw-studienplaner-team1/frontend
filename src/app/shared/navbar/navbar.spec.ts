@@ -41,7 +41,7 @@ describe('Navbar', () => {
     expect(await menuFor('STUDENT')).toEqual({
       Studium: ['/home', '/module-planner', '/module', '/exam-attempts'],
     });
-    expect(fixture.nativeElement.textContent).toContain('Übersicht');
+    expect(fixture.nativeElement.textContent).toContain('Home');
     expect(fixture.nativeElement.textContent).toContain('Prüfungsversuche');
   });
 

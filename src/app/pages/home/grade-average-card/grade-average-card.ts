@@ -4,7 +4,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { formatGrade } from '../../../models/exam-attempt';
 
 // Kachel "Notendurchschnitt" auf der Startseite: Schnitt als Zahl und als Ring.
-// Reine Anzeige: Das Dashboard rechnet den Schnitt aus (calculateGradeAverage) und gibt ihn per Input herein.
+// Reine Anzeige: Die Home-Seite rechnet den Schnitt aus (calculateGradeAverage) und gibt ihn per Input herein.
 // TODO: "0,2 besser als letztes Semester" ergaenzen; dafuer muesste jeder Versuch ueber enrollmentId einem Semester zugeordnet werden.
 @Component({
   imports: [MatCardModule, MatProgressSpinnerModule],

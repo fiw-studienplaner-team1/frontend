@@ -2,14 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Dashboard } from './dashboard';
+import { Home } from './home';
 import { User } from '../../models/user';
 import { Module } from '../../models/module';
 import { ModuleExamOverview } from '../../models/exam-attempt';
 import { SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { API_URL } from '../../services/api.config';
 
-// Die vier Anfragen, die das Dashboard beim Oeffnen stellt
+// Die vier Anfragen, die die Home-Seite beim Oeffnen stellt
 const USER_URL = `${API_URL}/users/me`;
 const MODULES_URL = `${API_URL}/modules`;
 const OVERVIEWS_URL = `${API_URL}/exam-attempts/by-module`;
@@ -97,8 +97,8 @@ const PLANS: SemesterPlan[] = [
   plan(12, 'SoSe 2026'),
 ];
 
-describe('Dashboard', () => {
-  let fixture: ComponentFixture<Dashboard>;
+describe('Home', () => {
+  let fixture: ComponentFixture<Home>;
   let httpMock: HttpTestingController;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -113,10 +113,10 @@ describe('Dashboard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [Dashboard],
+      imports: [Home],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
-    fixture = TestBed.createComponent(Dashboard);
+    fixture = TestBed.createComponent(Home);
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // startet ngOnInit und damit alle Anfragen
   });
@@ -169,11 +169,11 @@ describe('Dashboard', () => {
     httpMock.expectOne(USER_URL).flush(LEA);
     flushStats();
 
-    const dashboard = fixture.componentInstance;
-    expect(dashboard.statsStatus()).toBe('ok');
-    expect(dashboard.completedModules()).toBe(1); // nur B11
-    expect(dashboard.earnedEcts()).toBe(6); // ECTS von B11
-    expect(dashboard.gradeAverage()).toBe(2.3); // 5,0 aus dem ersten Versuch zaehlt nicht
+    const home = fixture.componentInstance;
+    expect(home.statsStatus()).toBe('ok');
+    expect(home.completedModules()).toBe(1); // nur B11
+    expect(home.earnedEcts()).toBe(6); // ECTS von B11
+    expect(home.gradeAverage()).toBe(2.3); // 5,0 aus dem ersten Versuch zaehlt nicht
   });
 
   it('sollte die Werte in den Kacheln anzeigen', () => {

@@ -4,7 +4,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TOTAL_ECTS } from '../../../models/study-progress';
 
 // Kachel "ECTS-Punkte" auf der Startseite: erreichte ECTS von 180 mit Fortschrittsbalken.
-// Reine Anzeige: Das Dashboard rechnet die ECTS aus (calculateEarnedEcts) und gibt sie per Input herein.
+// Reine Anzeige: Die Home-Seite rechnet die ECTS aus (calculateEarnedEcts) und gibt sie per Input herein.
 @Component({
   imports: [MatCardModule, MatProgressBarModule],
   selector: 'app-ects-card',
