@@ -39,6 +39,7 @@ export interface ConfirmDialogData {
   imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.css',
 })
 
 export class ConfirmDialog {
@@ -52,7 +53,7 @@ export class ConfirmService {
 
   confirm(data: ConfirmDialogData): Observable<boolean> {
     return this.dialog
-      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '400px' })
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '480px' })
       .afterClosed()
       .pipe(map((result) => result === true));
   }

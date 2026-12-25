@@ -101,6 +101,22 @@ describe('EnrollButton', () => {
     expect(button().disabled).toBe(true);
   });
 
+  it('zaehlt eine Belegung mit Pruefungsversuch nicht als eingeplant (Wiederholung)', () => {
+    const planMitVersuch = { ...testPlan, modules: [{ moduleId: 1, hasExamAttempt: true }] } as unknown as SemesterPlan;
+    fixture.componentRef.setInput('semesterPlans', [planMitVersuch]);
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Einplanen');
+  });
+
+  it('zeigt "Bestanden" und ist deaktiviert, wenn das Modul bestanden ist', () => {
+    fixture.componentRef.setInput('passed', true);
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Bestanden');
+    expect(button().disabled).toBe(true);
+  });
+
   it('bietet einem WiSe-Modul nur Wintersemester an', () => {
     fixture.componentRef.setInput('semesterPlans', [testPlan, testPlanSoSe, testPlanWiSe2]);
     fixture.detectChanges();

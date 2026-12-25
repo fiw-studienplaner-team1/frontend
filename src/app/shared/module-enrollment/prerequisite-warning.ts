@@ -18,10 +18,8 @@ const isSameSemesterAllowed = (mode: PrerequisiteMode) => mode === 'NOTWENDIG_AB
 // - sonst mindestens eine empfohlene Voraussetzung offen: softer Dialog ohne Checkbox
 // - alles erfuellt: null (kein Dialog, direkt einplanen)
 // Solange notwendige ECTS offen sind, werden empfohlene ECTS nicht aufgefuehrt (sonst zwei fast gleiche ECTS-Zeilen).
-// Bei der Bachelorarbeit erklaert ein Satz oben im Dialog die ECTS samt Antrag, dann gibt es keine ECTS-Zeilen.
 export function buildPrerequisiteWarning(moduleName: string, result: AllPrerequisitesOfModule): ConfirmDialogData | null {
-  const thesisMessage = getThesisMessage(moduleName, result);
-  const ects = thesisMessage ? [] : result.ectsPrerequisites;
+  const ects = getDisplayedEcts(result);
 
   const requiredEcts = openLines(ects, isRequired, ectsLine);
   const required = [...openLines(result.modulePrerequisites, isRequired, moduleLine), ...requiredEcts];
@@ -29,20 +27,19 @@ export function buildPrerequisiteWarning(moduleName: string, result: AllPrerequi
     ...openLines(result.modulePrerequisites, isRecommended, moduleLine),
     ...(requiredEcts.length > 0 ? [] : openLines(ects, isRecommended, ectsLine)),
   ];
-  const hasOpenRequired = [...result.modulePrerequisites, ...result.ectsPrerequisites]
-    .some((p) => !p.fulfilled && isRequired(p.prerequisiteMode));
+  const hasOpenRequired = [...result.modulePrerequisites, ...ects].some((p) => !p.fulfilled && isRequired(p.prerequisiteMode));
 
-  const base = { message: thesisMessage, confirmText: 'Trotzdem einplanen', cancelText: 'Abbrechen' };
+  const base = { confirmText: 'Trotzdem einplanen', cancelText: 'Abbrechen' };
   if (hasOpenRequired) {
     return {
       ...base,
       title: 'Notwendige Voraussetzungen nicht erfüllt',
       sections: toSections([`Für ${moduleName} fehlt dir noch:`, required], ['Außerdem empfohlen:', recommended]),
-      acknowledgeText: 'Ich weiß, dass ich das Modul so nicht belegen kann, und möchte es trotzdem einplanen.',
+      acknowledgeText: 'Trotz fehlender notwendiger Voraussetzungen einplanen',
       confirmStyle: 'danger',
     };
   }
-  if (recommended.length > 0 || thesisMessage) {
+  if (recommended.length > 0) {
     return {
       ...base,
       title: 'Empfohlene Voraussetzungen nicht erfüllt',
@@ -54,15 +51,22 @@ export function buildPrerequisiteWarning(moduleName: string, result: AllPrerequi
   return null;
 }
 
-// Satz zu den ECTS der Bachelorarbeit, undefined bei anderen Modulen oder wenn die empfohlenen ECTS erreicht sind
-function getThesisMessage(moduleName: string, result: AllPrerequisitesOfModule): string | undefined {
+// ECTS-Voraussetzung mit optionalem Tooltip-Text
+type DisplayedEcts = EctsPrerequisite & { info?: string };
+
+// Bachelorarbeit: nur eine ECTS-Zeile mit der regulaeren Grenze, die Grenze mit Antrag steht im Tooltip.
+// Die Zeile ist notwendig, solange auch die Grenze mit Antrag noch offen ist, sonst empfohlen.
+function getDisplayedEcts(result: AllPrerequisitesOfModule): DisplayedEcts[] {
   const regular = result.ectsPrerequisites.find((e) => isRecommended(e.prerequisiteMode));
   const withApplication = result.ectsPrerequisites.find((e) => isRequired(e.prerequisiteMode));
-  if (result.moduleNumber !== BACHELOR_THESIS_MODULE_NUMBER || !regular || regular.fulfilled || !withApplication) {
-    return undefined;
+  if (result.moduleNumber !== BACHELOR_THESIS_MODULE_NUMBER || !regular || !withApplication) {
+    return result.ectsPrerequisites;
   }
-  return `Für ${moduleName} brauchst du ${regular.minimumEcts} ECTS, in deinem Plan sind es bis dahin ${regular.achievedEcts}. `
-    + `Auf Antrag beim Prüfungsausschuss kannst du das Modul auch schon ab ${withApplication.minimumEcts} ECTS belegen.`;
+  return [{
+    ...regular,
+    prerequisiteMode: withApplication.fulfilled ? regular.prerequisiteMode : withApplication.prerequisiteMode,
+    info: `Auf Antrag beim Prüfungsausschuss reichen ${withApplication.minimumEcts} ECTS.`,
+  }];
 }
 
 // Offene Voraussetzungen eines Blocks als Aufzaehlungszeilen
@@ -87,7 +91,7 @@ function moduleLine(module: PredecessorModule): ConfirmDialogItem {
 }
 
 // Bei "im selben Semester erlaubt" zaehlen die ECTS dieses Semesters mit
-function ectsLine(ects: EctsPrerequisite): ConfirmDialogItem {
+function ectsLine(ects: DisplayedEcts): ConfirmDialogItem {
   const plan = isSameSemesterAllowed(ects.prerequisiteMode) ? 'mit diesem Semester' : 'bis dahin';
-  return { text: `mindestens ${ects.minimumEcts} ECTS (in deinem Plan ${plan}: ${ects.achievedEcts})` };
+  return { text: `mindestens ${ects.minimumEcts} ECTS (in deinem Plan ${plan}: ${ects.achievedEcts})`, info: ects.info };
 }

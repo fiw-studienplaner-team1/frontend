@@ -9,6 +9,8 @@ import { ModulePrerequisites } from './module-prerequisites/module-prerequisites
 import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { SemesterPlan } from '../../models/semester-plan';
+import { ExamAttemptApi } from '../../services/exam-attempt-api';
+import { ModuleExamOverview } from '../../models/exam-attempt';
 import { EnrollButton } from '../../shared/enroll-button/enroll-button';
 import { BackButton } from '../../shared/back-button/back-button';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,12 +27,18 @@ export class ModuleDetail implements OnInit {
   private readonly router = inject(Router);
   private readonly moduleApi = inject(ModuleApi);
   private readonly semesterPlanApi = inject(SemesterPlanApi);
+  private readonly examAttemptApi = inject(ExamAttemptApi);
   private readonly destroyRef = inject(DestroyRef);
 
   semesterPlans = signal<SemesterPlan[]>([]);
   status = signal<LoadStatus | 'not-found'>('loading');
   module = signal<Module | null>(null);
   moduleDescription = signal<ModuleDescription | null>(null);
+  examOverviews = signal<ModuleExamOverview[]>([]);
+
+  // Fuer den EnrollButton: Ein bestandenes Modul zeigt "Bestanden" statt "Einplanen"
+  isPassed = computed(() =>
+    this.examOverviews().some((o) => o.moduleNumber === this.module()?.moduleNumber && o.moduleExamStatus === 'BESTANDEN'));
 
   readonly typeLabel = MODULE_TYPE_LABEL;
   readonly cycleLabel = CYCLE_LABEL;
@@ -71,6 +79,15 @@ export class ModuleDetail implements OnInit {
         }
       });
     this.loadSemesterPlans();
+    this.loadExamOverviews();
+  }
+
+  // Bei einem Fehler bleibt die Liste leer: Dann zeigt der Button wie bisher "Einplanen" bzw. "Eingeplant in ..."
+  private loadExamOverviews(): void {
+    this.examAttemptApi.getAllExamAttemptsByModule().subscribe({
+      next: (data) => this.examOverviews.set(data),
+      error: () => {},
+    });
   }
 
   private loadModule(id: number, slug: string | null): void {

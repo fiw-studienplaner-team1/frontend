@@ -2,7 +2,7 @@
 
 <mat-dialog-content>
   @if (data.message) {
-    {{ data.message }}
+    <p>{{ data.message }}</p>
   }
 
   @for (section of data.sections ?? []; track section.heading) {

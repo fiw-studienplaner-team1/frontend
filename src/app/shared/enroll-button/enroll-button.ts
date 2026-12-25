@@ -28,8 +28,14 @@ export class EnrollButton {
   assignableSemesterPlans = computed(() =>
     this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(this.module().cycle, plan.semesterLabel)));
 
+  // true: zeigt "Bestanden" statt "Einplanen". Ob bestanden, weiss nur die Seite (aus den Pruefungsversuchen).
+  passed = input(false);
+
+  // Semester einer Belegung ohne Pruefungsversuch. Eine Belegung mit Versuch zaehlt nicht:
+  // Nach dem Nichtbestehen soll man das Modul wieder einplanen koennen.
   enrolledSemesterPlan = computed(() =>
-    this.semesterPlans().find((plan) => plan.modules.some((enrollment) => enrollment.moduleId === this.module().id)));
+    this.semesterPlans().find((plan) =>
+      plan.modules.some((enrollment) => enrollment.moduleId === this.module().id && !enrollment.hasExamAttempt)));
 
   isSelectable(plan: SemesterPlan): boolean {
     return isSelectableSemesterPlan(plan);

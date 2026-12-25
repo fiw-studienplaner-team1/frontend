@@ -51,7 +51,7 @@ describe('buildPrerequisiteWarning', () => {
     expect(warning).toEqual({
       title: 'Notwendige Voraussetzungen nicht erfüllt',
       sections: [{ heading: 'Für Mathe 3 fehlt dir noch:', items: [zeile('Mathe 2')] }],
-      acknowledgeText: 'Ich weiß, dass ich das Modul so nicht belegen kann, und möchte es trotzdem einplanen.',
+      acknowledgeText: 'Trotz fehlender notwendiger Voraussetzungen einplanen',
       confirmText: 'Trotzdem einplanen',
       cancelText: 'Abbrechen',
       confirmStyle: 'danger',
@@ -152,15 +152,16 @@ describe('buildPrerequisiteWarning', () => {
   });
 
   describe('Bachelorarbeit (B66)', () => {
-    const thesisMessage = (achievedEcts: number) =>
-      `Für Bachelorarbeit brauchst du 151 ECTS, in deinem Plan sind es bis dahin ${achievedEcts}. `
-      + 'Auf Antrag beim Prüfungsausschuss kannst du das Modul auch schon ab 141 ECTS belegen.';
+    // Eine ECTS-Zeile mit der regulaeren Grenze, die Grenze mit Antrag steht im Tooltip
+    const ectsZeileBa = (achievedEcts: number) => ({
+      text: `mindestens 151 ECTS (in deinem Plan bis dahin: ${achievedEcts})`,
+      info: 'Auf Antrag beim Prüfungsausschuss reichen 141 ECTS.',
+    });
 
-    it.each([141, 145, 150])('zeigt mit %i ECTS den soften Dialog mit dem Hinweis auf den Antrag', (achievedEcts) => {
+    it.each([141, 145, 150])('zeigt mit %i ECTS den soften Dialog mit dem Antrag im Tooltip', (achievedEcts) => {
       expect(buildPrerequisiteWarning('Bachelorarbeit', bachelorarbeit(achievedEcts))).toEqual({
         title: 'Empfohlene Voraussetzungen nicht erfüllt',
-        message: thesisMessage(achievedEcts),
-        sections: [],
+        sections: [{ heading: 'Für Bachelorarbeit wird empfohlen:', items: [ectsZeileBa(achievedEcts)] }],
         note: 'Du kannst das Modul trotzdem einplanen.',
         confirmText: 'Trotzdem einplanen',
         cancelText: 'Abbrechen',
@@ -168,22 +169,15 @@ describe('buildPrerequisiteWarning', () => {
       });
     });
 
-    it('zeigt unter 141 ECTS den strengen Dialog mit demselben Hinweis statt der ECTS-Zeile', () => {
+    it('zeigt unter 141 ECTS dieselbe Zeile im strengen Dialog', () => {
       const warning = buildPrerequisiteWarning('Bachelorarbeit', bachelorarbeit(140));
 
       expect(warning?.title).toBe('Notwendige Voraussetzungen nicht erfüllt');
-      expect(warning?.message).toBe(thesisMessage(140));
-      expect(warning?.sections).toEqual([]);
+      expect(warning?.sections).toEqual([{ heading: 'Für Bachelorarbeit fehlt dir noch:', items: [ectsZeileBa(140)] }]);
     });
 
     it('zeigt ab 151 ECTS keinen Dialog', () => {
       expect(buildPrerequisiteWarning('Bachelorarbeit', bachelorarbeit(151))).toBeNull();
-    });
-
-    it('listet offene empfohlene Module weiter auf', () => {
-      const warning = buildPrerequisiteWarning('Bachelorarbeit', bachelorarbeit(145, [modul('Mathe 1', 'EMPFOHLEN')]));
-
-      expect(warning?.sections).toEqual([{ heading: 'Für Bachelorarbeit wird empfohlen:', items: [zeile('Mathe 1')] }]);
     });
   });
 });
