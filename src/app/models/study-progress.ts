@@ -3,7 +3,7 @@
 // (GET /exam-attempts/by-module), dem Modulkatalog (GET /modules) und den Semesterplaenen (GET /semesterplans) berechnet.
 import { ModuleExamOverview } from './exam-attempt';
 import { Module } from './module';
-import { SemesterPlan } from './semester-plan';
+import { getSemesterOrder, SemesterPlan } from './semester-plan';
 
 // ---------- Semester-Leiste ----------
 
@@ -45,16 +45,16 @@ export function buildSemesterProgress(
   plans: SemesterPlan[],
   currentLabel: string,
 ): SemesterProgressItem[] {
-  // Position des aktuellen Semesters; -1, wenn es nicht in der Liste ist (dann sind alle "open").
-  // TODO: Ist das aktuelle Semester ein Urlaubssemester (herausgefiltert), stehen so auch vergangene Semester
-  //  auf "open". Besser zeitlich vergleichen, z. B. ueber die Position in der ungefilterten Liste.
-  const currentIndex = plans.findIndex((plan) => plan.semesterLabel === currentLabel);
+  // Zeitlich vergleichen statt ueber die Position in der Liste: Ist das aktuelle Semester ein
+  // Urlaubssemester, fehlt es in plans, und die frueheren Semester sollen trotzdem als vergangen gelten.
+  const currentOrder = getSemesterOrder(currentLabel);
 
   return plans.map((plan, index) => {
+    const planOrder = getSemesterOrder(plan.semesterLabel);
     let status: SemesterProgressStatus = 'open';
-    if (index < currentIndex) {
+    if (planOrder < currentOrder) {
       status = 'completed';
-    } else if (index === currentIndex) {
+    } else if (planOrder === currentOrder) {
       status = 'current';
     }
 

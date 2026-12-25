@@ -196,16 +196,26 @@ describe('buildSemesterProgress', () => {
 
   it('sollte mehr als 6 Semester liefern koennen', () => {
     const manyPlans = Array.from({ length: 9 }, (_, index) =>
-      plan(index + 1, `Semester ${index + 1}`),
+      plan(index + 1, `SoSe ${2026 + index}`),
     );
 
-    expect(buildSemesterProgress(manyPlans, 'Semester 9')).toHaveLength(9);
+    expect(buildSemesterProgress(manyPlans, 'SoSe 2034')).toHaveLength(9);
   });
 
-  it('sollte alle Semester auf open setzen, wenn das aktuelle nicht in der Liste ist', () => {
+  it('sollte alle Semester auf completed setzen, wenn das aktuelle nach allen Plaenen liegt', () => {
     const items = buildSemesterProgress(plans, 'WiSe 2030/31');
 
-    expect(items.every((item) => item.status === 'open')).toBe(true);
+    expect(items.every((item) => item.status === 'completed')).toBe(true);
+  });
+
+  it('sollte im Urlaubssemester fruehere Semester completed und spaetere open setzen', () => {
+    // SoSe 2026 ist ein Urlaubssemester und fehlt deshalb in der Liste
+    const withoutHoliday = [plans[0], plans[2], plans[3]];
+
+    const items = buildSemesterProgress(withoutHoliday, 'SoSe 2026');
+
+    expect(items.map((item) => item.status)).toEqual(['completed', 'open', 'open']);
+    expect(items.map((item) => item.semesterNumber)).toEqual([1, 2, 3]);
   });
 
   it('sollte eine leere Liste liefern, wenn es keine Plaene gibt', () => {

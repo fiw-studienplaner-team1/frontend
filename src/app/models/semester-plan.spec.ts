@@ -1,4 +1,9 @@
-import { getSemesterByDate, getSemesterLabel, getSemesterLabelByDate } from './semester-plan';
+import {
+  getSemesterByDate,
+  getSemesterLabel,
+  getSemesterLabelByDate,
+  getSemesterOrder,
+} from './semester-plan';
 
 describe('getSemesterLabelByDate', () => {
   // Monate in new Date zaehlen ab 0: 0 = Januar, 3 = April, 9 = Oktober
@@ -33,5 +38,13 @@ describe('getSemesterLabel', () => {
   it('formatiert Winter- und Sommersemester lesbar', () => {
     expect(getSemesterLabel('WISE', 2026)).toBe('WiSe 2026/27');
     expect(getSemesterLabel('SOSE', 2026)).toBe('SoSe 2026');
+  });
+});
+describe('getSemesterOrder', () => {
+  it('sollte Semester in zeitlicher Reihenfolge vergleichbar machen', () => {
+    const labels = ['WiSe 2025/26', 'SoSe 2026', 'WiSe 2026/27', 'SoSe 2027'];
+    const orders = labels.map(getSemesterOrder);
+
+    expect(orders).toEqual([20251, 20260, 20261, 20270]);
   });
 });
