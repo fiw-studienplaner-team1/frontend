@@ -58,7 +58,10 @@ mat-progress-bar {
   text-overflow: ellipsis;
 }
 
+/* position: relative haelt den Screenreader-Text (pi-sr-only, position absolute) in der Zeile.
+   Sonst ragt er aus der Kachel heraus und macht die ganze Seite breiter. */
 .term {
+  position: relative;
   color: var(--pi-muted);
 }
 
