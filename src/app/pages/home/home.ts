@@ -8,7 +8,7 @@ import {
 import { LoadStatus } from '../../models/load-status';
 import { PlanSemesterButton } from './plan-semester-button/plan-semester-button';
 import { WelcomeBanner } from './welcome-banner/welcome-banner';
-import { UserApi } from '../../services/user-api';
+import { CurrentUser } from '../../services/auth/current-user';
 import { ModuleApi } from '../../services/module-api';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleExamOverview } from '../../models/exam-attempt';
@@ -39,16 +39,19 @@ import { SemesterProgressCard } from './semester-progress-card/semester-progress
   templateUrl: './home.html',
 })
 export class Home implements OnInit {
-  // Backend-Aufrufe: GET /users/me, /modules, /exam-attempts/by-module und /semesterplans
-  private readonly userApi = inject(UserApi);
+  // Backend-Aufrufe: GET /modules, /exam-attempts/by-module und /semesterplans
   private readonly moduleApi = inject(ModuleApi);
   private readonly examAttemptApi = inject(ExamAttemptApi);
   private readonly semesterPlanApi = inject(SemesterPlanApi);
 
   // ---------- Geladene Daten (Signals, damit sich die Ansicht ohne zone.js aktualisiert) ----------
 
-  // Benutzername fuer "Hallo ...!" (UserResponseDTO.username), leer bis GET /users/me geantwortet hat
-  name = signal<string>('');
+  // Angemeldetes Konto; beim Oeffnen der Seite schon vom Role-Guard geladen (GET /users/me),
+  // deshalb hier kein eigener Aufruf
+  private readonly user = inject(CurrentUser).user;
+
+  // Benutzername fuer "Hallo ...!" (UserResponseDTO.username), leer ohne Konto
+  name = computed(() => this.user()?.username ?? '');
   // Modulkatalog (GET /modules), gebraucht fuer die ECTS der bestandenen Module
   modules = signal<Module[]>([]);
   // Pruefungsstand je Modul (GET /exam-attempts/by-module): Status und Versuche mit Noten
@@ -56,8 +59,6 @@ export class Home implements OnInit {
   // Alle Semesterplaene in zeitlicher Reihenfolge, inklusive Luecken (GET /semesterplans)
   semesterPlans = signal<SemesterPlan[]>([]);
 
-  // Ladezustand der Begruessung (GET /users/me)
-  status = signal<LoadStatus>('loading');
   // Ladezustand von Semester-Leiste und Kacheln (alle drei Aufrufe im forkJoin zusammen).
   // Das Template zeigt waehrend des Ladens und bei einem Fehler einen Hinweistext statt der Kacheln.
   statsStatus = signal<LoadStatus>('loading');
@@ -87,18 +88,8 @@ export class Home implements OnInit {
     buildSemesterProgress(this.countedSemesterPlans(), getSemesterLabelByDate(new Date())),
   );
 
-  // Beim Oeffnen der Seite alles laden
+  // Beim Oeffnen der Seite die Daten fuer Semester-Leiste und Kacheln laden
   ngOnInit() {
-    // Name fuer die Begruessung. Eigener Aufruf, damit "Hallo Lea!" nicht auf die anderen Daten warten muss
-    // und bei einem Fehler dort trotzdem erscheint.
-    this.userApi.getCurrentUser().subscribe({
-      next: (user) => {
-        this.name.set(user.username);
-        this.status.set('ok');
-      },
-      error: () => this.status.set('error'),
-    });
-
     // Daten fuer Semester-Leiste und Kacheln. forkJoin startet alle drei Aufrufe gleichzeitig und meldet sich
     // erst, wenn alle geantwortet haben; schlaegt einer fehl, landet alles im error-Zweig.
     forkJoin({
