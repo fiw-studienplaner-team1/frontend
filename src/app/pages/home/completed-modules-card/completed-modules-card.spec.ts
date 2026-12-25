@@ -24,6 +24,6 @@ describe('CompletedModulesCard', () => {
     fixture.componentRef.setInput('count', 0);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.value').textContent).toContain('0');
+    expect(fixture.nativeElement.querySelector('.pi-stat__value').textContent).toContain('0');
   });
 });

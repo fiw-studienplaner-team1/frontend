@@ -1,5 +1,10 @@
 /* Mobile First: zuerst das Handy-Layout, ab 700px das Desktop-Layout */
 
+/* Kacheln fuellen ihre Rasterzelle, damit alle gleich hoch sind */
+.tiles > * {
+  display: block;
+}
+
 /* Handy: zwei Spalten */
 .tiles {
   display: grid;

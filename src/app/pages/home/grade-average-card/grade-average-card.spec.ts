@@ -5,7 +5,7 @@ describe('GradeAverageCard', () => {
   let fixture: ComponentFixture<GradeAverageCard>;
 
   const value = () =>
-    (fixture.nativeElement as HTMLElement).querySelector('.value')?.textContent?.trim();
+    (fixture.nativeElement as HTMLElement).querySelector('.pi-stat__value')?.textContent?.trim();
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [GradeAverageCard] });

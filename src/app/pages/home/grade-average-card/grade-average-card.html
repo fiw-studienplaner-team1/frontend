@@ -1,9 +1,7 @@
 <!-- Kachel "Notendurchschnitt": Schnitt als Zahl (Wert per input() von der Home-Seite).
-     Am Handy kuerzere Ueberschrift "Notenschnitt". -->
-<mat-card appearance="outlined">
-  <div class="text">
-    <h2 class="label">Noten<span class="desktop-only">durch</span>schnitt</h2>
-    <p class="value">{{ formattedAverage() }}</p>
-    <p class="hint">aus bestandenen Prüfungen</p>
-  </div>
+     Am Handy kuerzere Ueberschrift "Notenschnitt". Aussehen ueber die globalen pi-stat-Klassen aus planit.css. -->
+<mat-card appearance="outlined" class="pi-stat">
+  <h2 class="pi-stat__label">Noten<span class="pi-desktop-only">durch</span>schnitt</h2>
+  <p class="pi-stat__value">{{ formattedAverage() }}</p>
+  <p class="pi-stat__hint">aus bestandenen Prüfungen</p>
 </mat-card>
