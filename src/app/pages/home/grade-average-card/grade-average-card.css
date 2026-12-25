@@ -1,0 +1,11 @@
+/* Nur fuer diese Kachel, alles andere kommt aus pi-stat in planit.css */
+
+/* Zahl und Info-Button nebeneinander */
+.value-row {
+  display: flex;
+  align-items: center;
+}
+
+.info-button {
+  color: var(--pi-muted);
+}
