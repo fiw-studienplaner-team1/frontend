@@ -331,9 +331,17 @@ describe('SemesterPlanCard', () => {
       expect(buttonWithText('Verschieben')).toBeUndefined();
     });
 
-    it('deaktiviert "Entfernen" bei gesperrtem Semester', () => {
+    it('blendet "Entfernen" bei gesperrtem Semester aus', () => {
       setup(gesperrtesSemester);
-      expect(buttonWithText('Entfernen').disabled).toBe(true);
+      expect(buttonWithText('Entfernen')).toBeUndefined();
+    });
+
+    it('blendet "Verschieben" und "Entfernen" bei einer Belegung mit Pruefungsversuch aus und sperrt das Ziehen', () => {
+      setup({ ...semester1, modules: [{ ...belegungen[0], hasExamAttempt: true }] });
+
+      expect(buttonWithText('Verschieben')).toBeUndefined();
+      expect(buttonWithText('Entfernen')).toBeUndefined();
+      expect(element().querySelector('mat-list-item')!.classList).toContain('cdk-drag-disabled');
     });
 
     it('laesst gesperrte Zielsemester im Verschieben-Menue, zeigt sie aber deaktiviert mit Hinweis', () => {

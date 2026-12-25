@@ -3,11 +3,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { EnrollButton } from './enroll-button';
 import { Module } from '../../models/module';
 import { API_URL } from '../../services/api.config';
 import { SemesterPlan } from '../../models/semester-plan';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 
 const testModul: Module = {
   id: 1,
@@ -29,6 +31,13 @@ const testPlanWiSe2 = { id: 9, semesterLabel: 'WiSe 2027/28', modules: [] } as u
 // Luecke aus GET /semesterplans: Semester ohne Plan, deshalb id null
 const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [] } as unknown as SemesterPlan;
 
+// Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
+    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  }
+}
+
 describe('EnrollButton', () => {
   let fixture: ComponentFixture<EnrollButton>;
   let httpMock: HttpTestingController;
@@ -38,7 +47,12 @@ describe('EnrollButton', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [EnrollButton],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
+      ],
     });
     fixture = TestBed.createComponent(EnrollButton);
     httpMock = TestBed.inject(HttpTestingController);
@@ -84,6 +98,22 @@ describe('EnrollButton', () => {
     fixture.detectChanges();
 
     expect(button().textContent).toContain('Eingeplant in WiSe 2026/27');
+    expect(button().disabled).toBe(true);
+  });
+
+  it('zaehlt eine Belegung mit Pruefungsversuch nicht als eingeplant (Wiederholung)', () => {
+    const planMitVersuch = { ...testPlan, modules: [{ moduleId: 1, hasExamAttempt: true }] } as unknown as SemesterPlan;
+    fixture.componentRef.setInput('semesterPlans', [planMitVersuch]);
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Einplanen');
+  });
+
+  it('zeigt "Bestanden" und ist deaktiviert, wenn das Modul bestanden ist', () => {
+    fixture.componentRef.setInput('passed', true);
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Bestanden');
     expect(button().disabled).toBe(true);
   });
 

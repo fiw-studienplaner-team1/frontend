@@ -1,6 +1,9 @@
-import { Component, inject, Service } from '@angular/core';
+import { Component, inject, Service, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { map, Observable } from 'rxjs';
 
 // Allgemeiner Bestaetigungs-Dialog ("Bist du sicher?"), wiederverwendbar ueberall,
@@ -11,21 +14,37 @@ import { map, Observable } from 'rxjs';
 // result === true normalisiert das Ergebnis (undefined bei Escape/Backdrop-Klick -> false).
 
 // Daten, die beim Öffnen des Dialogs übergeben werden (siehe dialog.open(ConfirmDialog, { data: ... }))
+export interface ConfirmDialogItem {
+  text: string;
+  info?: string; // gesetzt: Info-Icon hinter dem Text, info steht im Tooltip
+}
+
+export interface ConfirmDialogSection {
+  heading: string;
+  items: ConfirmDialogItem[];
+}
+
 export interface ConfirmDialogData {
   title: string;
-  message: string;
+  message?: string; // Text oben im Dialog
+  sections?: ConfirmDialogSection[]; // je Abschnitt eine Ueberschrift mit Aufzaehlung, unter message
+  note?: string; // Text unter den Abschnitten
   confirmText?: string;
   cancelText?: string;
+  confirmStyle?: 'danger' | 'normal'; // ohne Angabe: 'danger' (roter Bestaetigen-Button)
+  acknowledgeText?: string; // gesetzt: Checkbox mit diesem Text, Bestaetigen erst nach Anhaken moeglich
 }
 
 @Component({
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule],
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.css',
 })
 
 export class ConfirmDialog {
   data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  acknowledged = signal(false); // Zustand der Checkbox (nur relevant, wenn acknowledgeText gesetzt ist)
 }
 
 @Service()
@@ -34,7 +53,7 @@ export class ConfirmService {
 
   confirm(data: ConfirmDialogData): Observable<boolean> {
     return this.dialog
-      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '400px' })
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '480px' })
       .afterClosed()
       .pipe(map((result) => result === true));
   }

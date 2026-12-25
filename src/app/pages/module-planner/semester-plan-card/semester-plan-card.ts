@@ -94,6 +94,12 @@ export class SemesterPlanCard {
   // gesperrten Semesterplan explizit, unabhaengig vom CDK-internen disabled-Handling.
   canEnterDropList = (): boolean => this.plan().id !== null && !this.plan().locked && this.plan().semesterPlanType !== 'URLAUB';
 
+  // Verschieben, Entfernen und Ziehen gehen nicht im gesperrten Semester und nicht mit Pruefungsversuch
+  // (das Backend lehnt beides mit 409 ab). Dann sind die Buttons ausgeblendet.
+  isEditable(enrollment: Enrollment): boolean {
+    return !this.plan().locked && !enrollment.hasExamAttempt;
+  }
+
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
   getModuleNumber(enrollment: Enrollment): string {
     return this.moduleById().get(enrollment.moduleId)?.moduleNumber ?? '';

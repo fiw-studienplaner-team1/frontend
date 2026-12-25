@@ -58,6 +58,12 @@ export function getMaxAttempts(overview: ModuleExamOverview): number | null {
     : overview.usedAttempts + overview.remainingAttempts;
 }
 
+// Noch ein Versuch moeglich: bisher kein Versuch oder noch nicht (endgueltig) bestanden.
+// Genutzt auf der Seite Pruefungsversuche und im Modulkatalog des Planers (Wiederholung einplanen).
+export function canAddAttempt(overview?: ModuleExamOverview): boolean {
+  return !overview || overview.moduleExamStatus === 'NOCH_NICHT_BESTANDEN';
+}
+
 // Bestanden bis einschliesslich 4,0. Nur fuer die Anzeige im Dialog, verbindlich entscheidet das Backend (Enum Grade).
 export function getStatusByGrade(grade: number): ExamStatus {
   return grade <= 4 ? 'BESTANDEN' : 'NICHT_BESTANDEN';

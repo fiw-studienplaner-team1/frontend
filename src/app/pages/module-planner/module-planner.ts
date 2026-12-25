@@ -5,6 +5,8 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
+import { ExamAttemptApi } from '../../services/exam-attempt-api';
+import { ModuleExamOverview, canAddAttempt } from '../../models/exam-attempt';
 import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
@@ -32,6 +34,7 @@ import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan
 export class ModulePlanner implements OnInit{
 private readonly semesterPlanApi = inject(SemesterPlanApi);
 private readonly moduleApi = inject(ModuleApi);
+private readonly examAttemptApi = inject(ExamAttemptApi);
 private readonly snackBar = inject(MatSnackBar);
 private readonly errorSnackbar = inject(ErrorSnackbar);
 private readonly moduleEnrollment = inject(ModuleEnrollment);
@@ -47,11 +50,19 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
 
-// IDs aller eingeplanten Module (ueber alle Semesterplaene).
-// Damit blendet der Modulkatalog bereits eingeplante Module aus.
-plannedModuleIds = computed(() => new Set(
-  this.semesterPlans().flatMap(plan => plan.modules.map(enrollment => enrollment.moduleId))
-));
+// Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
+examOverviews = signal<ModuleExamOverview[]>([]);
+
+// IDs der eingeplanten Module, die der Modulkatalog ausblendet.
+// Ausnahme Wiederholung: Haben alle Belegungen eines Moduls schon einen Versuch und ist noch einer moeglich,
+// steht es wieder im Katalog. Reinziehen legt dann eine neue Belegung an.
+plannedModuleIds = computed(() => {
+  const retakeModuleNumbers = new Set(this.examOverviews().filter((o) => canAddAttempt(o)).map((o) => o.moduleNumber));
+  return new Set(this.semesterPlans()
+    .flatMap(plan => plan.modules)
+    .filter(e => !e.hasExamAttempt || !retakeModuleNumbers.has(this.moduleById().get(e.moduleId)?.moduleNumber ?? ''))
+    .map(e => e.moduleId));
+});
 
 // Ordnet jeder Modul-ID ihr Modul aus dem Modulkatalog zu.
 // Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer
@@ -429,6 +440,15 @@ loadSemesterPlans(): void {
     });
 }
 
+// Versuche aendern sich im Planer nicht, deshalb nur einmal laden.
+// Bei einem Fehler bleibt die Liste leer: Dann blendet der Katalog wie bisher alle eingeplanten Module aus.
+loadExamOverviews(): void {
+  this.examAttemptApi.getAllExamAttemptsByModule().subscribe({
+    next: (data) => this.examOverviews.set(data),
+    error: () => {},
+  });
+}
+
 isCurrentSemester(plan: SemesterPlan): boolean {
   return plan.semesterLabel === this.currentSemesterLabel;
 }
@@ -436,5 +456,6 @@ isCurrentSemester(plan: SemesterPlan): boolean {
   ngOnInit(): void {
     this.loadModules();
     this.loadSemesterPlans();
+    this.loadExamOverviews();
   }
 }

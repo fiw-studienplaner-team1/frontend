@@ -101,6 +101,63 @@ describe('ConfirmDialog', () => {
 
     expect(dialogRefMock.closedWith).toEqual([false]);
   });
+
+  it('sollte Abschnitte als Überschrift mit Aufzählung und den Hinweistext anzeigen', () => {
+    const fixture = createComponent({
+      title: 'Titel',
+      sections: [{ heading: 'Für Mathe 3 fehlt dir noch:', items: [{ text: 'Mathe 2', info: 'Noch nicht eingeplant.' }, { text: 'mindestens 60 ECTS' }] }],
+      note: 'Du kannst das Modul trotzdem einplanen.',
+    });
+
+    const contentEl = fixture.debugElement.query(By.css('mat-dialog-content')).nativeElement as HTMLElement;
+    // Nur der Text der Zeile, ohne das Icon (dessen Inhalt "info" ist auch Text)
+    const items = fixture.debugElement.queryAll(By.css('li')).map(li => (li.nativeElement as HTMLElement).firstChild?.textContent?.trim());
+
+    expect(contentEl.textContent).toContain('Für Mathe 3 fehlt dir noch:');
+    expect(items).toEqual(['Mathe 2', 'mindestens 60 ECTS']);
+    // Info-Icon nur bei Zeilen mit info, der Text steht im Tooltip und fuer Screenreader im aria-label
+    const icons = fixture.debugElement.queryAll(By.css('li .info-icon'));
+    expect(icons.map(icon => icon.attributes['aria-label'])).toEqual(['Noch nicht eingeplant.']);
+    expect(contentEl.textContent).toContain('Du kannst das Modul trotzdem einplanen.');
+  });
+
+  it('sollte den Bestätigen-Button ohne Angabe rot und mit confirmStyle "normal" nicht rot anzeigen', () => {
+    const confirmButton = (fixture: ReturnType<typeof createComponent>) =>
+      fixture.debugElement.queryAll(By.css('button'))[1].nativeElement as HTMLButtonElement;
+
+    expect(confirmButton(createComponent({ title: 'Titel', message: 'Nachricht' })).classList).toContain('danger-button');
+
+    TestBed.resetTestingModule();
+    const normal = createComponent({ title: 'Titel', message: 'Nachricht', confirmStyle: 'normal' });
+    expect(confirmButton(normal).classList).not.toContain('danger-button');
+  });
+
+  it('sollte ohne acknowledgeText keine Checkbox anzeigen und Bestätigen erlauben', () => {
+    const fixture = createComponent({ title: 'Titel', message: 'Nachricht' });
+
+    const confirmButton = fixture.debugElement.queryAll(By.css('button'))[1].nativeElement as HTMLButtonElement;
+
+    expect(fixture.debugElement.query(By.css('mat-checkbox'))).toBeNull();
+    expect(confirmButton.disabled).toBe(false);
+  });
+
+  it('sollte mit acknowledgeText Bestätigen erst nach dem Anhaken der Checkbox erlauben', () => {
+    const fixture = createComponent({
+      title: 'Titel',
+      message: 'Nachricht',
+      acknowledgeText: 'Ich habe die Warnung gelesen.',
+    });
+    const confirmButton = () => fixture.debugElement.queryAll(By.css('button'))[1].nativeElement as HTMLButtonElement;
+    const checkbox = fixture.debugElement.query(By.css('mat-checkbox input')).nativeElement as HTMLInputElement;
+
+    expect(fixture.debugElement.query(By.css('mat-checkbox')).nativeElement.textContent).toContain('Ich habe die Warnung gelesen.');
+    expect(confirmButton().disabled).toBe(true);
+
+    checkbox.click();
+    fixture.detectChanges();
+
+    expect(confirmButton().disabled).toBe(false);
+  });
 });
 
 describe('ConfirmService', () => {

@@ -1,14 +1,49 @@
 <h2 mat-dialog-title>{{ data.title }}</h2>
 
 <mat-dialog-content>
-  {{ data.message }}
+  @if (data.message) {
+    <p>{{ data.message }}</p>
+  }
+
+  @for (section of data.sections ?? []; track section.heading) {
+    <p>{{ section.heading }}</p>
+    <ul>
+      @for (item of section.items; track item.text) {
+        <li>
+          {{ item.text }}
+          @if (item.info; as text) {
+            <mat-icon fontSet="material-symbols-outlined" class="info-icon" role="img" aria-hidden="false" tabindex="0"
+              [attr.aria-label]="text" [matTooltip]="text">info</mat-icon>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (data.note) {
+    <p>{{ data.note }}</p>
+  }
+
+  @if (data.acknowledgeText) {
+    <div>
+      <mat-checkbox [checked]="acknowledged()" (change)="acknowledged.set($event.checked)">
+        {{ data.acknowledgeText }}
+      </mat-checkbox>
+    </div>
+  }
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
   <button mat-stroked-button type="button" [mat-dialog-close]="false">
     {{ data.cancelText ?? 'Abbrechen' }}
   </button>
-  <button mat-flat-button type="button" class="danger-button" [mat-dialog-close]="true">
+  <button
+    mat-flat-button
+    type="button"
+    [class.danger-button]="(data.confirmStyle ?? 'danger') === 'danger'"
+    [disabled]="!!data.acknowledgeText && !acknowledged()"
+    [mat-dialog-close]="true"
+  >
     {{ data.confirmText ?? 'Entfernen' }}
   </button>
 </mat-dialog-actions>

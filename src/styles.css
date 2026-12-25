@@ -49,6 +49,14 @@ html {
   --mat-button-filled-label-text-color: #fff;
 }
 
+/* Info-Icon mit Tooltip (Seitenbanner, Bestaetigungsdialog) */
+.info-icon {
+  flex: none;
+  vertical-align: middle;
+  color: var(--pi-muted);
+  cursor: help;
+}
+
 /* Icon in Meldungen (pi-alert), dafuer gibt es in Material keinen Baustein */
 .pi-alert mat-icon {
   flex: none;
