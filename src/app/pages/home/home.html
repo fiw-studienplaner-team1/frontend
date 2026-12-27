@@ -4,11 +4,9 @@
   <!-- Semester-Leiste und Kacheln erst zeigen, wenn alle Daten da sind (statsStatus),
        damit waehrend des Ladens oder bei einem Fehler keine falschen Nullen erscheinen -->
   @if (statsStatus() === 'loading') {
-    <p class="status-text">Dein Studienstand wird geladen …</p>
+    <p>Dein Studienstand wird geladen …</p>
   } @else if (statsStatus() === 'error') {
-    <p class="status-text">
-      Dein Studienstand konnte nicht geladen werden. Bitte versuche es später erneut.
-    </p>
+    <p>Dein Studienstand konnte nicht geladen werden. Bitte versuche es später erneut.</p>
   } @else {
     <app-semester-progress-card [items]="semesterProgress()" />
 
