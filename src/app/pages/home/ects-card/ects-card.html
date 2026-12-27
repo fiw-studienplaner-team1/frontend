@@ -1,0 +1,15 @@
+<!-- Kachel "ECTS-Punkte": erreichte ECTS von 180 mit Fortschrittsbalken (Werte per input() von der Home-Seite).
+     Am Handy kuerzere Ueberschrift "ECTS" und ohne Prozent-Text. Aussehen ueber die globalen pi-stat-Klassen
+     aus planit.css, hier nur noch der Balken. -->
+<mat-card appearance="outlined" class="pi-stat">
+  <h2 class="pi-stat__label">ECTS<span class="pi-desktop-only">-Punkte</span></h2>
+  <p class="pi-stat__value">
+    {{ earnedEcts() }} <span class="pi-stat__unit">/ {{ totalEcts }}</span>
+  </p>
+  <mat-progress-bar
+    mode="determinate"
+    [value]="percent()"
+    [attr.aria-label]="percent() + ' % des Studiums geschafft'"
+  />
+  <p class="pi-stat__hint pi-desktop-only">{{ percent() }} % deines Studiums geschafft</p>
+</mat-card>

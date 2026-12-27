@@ -1,0 +1,11 @@
+/* Nur fuer diese Kachel, alles andere kommt aus pi-stat in planit.css */
+
+/* Balken in planIT-Farben ueber die Material-Variablen, mit runden Enden */
+mat-progress-bar {
+  --mat-progress-bar-active-indicator-color: var(--pi-chart-1);
+  --mat-progress-bar-track-color: var(--pi-chart-track);
+  --mat-progress-bar-track-height: 8px;
+  --mat-progress-bar-active-indicator-height: 8px;
+  border-radius: var(--pi-radius-pill);
+  margin: 4px 0;
+}

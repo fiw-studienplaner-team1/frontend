@@ -1,0 +1,48 @@
+<!-- Semester-Leiste: ein Balken pro Fachsemester mit zwei Textzeilen darunter.
+     Desktop: "Sem. 5 · WiSe 26/27" und "jetzt · 24 belegt"; Handy kurz: "Sem. 5" und "jetzt".
+     TODO: Beim Laden zum aktuellen Semester scrollen, wenn es ausserhalb des sichtbaren Bereichs liegt. -->
+<mat-card appearance="outlined">
+  <section [attr.aria-label]="ariaLabel()">
+    <ul class="track">
+      @for (item of items(); track item.semesterNumber) {
+        <li
+          class="semester"
+          [class]="item.status"
+          [attr.aria-current]="item.status === 'current' ? 'step' : null"
+        >
+          <mat-progress-bar mode="determinate" [value]="item.progressPercent" aria-hidden="true" />
+
+          <span class="term">
+            <strong>Sem. {{ item.semesterNumber }}</strong>
+            <span class="desktop-only"> · {{ getShortSemesterLabel(item.termLabel) }}</span>
+            <span class="pi-sr-only">, {{ statusLabel[item.status] }}</span>
+          </span>
+
+          <!-- Zweite Zeile je nach Status -->
+          @switch (item.status) {
+            @case ('completed') {
+              <span class="info">
+                <strong>{{ item.ects }}<span class="desktop-only"> ECTS</span></strong>
+              </span>
+            }
+            @case ('current') {
+              <span class="info current-text">
+                <strong
+                  >jetzt<span class="desktop-only"> · {{ item.ects }} belegt</span></strong
+                >
+              </span>
+            }
+            @case ('open') {
+              <span class="info">
+                {{ item.ects }} <span class="desktop-only">ECTS geplant</span
+                ><span class="mobile-only">gepl.</span>
+              </span>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="empty">Noch keine Semester geplant.</li>
+      }
+    </ul>
+  </section>
+</mat-card>

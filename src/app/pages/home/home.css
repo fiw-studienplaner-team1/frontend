@@ -1,0 +1,40 @@
+/* Mobile First: zuerst das Handy-Layout, ab 700px das Desktop-Layout */
+
+/* Kacheln fuellen ihre Rasterzelle, damit alle gleich hoch sind */
+.tiles > * {
+  display: block;
+}
+
+/* Handy: zwei Spalten */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pi-space-3);
+}
+
+/* Handy: "Abgeschlossen" geht ueber beide Spalten */
+.wide-on-mobile {
+  grid-column: 1 / -1;
+}
+
+/* Handy: breiter Button unter den Kacheln */
+.mobile-only {
+  display: block;
+}
+
+@media (min-width: 700px) {
+  /* Desktop: drei Kacheln nebeneinander */
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--pi-space-4);
+  }
+
+  .wide-on-mobile {
+    grid-column: auto;
+  }
+
+  /* Desktop: Button steht im Banner, hier ausblenden */
+  .mobile-only {
+    display: none;
+  }
+}
