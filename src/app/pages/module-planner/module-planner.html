@@ -47,19 +47,15 @@
                         (toggleLocked)="toggleLocked(plan)"
                         (setSemesterPlanType)="setSemesterPlanType(plan, $event)"/>
                 } @empty {
-                    <!-- Leerer Modulplan: gestrichelte Kachel mit Buttons fuer 6 Semester auf einmal oder ein einzelnes Semester -->
+                    <!-- Leerer Modulplan: Startplaene legt die Seite beim ersten Laden selbst an.
+                         Die Kachel erscheint nur, wenn danach alle Semester geloescht wurden. -->
                     <mat-card appearance="outlined" class="semester-plan-placeholder">
                         <mat-card-content>
                             <p>Dein Modulplan ist noch leer</p>
-                            <div class="semester-plan-placeholder-actions">
-                                <button mat-flat-button (click)="createSemesterPlans()" [disabled]="isCreatingSemesterPlan()">
-                                    6 Semester anlegen
-                                </button>
-                                <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
-                                    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
-                                    Semester hinzufügen
-                                </button>
-                            </div>
+                            <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
+                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                                Semester hinzufügen
+                            </button>
                         </mat-card-content>
                     </mat-card>
                 }

@@ -24,6 +24,12 @@ export class SemesterPlanApi {
         return this.http.post<SemesterPlan>(`${this.baseUrl}/semesterplans`, null);
     }
 
+    // Legt die Semesterplaene ab dem Startsemester der Studentin an (mindestens 6) und liefert danach ALLE Plaene.
+    // Nur aufrufen, wenn sie noch keinen Plan hat: Sonst entstehen auch bewusst geloeschte Plaene neu.
+    createStartPlans(): Observable<SemesterPlan[]> {
+        return this.http.post<SemesterPlan[]>(`${this.baseUrl}/semesterplans/start-plans`, null);
+    }
+
     // Entfernt einen Semesterplan. Das Backend antwortet mit 409, wenn noch Module eingeplant sind.
     deleteSemesterPlanById(planId: number): Observable<void> {
         return this.http.delete<void>(`${this.baseUrl}/semesterplans/${planId}`);

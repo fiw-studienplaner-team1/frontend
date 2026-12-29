@@ -13,7 +13,7 @@ import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, range, from, map, Observable, of } from 'rxjs';
+import { concatMap, filter, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
@@ -49,6 +49,11 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // true, solange ein neues Semester angelegt wird: sperrt den Button, damit ein
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
+
+// true, sobald die Startplaene einmal angefragt wurden. Wird bewusst nicht zurueckgesetzt:
+// So wird hoechstens einmal pro Seitenbesuch angelegt, auch wenn loadSemesterPlans() oefter laeuft.
+// Loescht die Studentin danach alle Semester, kommen sie nicht sofort wieder.
+private startPlansRequested = false;
 
 // Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
 examOverviews = signal<ModuleExamOverview[]>([]);
@@ -175,33 +180,6 @@ createSemesterPlan(): void {
       this.errorSnackbar.showError(err, 'Semester konnte nicht hinzugefügt werden.');
     },
   });
-}
-
-// TODO: Entfernen, sobald das Backend mehrere Semester auf einmal anlegen kann (dann ein Aufruf statt 6).
-// TODO: Anzahl spaeter aus der Regelstudienzeit ableiten statt fest 6.
-private readonly semesterPlanCount = 6;
-
-// Legt im leeren Modulplan mehrere Semester ab dem aktuellen Semester an.
-// Nacheinander statt parallel, sonst(409).
-createSemesterPlans(): void {
-  this.isCreatingSemesterPlan.set(true);
-  range(0, this.semesterPlanCount)
-    .pipe(concatMap(() => this.semesterPlanApi.createSemesterPlan()))
-    .subscribe({
-      complete: () => {
-        this.snackBar.open(`${this.semesterPlanCount} Semester wurden hinzugefügt.`, 'OK', {
-          duration: 3000,
-        });
-        this.isCreatingSemesterPlan.set(false);
-        this.loadSemesterPlans();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.isCreatingSemesterPlan.set(false);
-        this.errorSnackbar.showError(err, 'Nicht alle Semester konnten hinzugefügt werden.');
-        // Bereits angelegte Semester trotzdem anzeigen
-        this.loadSemesterPlans();
-      },
-    });
 }
 
 // Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
@@ -430,14 +408,40 @@ loadModules(): void {
   });
 }
 
+// Laedt die Semesterplaene. Hat die Studentin noch keinen, werden einmalig die Startplaene angelegt.
 loadSemesterPlans(): void {
   this.semesterPlanApi.getAllSemesterPlans().subscribe ({
       next: (data) => {
+        if (data.length === 0 && !this.startPlansRequested) {
+          this.createStartPlans();
+          return; // Status bleibt 'loading', bis die Startplaene da sind
+        }
         this.semesterPlans.set(data);
         this.semesterPlansLoadStatus.set('ok');
       },
       error: ()=> this.semesterPlansLoadStatus.set('error')
     });
+}
+
+// Legt die Plaene ab dem Startsemester an. Die Antwort enthaelt schon alle Plaene, deshalb kein Neuladen.
+private createStartPlans(): void {
+  this.startPlansRequested = true; // vor dem Aufruf setzen, damit ein zweiter Aufruf gar nicht erst startet
+  this.semesterPlanApi.createStartPlans().subscribe({
+    next: (plans) => {
+      this.semesterPlans.set(plans);
+      this.semesterPlansLoadStatus.set('ok');
+      if (plans.length > 0) {
+        this.snackBar.open(`Deine Semesterpläne ab ${plans[0].semesterLabel} wurden angelegt.`, 'OK', {
+          duration: 3000,
+        });
+      }
+    },
+    // z. B. 404, wenn das Konto kein Studierendenprofil hat
+    error: (err: HttpErrorResponse) => {
+      this.semesterPlansLoadStatus.set('error');
+      this.errorSnackbar.showError(err, 'Deine Semesterpläne konnten nicht angelegt werden.');
+    },
+  });
 }
 
 // Versuche aendern sich im Planer nicht, deshalb nur einmal laden.

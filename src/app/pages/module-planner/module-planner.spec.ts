@@ -131,14 +131,17 @@ class FakeApi {
   deleteSemesterPlan$: Observable<void> = of(undefined);
   deleteSemesterPlanCalls: number[] = []; // [planId]
 
-    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer createSemesterPlans)
-
   createSemesterPlan() {
     this.createSemesterPlanCalls++;
-    if (this.createSemesterPlanCalls === this.createSemesterPlanFailsAtCall) {
-      return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
-    }
     return this.createSemesterPlan$;
+  }
+
+  // Startplaene: liefert wie das Backend danach alle Plaene
+  createStartPlans$: Observable<SemesterPlan[]> = of(plaene);
+  createStartPlansCalls = 0;
+  createStartPlans() {
+    this.createStartPlansCalls++;
+    return this.createStartPlans$;
   }
   deleteSemesterPlanById(planId: number) {
     this.deleteSemesterPlanCalls.push(planId);
@@ -641,66 +644,70 @@ describe('ModulePlanner', () => {
       expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
-    it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
-      const { fixture } = setup((a) => { a.plans$ = of([]); });
+    it('zeigt die Kachel "Dein Modulplan ist noch leer", wenn auch die Startplaene leer sind', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = of([]); });
+      fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
     });
 
-        it('createSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
-      const { component } = setup();
-      const vorher = api.semesterPlanLoads;
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(6);
-      expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
-      expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isCreatingSemesterPlan()).toBe(false);
-    });
-
-    it('createSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
-      // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
-      const { component } = setup((a) => { a.createSemesterPlan$ = NEVER; });
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(1);
-      expect(component.isCreatingSemesterPlan()).toBe(true);
-    });
-
-    it('createSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
-      const { component } = setup((a) => { a.createSemesterPlanFailsAtCall = 4; });
-      const vorher = api.semesterPlanLoads;
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(4);
-      expect(snack.messages).toEqual(['Semester gibt es schon']);
-      expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isCreatingSemesterPlan()).toBe(false);
-    });
-
-    it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
-      const { fixture } = setup((a) => { a.plans$ = of([]); });
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
-      const button = buttons.find((b) => b.textContent?.includes('6 Semester anlegen'));
-
-      button!.click();
-
-      expect(api.createSemesterPlanCalls).toBe(6);
-    });
-
-    it('sperrt die Buttons in der leeren Kachel, solange Semester angelegt werden', () => {
+    it('sperrt den Button in der leeren Kachel, solange ein Semester angelegt wird', () => {
       const { fixture, component } = setup((a) => {
         a.plans$ = of([]);
+        a.createStartPlans$ = of([]);
         a.createSemesterPlan$ = NEVER;
       });
 
-      component.createSemesterPlans();
+      component.createSemesterPlan();
       fixture.detectChanges();
 
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
-      expect(buttons.every((b) => b.disabled)).toBe(true);
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector('.semester-plan-placeholder button');
+      expect(button.disabled).toBe(true);
+    });
+  });
+
+  describe('Startplaene', () => {
+    it('legt ohne Plaene einmal die Startplaene an und zeigt sie', () => {
+      const { component, fixture } = setup((a) => { a.plans$ = of([]); });
+      fixture.detectChanges();
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual(plaene);
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual(['Deine Semesterpläne ab Semester 1 wurden angelegt.']);
+      expect(fixture.nativeElement.textContent).toContain('Semester 2');
+    });
+
+    it('legt keine Startplaene an, wenn es schon Plaene gibt', () => {
+      setup();
+
+      expect(api.createStartPlansCalls).toBe(0);
+    });
+
+    it('zeigt den Fehlerzustand und die Meldung, wenn das Anlegen scheitert', () => {
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([]);
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Kein Studierendenprofil' } }));
+      });
+      fixture.detectChanges();
+
+      expect(component.semesterPlansLoadStatus()).toBe('error');
+      expect(snack.messages).toEqual(['Kein Studierendenprofil']);
+      expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
+    });
+
+    it('bleibt beim Laden, solange die Startplaene angelegt werden', () => {
+      const { component } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = NEVER; });
+
+      expect(component.semesterPlansLoadStatus()).toBe('loading');
+    });
+
+    it('legt hoechstens einmal pro Seitenbesuch an, auch wenn spaeter alle Semester geloescht sind', () => {
+      const { component } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = of([]); });
+
+      component.loadSemesterPlans(); // z. B. nach dem Loeschen des letzten Semesters
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual([]);
     });
   });
 
