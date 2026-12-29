@@ -6,6 +6,9 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { Module } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../models/prerequisite';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 import { ModuleEnrollment } from './module-enrollment';
 
 // Stil an das Projekt angelehnt (siehe error-snackbar.spec.ts): eigene Fake-Klassen statt vi.fn()
@@ -17,6 +20,39 @@ class FakeSemesterPlanApi {
     return this.enroll$;
   }
 }
+
+// Voraussetzungspruefung: liefert standardmaessig "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  check$: Observable<AllPrerequisitesOfModule> = of({
+    id: 1,
+    moduleNumber: 'B11',
+    ectsPrerequisites: [],
+    modulePrerequisites: [],
+  });
+  getCheckedPrerequisitesOfModule() {
+    return this.check$;
+  }
+}
+
+// Warn-Dialog: merkt sich die geoeffneten Dialoge, result$ simuliert "Trotzdem einplanen" (true) bzw. "Abbrechen" (false)
+class FakeConfirmService {
+  result$: Observable<boolean> = of(true);
+  confirmed: unknown[] = [];
+  confirm(data: unknown) {
+    this.confirmed.push(data);
+    return this.result$;
+  }
+}
+
+// Pruefergebnis mit einer offenen notwendigen Voraussetzung, damit der Warn-Dialog erscheint
+const offeneVoraussetzung: AllPrerequisitesOfModule = {
+  id: 1,
+  moduleNumber: 'B11',
+  ectsPrerequisites: [],
+  modulePrerequisites: [
+    { moduleId: 2, moduleNumber: 'B10', moduleName: 'Mathe 1', prerequisiteMode: 'NOTWENDIG', enrollmentStatus: 'OFFEN', fulfilled: false },
+  ],
+};
 
 class FakeMatSnackBar {
   opened: unknown[][] = [];
@@ -45,16 +81,22 @@ const testPlan = { id: 7, semesterId: 1, semesterLabel: 'WiSe 2026/27', modules:
 const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', modules: [], locked: false, semesterPlanType: 'REGULAER' } as SemesterPlan;
 describe('ModuleEnrollment', () => {
   let api: FakeSemesterPlanApi;
+  let prerequisitesApi: FakeModulePrerequisitesApi;
+  let confirmService: FakeConfirmService;
   let snackBar: FakeMatSnackBar;
   let moduleEnrollment: ModuleEnrollment;
 
   beforeEach(() => {
     api = new FakeSemesterPlanApi();
+    prerequisitesApi = new FakeModulePrerequisitesApi();
+    confirmService = new FakeConfirmService();
     snackBar = new FakeMatSnackBar();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: SemesterPlanApi, useValue: api },
+        { provide: ModulePrerequisitesApi, useValue: prerequisitesApi },
+        { provide: ConfirmService, useValue: confirmService },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     });
@@ -99,5 +141,57 @@ describe('ModuleEnrollment', () => {
     expect(api.enrollCalls).toEqual([]);
     expect(snackBar.opened).toEqual([]);
     expect(erfolge).toBe(0);
+  });
+
+  describe('Voraussetzungspruefung', () => {
+    it('plant ohne Dialog ein, wenn alle Voraussetzungen erfuellt sind', () => {
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
+
+      expect(confirmService.confirmed).toEqual([]);
+      expect(api.enrollCalls).toEqual([[7, 1]]);
+    });
+
+    it('zeigt bei offenen Voraussetzungen den Warn-Dialog', () => {
+      prerequisitesApi.check$ = of(offeneVoraussetzung);
+
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
+
+      expect(confirmService.confirmed).toHaveLength(1);
+      expect((confirmService.confirmed[0] as { title: string }).title).toBe('Notwendige Voraussetzungen nicht erfüllt');
+    });
+
+    it('plant nach "Trotzdem einplanen" ein und meldet den Erfolg', () => {
+      prerequisitesApi.check$ = of(offeneVoraussetzung);
+      let erfolge = 0;
+
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
+
+      expect(api.enrollCalls).toEqual([[7, 1]]);
+      expect(snackBar.opened).toHaveLength(1);
+      expect(erfolge).toBe(1);
+    });
+
+    it('plant nach "Abbrechen" nicht ein und meldet weder Erfolg noch Fehler', () => {
+      prerequisitesApi.check$ = of(offeneVoraussetzung);
+      confirmService.result$ = of(false);
+      let erfolge = 0;
+
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
+
+      expect(api.enrollCalls).toEqual([]);
+      expect(snackBar.opened).toEqual([]);
+      expect(erfolge).toBe(0);
+    });
+
+    it('zeigt bei einem Fehler in der Pruefung die Fehlermeldung und plant nicht ein', () => {
+      prerequisitesApi.check$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      let erfolge = 0;
+
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
+
+      expect(api.enrollCalls).toEqual([]);
+      expect(snackBar.opened[0][0]).toBe('Modul konnte nicht eingeplant werden.');
+      expect(erfolge).toBe(0);
+    });
   });
 });

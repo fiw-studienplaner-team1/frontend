@@ -10,12 +10,6 @@
   gap: 0 var(--pi-space-2);
 }
 
-.info-icon {
-  flex: none;
-  color: var(--pi-muted);
-  cursor: help;
-}
-
 .subtitle {
   margin: var(--pi-space-1) 0 0;
 }

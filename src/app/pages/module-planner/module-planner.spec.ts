@@ -5,6 +5,8 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
+import { ExamAttemptApi } from '../../services/exam-attempt-api';
+import { ModuleExamOverview, ModuleExamStatus } from '../../models/exam-attempt';
 import { Enrollment, SemesterPlan, SemesterPlanType } from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
@@ -14,6 +16,8 @@ import { By } from '@angular/platform-browser';
 import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true },
@@ -93,7 +97,10 @@ class FakeApi {
   deleteFailsAtCall?: number;
   private deleteCallCount = 0;
 
+  examOverviews$: Observable<ModuleExamOverview[]> = of([]);
+
   getAllModules() { return this.modules$; }
+  getAllExamAttemptsByModule() { return this.examOverviews$; }
   getAllSemesterPlans() { this.semesterPlanLoads++; return this.plans$; }
 
   // ANGEPASST: war addEnrollModule
@@ -162,6 +169,13 @@ class FakeApi {
   }
 }
 
+// Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
+    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  }
+}
+
 class FakeSnackBar {
   messages: string[] = [];
   open(message: string) { this.messages.push(message); }
@@ -210,8 +224,10 @@ describe('ModulePlanner', () => {
       imports: [ModulePlanner],
       providers: [
         { provide: SemesterPlanApi, useValue: api },
+        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
         // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
         { provide: ModuleApi, useValue: api },
+        { provide: ExamAttemptApi, useValue: api },
         { provide: MatSnackBar, useValue: snack },
         { provide: ConfirmService, useValue: confirmService },
         { provide: ClearSemesterPlanDialogService, useValue: clearDialog },
@@ -323,6 +339,37 @@ describe('ModulePlanner', () => {
   // Die Suche testet module-catalog/module-catalog.spec.ts
 
   describe('Modulkatalog', () => {
+    // Programmierung 1 (id 1, B11) liegt in Semester 1, mit oder ohne Versuch
+    function setupWiederholung(hasExamAttempt: boolean, moduleExamStatus: ModuleExamStatus) {
+      return setup((a) => {
+        a.plans$ = of([
+          { ...plaene[0], modules: [{ ...plaene[0].modules[0], hasExamAttempt }] },
+          plaene[1],
+        ]);
+        a.examOverviews$ = of([{ moduleNumber: 'B11', moduleExamStatus } as ModuleExamOverview]);
+      });
+    }
+
+    it('blendet eingeplante Module aus', () => {
+      const { component } = setup();
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
+    it('zeigt ein nicht bestandenes Modul wieder an, damit man die Wiederholung einplanen kann', () => {
+      const { component } = setupWiederholung(true, 'NOCH_NICHT_BESTANDEN');
+      expect(component.plannedModuleIds().has(1)).toBe(false);
+    });
+
+    it('blendet es aus, solange eine Belegung noch keinen Versuch hat', () => {
+      const { component } = setupWiederholung(false, 'NOCH_NICHT_BESTANDEN');
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
+    it.each<ModuleExamStatus>(['BESTANDEN', 'ENDGUELTIG_NICHT_BESTANDEN'])('blendet es bei %s aus', (status) => {
+      const { component } = setupWiederholung(true, status);
+      expect(component.plannedModuleIds().has(1)).toBe(true);
+    });
+
     it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
       const { fixture } = setup();
       const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;

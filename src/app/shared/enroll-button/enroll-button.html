@@ -1,4 +1,6 @@
-@if (enrolledSemesterPlan(); as plan) {
+@if (passed()) {
+<button mat-button disabled>Bestanden</button>
+} @else if (enrolledSemesterPlan(); as plan) {
 <button mat-button disabled>
     Eingeplant in {{ plan.semesterLabel }}
 </button>

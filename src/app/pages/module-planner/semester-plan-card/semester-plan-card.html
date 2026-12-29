@@ -98,7 +98,7 @@
             <mat-list>
                 @for (enrollment of plan().modules; track enrollment.id) {
                     <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" 
-                    [cdkDragDisabled]="plan().locked"
+                    [cdkDragDisabled]="!isEditable(enrollment)"
                     (cdkDragStarted)="dragState.startDragging()"
                     (cdkDragEnded)="dragState.stopDragging()">
                     <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
@@ -108,7 +108,7 @@
                     <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
 
                     <span matListItemMeta class="enrollment-actions">
-                        @if (!plan().locked) {
+                        @if (isEditable(enrollment)) {
                         @let moveTargets = getMoveTargets(enrollment);
                         <button mat-button
                             [matMenuTriggerFor]="moveMenu"
@@ -131,12 +131,8 @@
                                 </span>
                             }
                         </mat-menu>
+                        <button mat-button (click)="deleteEnrollment.emit(enrollment)">Entfernen</button>
                     }
-                    <span [matTooltip]="plan().locked ? 'Semesterplan ist gesperrt - Entfernen nicht möglich.' : ''">
-                        <button mat-button [disabled]="plan().locked" (click)="deleteEnrollment.emit(enrollment)">
-                            Entfernen
-                        </button>
-                    </span>
                 </span>
             </mat-list-item>
             }

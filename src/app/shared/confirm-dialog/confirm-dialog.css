@@ -1,0 +1,16 @@
+/* Mehr Luft oben ueber dem Titel und unten unter den Buttons (Material-Standard: 6px oben, 16px unten) */
+:host {
+  --mat-dialog-headline-padding: var(--pi-space-4) var(--pi-space-6) 13px;
+  --mat-dialog-actions-padding: var(--pi-space-4) var(--pi-space-6) var(--pi-space-6);
+}
+
+/* Aufzaehlungspunkte naeher am linken Rand, damit sie mit Text und Checkbox eine Linie bilden */
+ul {
+  padding-left: var(--pi-space-5);
+}
+
+/* Material setzt vor das Kaestchen Platz fuer den Klick-Kreis (40px Kreis, 18px Kaestchen: 11px je Seite).
+   Ohne Ausgleich stuende das Kaestchen eingerueckt statt buendig mit dem Text darueber. */
+mat-checkbox {
+  margin-left: -11px;
+}

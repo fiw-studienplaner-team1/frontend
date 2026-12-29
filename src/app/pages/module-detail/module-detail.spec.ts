@@ -63,6 +63,7 @@ describe('ModuleDetail', () => {
     navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
     httpMock.expectOne(`${API_URL}/semesterplans`).flush([]);
+    httpMock.expectOne(`${API_URL}/exam-attempts/by-module`).flush([]);
   });
 
   afterEach(() => httpMock.verify());

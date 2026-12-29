@@ -13,6 +13,7 @@ import {
   ExamAttempt,
   ExamAttemptRequest,
   ModuleExamOverview,
+  canAddAttempt,
   formatGrade,
   getMaxAttempts,
   getResultLabel,
@@ -350,7 +351,7 @@ export class ExamAttempts implements OnInit {
       dots: this.createDots(module, overview),
       usageText: this.createUsageText(module, overview),
       attempts: overview?.examAttempts ?? [],
-      canAddAttempt: !overview || overview.moduleExamStatus === 'NOCH_NICHT_BESTANDEN',
+      canAddAttempt: canAddAttempt(overview),
     };
   }
 

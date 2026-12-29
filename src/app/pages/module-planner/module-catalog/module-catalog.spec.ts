@@ -6,10 +6,12 @@ import { LoadStatus } from '../../../models/load-status';
 import { ModuleCatalog } from './module-catalog';
 import { By } from '@angular/platform-browser';
 import { CdkDrag } from '@angular/cdk/drag-drop';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 import { SemesterPlanApi } from '../../../services/semester-plan-api';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
+import { AllPrerequisitesOfModule } from '../../../models/prerequisite';
 
 // Der EnrollButton im Katalog plant selbst im Backend ein; der Fake merkt sich die Aufrufe
 class FakeSemesterPlanApi {
@@ -17,6 +19,13 @@ class FakeSemesterPlanApi {
   createEnrollment(planId: number, moduleId: number) {
     this.enrollCalls.push([planId, moduleId]);
     return of({});
+  }
+}
+
+// Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
+class FakeModulePrerequisitesApi {
+  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
+    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
   }
 }
 
@@ -42,7 +51,11 @@ describe('ModuleCatalog', () => {
     TestBed.configureTestingModule({
       imports: [ModuleCatalog],
       // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
-      providers: [provideRouter([]), { provide: SemesterPlanApi, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: SemesterPlanApi, useValue: api },
+        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
+      ],
     });
     fixture = TestBed.createComponent(ModuleCatalog);
     component = fixture.componentInstance;

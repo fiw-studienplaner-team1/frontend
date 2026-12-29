@@ -31,7 +31,7 @@
 
           <div>
             <app-back-button />
-            <app-enroll-button [module]="m" [semesterPlans]="semesterPlans()" [showPlannerLink]="true"
+            <app-enroll-button [module]="m" [semesterPlans]="semesterPlans()" [passed]="isPassed()" [showPlannerLink]="true"
                 (enrolled)="loadSemesterPlans()" />
           </div>
         </mat-card-content>

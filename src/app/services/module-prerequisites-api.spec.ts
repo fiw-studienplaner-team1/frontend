@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModulePrerequisitesApi } from './module-prerequisites-api';
-import { PrerequisiteEdge } from '../models/prerequisite';
+import { AllPrerequisitesOfModule, PrerequisiteEdge } from '../models/prerequisite';
 import { API_URL } from './api.config';
 
 /*
@@ -51,22 +51,18 @@ describe('ModulePrerequisitesApi', () => {
     });
   });
 
-  // Wird spater fuer die Semesterplanvalidierung gebraucht (Methoden in der API sind auskommentiert)
-  /* describe('HTTP-Aufrufe', () => {
-    it('getPredecessorsByModuleNumber ruft /predecessors/{moduleNumber} auf', () => {
-      service.getPredecessorsByModuleNumber('B34').subscribe();
+  describe('getCheckedPrerequisitesOfModule', () => {
+    it('ruft /prerequisites/{moduleId} mit semesterPlanId auf und liefert das Ergebnis zurück', () => {
+      const checked: AllPrerequisitesOfModule = { id: 3, moduleNumber: 'B34', modulePrerequisites: [], ectsPrerequisites: [] };
+      let result: AllPrerequisitesOfModule | undefined;
+      // Modul 3 und Plan 7: verschiedene Zahlen, damit ein Vertauschen auffaellt
+      service.getCheckedPrerequisitesOfModule(3, 7).subscribe((data) => (result = data));
 
-      const request = httpTesting.expectOne(`${API_URL}/predecessors/B34`);
+      const request = httpTesting.expectOne(`${API_URL}/prerequisites/3?semesterPlanId=7`);
       expect(request.request.method).toBe('GET');
-      request.flush([]);
-    });
+      request.flush(checked);
 
-    it('getSuccessorsByModuleNumber ruft /successors/{moduleNumber} auf', () => {
-      service.getSuccessorsByModuleNumber('B11').subscribe();
-
-      const request = httpTesting.expectOne(`${API_URL}/successors/B11`);
-      expect(request.request.method).toBe('GET');
-      request.flush([]);
+      expect(result).toEqual(checked);
     });
-  });*/
+  });
 });
