@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Login } from './login';
@@ -69,6 +70,7 @@ describe('Login', () => {
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich eingeloggt.',
       'OK',
+      SNACK_BAR_CONFIG,
     );
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
@@ -91,6 +93,7 @@ describe('Login', () => {
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich registriert und bist nun eingeloggt.',
       'OK',
+      SNACK_BAR_CONFIG,
     );
   });
 

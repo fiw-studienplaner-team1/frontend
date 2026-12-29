@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -127,7 +128,7 @@ export class Login {
       mode === 'register'
         ? 'Du hast dich erfolgreich registriert und bist nun eingeloggt.'
         : 'Du hast dich erfolgreich eingeloggt.';
-    this.snackBar.open(message, 'OK');
+    this.snackBar.open(message, 'OK', SNACK_BAR_CONFIG);
   }
   
   // Uebersetzt den Statuscode des Backends in eine lesbare Meldung

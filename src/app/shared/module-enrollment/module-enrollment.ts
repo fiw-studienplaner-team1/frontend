@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
 import { Router } from '@angular/router';
 import { EMPTY, Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 import { Module } from '../../models/module';
@@ -53,7 +54,7 @@ export class ModuleEnrollment {
 
   private showSuccess(module: Module, plan: SemesterPlan, showPlannerLink: boolean): void {
     const action = showPlannerLink ? 'Zum Modulplaner' : 'OK';
-    const snackBarRef = this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, action);
+    const snackBarRef = this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, action, SNACK_BAR_CONFIG);
     if (showPlannerLink) {
       snackBarRef.onAction().subscribe(() => this.router.navigate(['/module-planner']));
     }

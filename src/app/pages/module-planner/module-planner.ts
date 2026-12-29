@@ -15,6 +15,7 @@ import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
 import { concatMap, filter, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
@@ -185,7 +186,7 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: 
   const stopSaving = this.startSaving(sourcePlanId, targetPlan.id); // Quelle und Ziel aendern sich
   this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
     next: () => {
-      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK');
+      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', SNACK_BAR_CONFIG);
       this.loadSemesterPlans(stopSaving);
     },
     error: (err: HttpErrorResponse) => {
@@ -211,7 +212,7 @@ private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
   const stopSaving = this.startSaving(plan.id);
   this.semesterPlanApi.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
     next: () => {
-      this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK');
+      this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', SNACK_BAR_CONFIG);
       this.loadSemesterPlans(stopSaving);
     },
     error: (err: HttpErrorResponse) => {
@@ -227,7 +228,7 @@ createSemesterPlan(): void {
   this.isCreatingSemesterPlan.set(true);
   this.semesterPlanApi.createSemesterPlan().subscribe({
     next: (newPlan) => {
-      this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK');
+      this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', SNACK_BAR_CONFIG);
       this.isCreatingSemesterPlan.set(false);
       this.loadSemesterPlans();
     },
@@ -287,6 +288,7 @@ toggleLocked(plan: SemesterPlan): void {
       this.snackBar.open(
         nextLocked ? `Der Semesterplan für ${plan.semesterLabel} wurde gesperrt.` : `Der Semesterplan für ${plan.semesterLabel} wurde entsperrt.`,
         'OK',
+        SNACK_BAR_CONFIG,
       );
       this.loadSemesterPlans(stopSaving);
     },
@@ -311,6 +313,7 @@ setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
       this.snackBar.open(
         `${plan.semesterLabel} wurde als ${SEMESTER_PLAN_TYPE_LABEL[type]} gekennzeichnet.`,
         'OK',
+        SNACK_BAR_CONFIG,
       );
       this.loadSemesterPlans(stopSaving);
     },
@@ -396,7 +399,7 @@ private runClearEnrollments(plan: SemesterPlan): void {
 
   this.clearEnrollments(plan).subscribe({
     complete: () => {
-      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK');
+      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', SNACK_BAR_CONFIG);
       this.loadSemesterPlans(stopSaving);
     },
     error: (err: HttpErrorResponse) => {
@@ -427,7 +430,7 @@ confirmClearEnrollments(): void {
 private runClearAllEnrollments(): void {
   this.semesterPlanApi.clearEnrollments().subscribe({
     next: () => {
-      this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK');
+      this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK', SNACK_BAR_CONFIG);
       this.loadSemesterPlans();
     },
     error: (err: HttpErrorResponse) => {
@@ -456,7 +459,7 @@ private deleteSemesterPlan(plan: SemesterPlan): void {
   const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
-      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK');
+      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', SNACK_BAR_CONFIG);
       this.loadSemesterPlans(stopSaving);
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
@@ -507,7 +510,7 @@ private createStartPlans(): void {
       this.semesterPlans.set(plans);
       this.semesterPlansLoadStatus.set('ok');
       if (plans.length > 0) {
-        this.snackBar.open(`Deine Semesterpläne ab ${plans[0].semesterLabel} wurden angelegt.`, 'OK');
+        this.snackBar.open(`Deine Semesterpläne ab ${plans[0].semesterLabel} wurden angelegt.`, 'OK', SNACK_BAR_CONFIG);
       }
     },
     // z. B. 404, wenn das Konto kein Studierendenprofil hat

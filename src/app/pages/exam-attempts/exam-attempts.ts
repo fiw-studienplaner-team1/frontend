@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import {
   ExamAttempt,
@@ -332,7 +333,7 @@ export class ExamAttempts implements OnInit {
   }
 
   private showMessageAndReload(message: string): void {
-    this.snackBar.open(message, 'OK');
+    this.snackBar.open(message, 'OK', SNACK_BAR_CONFIG);
     this.loadModules();
   }
 

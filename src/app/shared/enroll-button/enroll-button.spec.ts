@@ -9,6 +9,7 @@ import { Module } from '../../models/module';
 import { API_URL } from '../../services/api.config';
 import { SemesterPlan } from '../../models/semester-plan';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
 import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 
 const testModul: Module = {
@@ -182,7 +183,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK');
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', SNACK_BAR_CONFIG);
   });
 
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
@@ -191,7 +192,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK');
+    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', SNACK_BAR_CONFIG);
   });
 
   it('bietet mit showPlannerLink "Zum Modulplaner" an und navigiert beim Klick dorthin', () => {
@@ -203,7 +204,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner');
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', SNACK_BAR_CONFIG);
     expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 

@@ -10,6 +10,7 @@ import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api'
 import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 import { ModuleEnrollment } from './module-enrollment';
+import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
 
 // Stil an das Projekt angelehnt (siehe error-snackbar.spec.ts): eigene Fake-Klassen statt vi.fn()
 class FakeSemesterPlanApi {
@@ -109,7 +110,7 @@ describe('ModuleEnrollment', () => {
     moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
 
     expect(api.enrollCalls).toEqual([[7, 1]]);
-    expect(snackBar.opened).toEqual([['Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK']]);
+    expect(snackBar.opened).toEqual([['Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', SNACK_BAR_CONFIG]]);
     expect(erfolge).toBe(1);
   });
 
