@@ -1,4 +1,5 @@
 import { routes } from './app.routes';
+import { Home } from './pages/home/home';
 import { ManageModules } from './pages/manage-modules/manage-modules';
 import { NoAccess } from './pages/no-access/no-access';
 import { Profile } from './pages/profile/profile';
@@ -35,6 +36,7 @@ describe('App routes', () => {
   });
 
   it.each([
+    ['home', Home], // auch die Startseite lazy, sonst ist das Start-Bundle zu gross
     ['statistics', Statistics],
     ['manage-modules', ManageModules],
     ['profile', Profile],
