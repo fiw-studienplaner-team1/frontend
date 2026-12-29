@@ -15,10 +15,17 @@
   border-right: 1px solid var(--pi-border);
 }
 
+/* Logo als Link zur Startseite: sieht aus wie vorher (dunkle Schrift statt Link-Pink aus planit.css) */
 .menu-brand {
   padding-left: 12px;
   font-size: 22px;
   font-weight: 700;
+  color: var(--pi-ink);
+  text-decoration: none;
+}
+
+.menu-brand:hover {
+  color: var(--pi-ink);
 }
 
 .menu-brand-accent {

@@ -1,6 +1,7 @@
 <nav class="main-menu" aria-label="Hauptnavigation">
 
-  <span class="menu-brand">plan<span class="menu-brand-accent">IT</span></span>
+  <!-- Logo fuehrt zur Startseite. aria-label, weil "planIT" allein nicht sagt, wohin der Link geht -->
+  <a class="menu-brand" routerLink="/home" aria-label="planIT, zur Startseite">plan<span class="menu-brand-accent">IT</span></a>
 
   <!-- Ein Abschnitt je Rolle: Ueberschrift, darunter Icon + Text. Der aktive Eintrag wird hervorgehoben. -->
   @for (section of sections(); track section.role) {

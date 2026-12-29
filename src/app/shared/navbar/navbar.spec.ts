@@ -37,6 +37,14 @@ describe('Navbar', () => {
     return menu;
   }
 
+  it('sollte ueber das Logo zur Startseite fuehren', async () => {
+    await fixture.whenStable();
+    const logo = (fixture.nativeElement as HTMLElement).querySelector('.menu-brand')!;
+
+    expect(logo.getAttribute('href')).toBe('/home');
+    expect(logo.getAttribute('aria-label')).toBe('planIT, zur Startseite');
+  });
+
   it('sollte fuer Studentinnen den Abschnitt Studium zeigen', async () => {
     expect(await menuFor('STUDENT')).toEqual({
       Studium: ['/home', '/module-planner', '/module', '/exam-attempts'],
