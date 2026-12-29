@@ -1,5 +1,6 @@
 import { AllPrerequisitesOfModule, EctsPrerequisite, EnrollmentStatus, PredecessorModule, PrerequisiteMode } from '../../models/prerequisite';
-import { buildPrerequisiteWarning } from './prerequisite-warning';
+import { Enrollment } from '../../models/semester-plan';
+import { buildPlanPrerequisiteStatus, buildPrerequisiteWarning } from './prerequisite-warning';
 
 // Kleine Helfer, damit die Testfaelle nur zeigen, worauf es ankommt (Name, Modus, erfuellt)
 function modul(moduleName: string, prerequisiteMode: PrerequisiteMode, fulfilled = false, enrollmentStatus: EnrollmentStatus = 'OFFEN'): PredecessorModule {
@@ -178,6 +179,35 @@ describe('buildPrerequisiteWarning', () => {
 
     it('zeigt ab 151 ECTS keinen Dialog', () => {
       expect(buildPrerequisiteWarning('Bachelorarbeit', bachelorarbeit(151))).toBeNull();
+    });
+  });
+});
+
+describe('buildPlanPrerequisiteStatus', () => {
+  const belegung = (moduleName: string) => ({ moduleName } as Enrollment);
+
+  it('ist "ok", wenn nichts geprueft wurde', () => {
+    expect(buildPlanPrerequisiteStatus([])).toEqual({ status: 'ok', tooltip: 'Alle Voraussetzungen erfüllt' });
+  });
+
+  it('ist "ok", wenn alle Voraussetzungen erfuellt sind', () => {
+    const checks = [{ enrollment: belegung('Mathe 3'), result: ergebnis([modul('Mathe 2', 'NOTWENDIG', true)]) }];
+    expect(buildPlanPrerequisiteStatus(checks).status).toBe('ok');
+  });
+
+  it('ist "recommended", wenn nur empfohlene Voraussetzungen offen sind', () => {
+    const checks = [{ enrollment: belegung('Mathe 3'), result: ergebnis([modul('Mathe 1', 'EMPFOHLEN')]) }];
+    expect(buildPlanPrerequisiteStatus(checks)).toEqual({ status: 'recommended', tooltip: 'Mathe 3 – empfohlen: Mathe 1' });
+  });
+
+  it('ist "required", sobald bei einem Modul eine notwendige Voraussetzung offen ist, mit einer Zeile je Modul und Art', () => {
+    const checks = [
+      { enrollment: belegung('Mathe 3'), result: ergebnis([modul('Mathe 2', 'NOTWENDIG'), modul('Mathe 1', 'EMPFOHLEN')]) },
+      { enrollment: belegung('Prog 2'), result: ergebnis([modul('Prog 1', 'EMPFOHLEN')]) },
+    ];
+    expect(buildPlanPrerequisiteStatus(checks)).toEqual({
+      status: 'required',
+      tooltip: 'Mathe 3 – notwendig: Mathe 2\nMathe 3 – empfohlen: Mathe 1\nProg 2 – empfohlen: Prog 1',
     });
   });
 });

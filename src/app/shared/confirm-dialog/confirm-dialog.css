@@ -9,6 +9,20 @@ ul {
   padding-left: var(--pi-space-5);
 }
 
+/* Zeile mit Info-Icon: Das Icon steht an der Stelle des Aufzaehlungspunkts, der Text bleibt buendig mit den anderen Zeilen */
+li.with-info {
+  list-style: none;
+}
+
+li.with-info .info-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  margin-left: calc(-1 * var(--pi-space-5));
+  margin-right: calc(var(--pi-space-5) - 18px);
+  vertical-align: text-bottom;
+}
+
 /* Material setzt vor das Kaestchen Platz fuer den Klick-Kreis (40px Kreis, 18px Kaestchen: 11px je Seite).
    Ohne Ausgleich stuende das Kaestchen eingerueckt statt buendig mit dem Text darueber. */
 mat-checkbox {

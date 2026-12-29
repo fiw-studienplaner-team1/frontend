@@ -17,7 +17,7 @@ import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
-import { AllPrerequisitesOfModule } from '../../models/prerequisite';
+import { AllPrerequisitesOfModule, PrerequisiteEdge } from '../../models/prerequisite';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true },
@@ -174,8 +174,17 @@ class FakeApi {
 
 // Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
 class FakeModulePrerequisitesApi {
-  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
-    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  edges$: Observable<PrerequisiteEdge[]> = of([]);
+  // Pruefergebnis je Modul (moduleId); ohne Eintrag: keine Voraussetzungen
+  checked = new Map<number, AllPrerequisitesOfModule>();
+  checkedCalls: [number, number][] = []; // [moduleId, semesterPlanId]
+
+  getCheckedPrerequisitesOfModule(moduleId: number, semesterPlanId: number): Observable<AllPrerequisitesOfModule> {
+    this.checkedCalls.push([moduleId, semesterPlanId]);
+    return of(this.checked.get(moduleId) ?? { id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  }
+  getAllPrerequisites(): Observable<PrerequisiteEdge[]> {
+    return this.edges$;
   }
 }
 
@@ -210,11 +219,13 @@ describe('ModulePlanner', () => {
   let snack: FakeSnackBar;
   let confirmService: FakeConfirmService;
   let clearDialog: FakeClearSemesterPlanDialogService;
+  let prerequisitesApi: FakeModulePrerequisitesApi;
 
   function setup(
     prepareApi?: (a: FakeApi) => void,
     prepareConfirm?: (c: FakeConfirmService) => void,
     prepareClearDialog?: (c: FakeClearSemesterPlanDialogService) => void,
+    preparePrerequisites?: (p: FakeModulePrerequisitesApi) => void,
   ) {
     api = new FakeApi();
     snack = new FakeSnackBar();
@@ -223,11 +234,13 @@ describe('ModulePlanner', () => {
     prepareApi?.(api);
     prepareConfirm?.(confirmService);
     prepareClearDialog?.(clearDialog);
+    prerequisitesApi = new FakeModulePrerequisitesApi();
+    preparePrerequisites?.(prerequisitesApi);
     TestBed.configureTestingModule({
       imports: [ModulePlanner],
       providers: [
         { provide: SemesterPlanApi, useValue: api },
-        { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
+        { provide: ModulePrerequisitesApi, useValue: prerequisitesApi },
         // Der Fake liefert auch den Modulkatalog (getAllModules), deshalb steht er auch fuer ModuleApi
         { provide: ModuleApi, useValue: api },
         { provide: ExamAttemptApi, useValue: api },
@@ -1464,6 +1477,110 @@ describe('ModulePlanner', () => {
       button.click();
 
       expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('Voraussetzungen im Plan', () => {
+    // Programmierung 1 (Modul 1) im 1. Semester ist notwendige Voraussetzung fuer Datenbanken (Modul 2) im 2. Semester
+    const prog1 = { id: 10, semesterPlanId: 100, moduleId: 1, moduleName: 'Programmierung 1', ects: 6, weeklyHours: 6, hasExamAttempt: false };
+    const datenbanken = { id: 40, semesterPlanId: 200, moduleId: 2, moduleName: 'Datenbanken', ects: 5, weeklyHours: 4, hasExamAttempt: false };
+    const plaeneMitVoraussetzung = [
+      { id: 100, semesterId: 1, semesterLabel: 'Semester 1', modules: [prog1], locked: false, semesterPlanType: 'REGULAER' },
+      { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [datenbanken], locked: false, semesterPlanType: 'REGULAER' },
+      { id: 300, semesterId: 3, semesterLabel: 'Semester 3', modules: [], locked: false, semesterPlanType: 'REGULAER' },
+    ] as SemesterPlan[];
+    const kante: PrerequisiteEdge = {
+      id: 1, predecessorModuleId: 1, successorModuleId: 2, prerequisiteMode: 'NOTWENDIG', predecessorModuleNumber: 'B11', successorModuleNumber: 'B63',
+    };
+    const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
+
+    function setupMitVoraussetzung(prepareConfirm?: (c: FakeConfirmService) => void, preparePrerequisites?: (p: FakeModulePrerequisitesApi) => void) {
+      return setup((a) => (a.plans$ = of(plaeneMitVoraussetzung)), prepareConfirm, undefined, (p) => {
+        p.edges$ = of([kante]);
+        preparePrerequisites?.(p);
+      });
+    }
+
+    it('prueft alle Belegungen ohne Pruefungsversuch und gibt jeder Kachel ihren Stand', async () => {
+      const { fixture } = setupMitVoraussetzung(undefined, (p) => p.checked.set(2, {
+        id: 2, moduleNumber: 'B63', ectsPrerequisites: [],
+        modulePrerequisites: [{ moduleId: 1, moduleNumber: 'B11', moduleName: 'Programmierung 1', prerequisiteMode: 'NOTWENDIG', enrollmentStatus: 'OFFEN', fulfilled: false }],
+      }));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(prerequisitesApi.checkedCalls).toEqual([[1, 100], [2, 200]]);
+      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'required', 'ok']);
+      expect(cards(fixture)[1].prerequisiteStatus()?.tooltip).toBe('Datenbanken – notwendig: Programmierung 1');
+    });
+
+    it('prueft keine Belegungen mit Pruefungsversuch', async () => {
+      const mitVersuch = plaeneMitVoraussetzung.map((plan) => ({ ...plan, modules: plan.modules.map((e) => ({ ...e, hasExamAttempt: true })) }));
+      const { fixture } = setup((a) => (a.plans$ = of(mitVersuch)));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(prerequisitesApi.checkedCalls).toEqual([]);
+      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'ok', 'ok']);
+    });
+
+    it('zeigt kein Icon, wenn eine Pruefung fehlschlaegt', async () => {
+      const { fixture } = setupMitVoraussetzung(undefined, (p) =>
+        (p.getCheckedPrerequisitesOfModule = () => throwError(() => new HttpErrorResponse({ status: 500 }))));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(cards(fixture).map((card) => card.prerequisiteStatus())).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('verschiebt ohne Dialog, wenn keine notwendige Voraussetzung verloren geht', () => {
+      const { component } = setupMitVoraussetzung();
+
+      component.moveEnrollment(datenbanken, 200, plaeneMitVoraussetzung[2]);
+
+      expect(confirmService.confirmed).toEqual([]);
+      expect(api.moveCalls).toEqual([[200, 40, 300]]);
+    });
+
+    it('fragt vor dem Verschieben nach, wenn ein Modul seine Voraussetzung verliert, und verschiebt bei Abbrechen nicht', () => {
+      const { component } = setupMitVoraussetzung((c) => (c.result$ = of(false)));
+
+      component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
+
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({
+        confirmText: 'Trotzdem verschieben',
+        sections: [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: [{ text: 'Datenbanken (Semester 2)', info: 'Es fehlt dann: Programmierung 1' }] }],
+      })]);
+      expect(api.moveCalls).toEqual([]);
+    });
+
+    it('verschiebt nach "Trotzdem verschieben"', () => {
+      const { component } = setupMitVoraussetzung();
+
+      component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
+
+      expect(api.moveCalls).toEqual([[100, 10, 300]]);
+    });
+
+    it('nennt beim Entfernen die betroffenen Module und fragt "Trotzdem entfernen"', () => {
+      const { component } = setupMitVoraussetzung();
+
+      component.confirmDeleteEnrollment(prog1, plaeneMitVoraussetzung[0]);
+
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({
+        confirmText: 'Trotzdem entfernen',
+        sections: [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: [{ text: 'Datenbanken (Semester 2)', info: 'Es fehlt dann: Programmierung 1' }] }],
+      })]);
+      expect(api.deleteCalls).toEqual([[100, 10]]);
+    });
+
+    it('fragt beim Entfernen wie bisher, wenn nichts betroffen ist', () => {
+      const { component } = setupMitVoraussetzung();
+
+      component.confirmDeleteEnrollment(datenbanken, plaeneMitVoraussetzung[1]);
+
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({ confirmText: 'Entfernen', sections: [] })]);
     });
   });
 });

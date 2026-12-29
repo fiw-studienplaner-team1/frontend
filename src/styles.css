@@ -117,6 +117,13 @@ html {
   cursor: help;
 }
 
+/* Tooltip mit Zeilenumbruechen (\n im Text), z. B. Voraussetzungen in der Semesterkachel.
+   Tooltips liegen ausserhalb der Komponente, deshalb hier. */
+.multiline-tooltip .mdc-tooltip__surface {
+  white-space: pre-line;
+  text-align: left;
+}
+
 /* Icon in Meldungen (pi-alert), dafuer gibt es in Material keinen Baustein */
 .pi-alert mat-icon {
   flex: none;

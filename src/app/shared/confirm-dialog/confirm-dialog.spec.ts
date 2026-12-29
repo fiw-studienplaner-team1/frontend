@@ -111,7 +111,7 @@ describe('ConfirmDialog', () => {
 
     const contentEl = fixture.debugElement.query(By.css('mat-dialog-content')).nativeElement as HTMLElement;
     // Nur der Text der Zeile, ohne das Icon (dessen Inhalt "info" ist auch Text)
-    const items = fixture.debugElement.queryAll(By.css('li')).map(li => (li.nativeElement as HTMLElement).firstChild?.textContent?.trim());
+    const items = fixture.debugElement.queryAll(By.css('li .item-text')).map(el => (el.nativeElement as HTMLElement).textContent?.trim());
 
     expect(contentEl.textContent).toContain('Für Mathe 3 fehlt dir noch:');
     expect(items).toEqual(['Mathe 2', 'mindestens 60 ECTS']);

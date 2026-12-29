@@ -218,3 +218,20 @@ runder Hintergrund */
  background-color: var(--mat-sys-primary-container);
  color: var(--mat-sys-on-primary-container);
 }
+
+/* Icon fuer den Stand der Voraussetzungen, Farben aus dem Design-System (Status) */
+.prerequisite-status {
+    cursor: help;
+}
+
+.prerequisite-status-ok {
+    color: var(--pi-success-fg);
+}
+
+.prerequisite-status-recommended {
+    color: var(--pi-warning-fg);
+}
+
+.prerequisite-status-required {
+    color: var(--pi-error-fg);
+}

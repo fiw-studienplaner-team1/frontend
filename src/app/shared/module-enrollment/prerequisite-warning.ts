@@ -1,4 +1,5 @@
 import { AllPrerequisitesOfModule, EctsPrerequisite, PredecessorModule, PrerequisiteMode } from '../../models/prerequisite';
+import { Enrollment } from '../../models/semester-plan';
 import { ConfirmDialogData, ConfirmDialogItem, ConfirmDialogSection } from '../confirm-dialog/confirm-dialog';
 
 // Modulnummer der Bachelorarbeit: regulaer ab den empfohlenen ECTS, auf Antrag schon ab den notwendigen.
@@ -17,20 +18,11 @@ const isSameSemesterAllowed = (mode: PrerequisiteMode) => mode === 'NOTWENDIG_AB
 //   offene empfohlene Voraussetzungen stehen darunter im Block "Außerdem empfohlen"
 // - sonst mindestens eine empfohlene Voraussetzung offen: softer Dialog ohne Checkbox
 // - alles erfuellt: null (kein Dialog, direkt einplanen)
-// Solange notwendige ECTS offen sind, werden empfohlene ECTS nicht aufgefuehrt (sonst zwei fast gleiche ECTS-Zeilen).
 export function buildPrerequisiteWarning(moduleName: string, result: AllPrerequisitesOfModule): ConfirmDialogData | null {
-  const ects = getDisplayedEcts(result);
-
-  const requiredEcts = openLines(ects, isRequired, ectsLine);
-  const required = [...openLines(result.modulePrerequisites, isRequired, moduleLine), ...requiredEcts];
-  const recommended = [
-    ...openLines(result.modulePrerequisites, isRecommended, moduleLine),
-    ...(requiredEcts.length > 0 ? [] : openLines(ects, isRecommended, ectsLine)),
-  ];
-  const hasOpenRequired = [...result.modulePrerequisites, ...ects].some((p) => !p.fulfilled && isRequired(p.prerequisiteMode));
+  const { required, recommended } = getOpenPrerequisites(result);
 
   const base = { confirmText: 'Trotzdem einplanen', cancelText: 'Abbrechen' };
-  if (hasOpenRequired) {
+  if (required.length > 0) {
     return {
       ...base,
       title: 'Notwendige Voraussetzungen nicht erfüllt',
@@ -49,6 +41,52 @@ export function buildPrerequisiteWarning(moduleName: string, result: AllPrerequi
     };
   }
   return null;
+}
+
+// Stand der Voraussetzungen eines Semesterplans, fuer das Icon in der Semesterkachel:
+// ok = alles erfuellt, recommended = nur empfohlene offen, required = mindestens eine notwendige offen
+export type PrerequisiteStatus = 'ok' | 'recommended' | 'required';
+
+export interface PlanPrerequisiteStatus {
+  status: PrerequisiteStatus;
+  tooltip: string; // je Modul mit offenen Voraussetzungen eine Zeile
+}
+
+// Pruefergebnis einer Belegung (GET /prerequisites/{moduleId} mit dem Plan der Belegung)
+export interface EnrollmentPrerequisiteCheck {
+  enrollment: Enrollment;
+  result: AllPrerequisitesOfModule;
+}
+
+// Fasst die Pruefergebnisse aller geprueften Belegungen eines Plans zusammen.
+// Offen ist dieselbe Auswahl wie im Warn-Dialog (getOpenPrerequisites), damit Icon und Dialog gleich urteilen.
+export function buildPlanPrerequisiteStatus(checks: EnrollmentPrerequisiteCheck[]): PlanPrerequisiteStatus {
+  const open = checks.map(({ enrollment, result }) => ({ moduleName: enrollment.moduleName, ...getOpenPrerequisites(result) }));
+  const lines = open.flatMap(({ moduleName, required, recommended }) => [
+    ...(required.length > 0 ? [`${moduleName} – notwendig: ${itemTexts(required)}`] : []),
+    ...(recommended.length > 0 ? [`${moduleName} – empfohlen: ${itemTexts(recommended)}`] : []),
+  ]);
+  if (open.some((o) => o.required.length > 0)) return { status: 'required', tooltip: lines.join('\n') };
+  if (lines.length > 0) return { status: 'recommended', tooltip: lines.join('\n') };
+  return { status: 'ok', tooltip: 'Alle Voraussetzungen erfüllt' };
+}
+
+// Offene Voraussetzungen als Zeilen, aufgeteilt in notwendig und empfohlen.
+// Solange notwendige ECTS offen sind, werden empfohlene ECTS nicht aufgefuehrt (sonst zwei fast gleiche ECTS-Zeilen).
+function getOpenPrerequisites(result: AllPrerequisitesOfModule): { required: ConfirmDialogItem[]; recommended: ConfirmDialogItem[] } {
+  const ects = getDisplayedEcts(result);
+  const requiredEcts = openLines(ects, isRequired, ectsLine);
+  return {
+    required: [...openLines(result.modulePrerequisites, isRequired, moduleLine), ...requiredEcts],
+    recommended: [
+      ...openLines(result.modulePrerequisites, isRecommended, moduleLine),
+      ...(requiredEcts.length > 0 ? [] : openLines(ects, isRecommended, ectsLine)),
+    ],
+  };
+}
+
+function itemTexts(items: ConfirmDialogItem[]): string {
+  return items.map((item) => item.text).join(', ');
 }
 
 // ECTS-Voraussetzung mit optionalem Tooltip-Text

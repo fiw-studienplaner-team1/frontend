@@ -4,10 +4,13 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleExamOverview, canAddAttempt } from '../../models/exam-attempt';
+import { PrerequisiteEdge } from '../../models/prerequisite';
+import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
 import {
   Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
   getNextSemesterLabel, getSemesterLabelByDate, getSemesterStatus,
@@ -18,10 +21,12 @@ import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, from, map, Observable, of } from 'rxjs';
-import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { concatMap, filter, forkJoin, from, map, Observable, of } from 'rxjs';
+import { ConfirmDialogItem, ConfirmDialogSection, ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { EnrollmentChanges, findBrokenPrerequisites } from './broken-prerequisites';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
+import { EnrollmentPrerequisiteCheck, PlanPrerequisiteStatus, buildPlanPrerequisiteStatus } from '../../shared/module-enrollment/prerequisite-warning';
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { DeleteSemesterPlanAction, MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
@@ -41,6 +46,7 @@ export class ModulePlanner implements OnInit{
 private readonly semesterPlanApi = inject(SemesterPlanApi);
 private readonly moduleApi = inject(ModuleApi);
 private readonly examAttemptApi = inject(ExamAttemptApi);
+private readonly modulePrerequisitesApi = inject(ModulePrerequisitesApi);
 private readonly snackBar = inject(MatSnackBar);
 private readonly errorSnackbar = inject(ErrorSnackbar);
 private readonly moduleEnrollment = inject(ModuleEnrollment);
@@ -72,6 +78,58 @@ isCreatingStartPlans = signal<boolean>(false);
 
 // Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
 examOverviews = signal<ModuleExamOverview[]>([]);
+
+// Alle Voraussetzungen als Kanten (Vorgaenger -> Nachfolger), fuer den Warnhinweis vor dem Entfernen/Verschieben
+prerequisiteEdges = signal<PrerequisiteEdge[]>([]);
+
+// Prueft nach jedem Neuladen der Semesterplaene die Voraussetzungen der Belegungen beim Backend.
+// rxResource startet die Anfragen neu, sobald sich params aendert, und verwirft dabei noch laufende alte Anfragen.
+// Geprueft werden alle Belegungen ohne Pruefungsversuch (mit Versuch: schon gelaufen), auch solche, deren Modul
+// nur ECTS-Voraussetzungen hat (z. B. Bachelorarbeit, steht nicht in den Kanten).
+// forkJoin schickt alle Anfragen gleichzeitig und liefert die Ergebnisse, wenn alle da sind.
+prerequisiteChecks = rxResource({
+  params: () => this.semesterPlans(),
+  stream: ({ params: plans }) => {
+    const checks = plans.flatMap((plan) => {
+      const planId = plan.id;
+      if (planId === null) return [];
+      return plan.modules
+        .filter((enrollment) => !enrollment.hasExamAttempt)
+        .map((enrollment) => this.modulePrerequisitesApi.getCheckedPrerequisitesOfModule(enrollment.moduleId, planId)
+          .pipe(map((result): EnrollmentPrerequisiteCheck => ({ enrollment, result }))));
+    });
+    // forkJoin([]) liefert keinen Wert, deshalb ohne Anfragen direkt eine leere Liste
+    return checks.length > 0 ? forkJoin(checks) : of([]);
+  },
+});
+
+// IDs der bestandenen Module: Deren Belegungen erfuellen Voraussetzungen, auch wenn sie einen Versuch haben
+private readonly passedModuleIds = computed(() => {
+  const passed = new Set(this.examOverviews().filter((o) => o.moduleExamStatus === 'BESTANDEN').map((o) => o.moduleNumber));
+  return new Set(this.modules().filter((m) => passed.has(m.moduleNumber)).map((m) => m.id));
+});
+
+// Module, die durch eine geplante Aenderung eine notwendige Voraussetzung verlieren (Warnhinweis im Dialog davor).
+// Leer, wenn nichts betroffen ist.
+private brokenPrerequisites(changes: EnrollmentChanges): ConfirmDialogItem[] {
+  // Pruefergebnisse fuer die ECTS; fehlen sie (Pruefung laeuft noch), werden nur die Modul-Voraussetzungen geprueft
+  const checks = this.prerequisiteChecks.hasValue() ? this.prerequisiteChecks.value() : [];
+  return findBrokenPrerequisites(this.semesterPlans(), this.prerequisiteEdges(), checks, changes, this.passedModuleIds());
+}
+
+// Stand der Voraussetzungen je Semesterplan (Icon in der Kachel).
+// Leer, solange geprueft wird oder wenn eine Pruefung fehlschlaegt: Dann zeigen die Kacheln kein Icon.
+// Luecken (id null) bekommen keinen Eintrag; null als Schluessel nur, damit das Template plan.id direkt nachschlagen kann.
+prerequisiteStatusByPlanId = computed(() => {
+  const byPlanId = new Map<number | null, PlanPrerequisiteStatus>();
+  if (!this.prerequisiteChecks.hasValue()) return byPlanId;
+  const checks = this.prerequisiteChecks.value();
+  for (const plan of this.semesterPlans()) {
+    if (plan.id === null) continue;
+    byPlanId.set(plan.id, buildPlanPrerequisiteStatus(checks.filter((c) => c.enrollment.semesterPlanId === plan.id)));
+  }
+  return byPlanId;
+});
 
 // IDs der eingeplanten Module, die der Modulkatalog ausblendet.
 // Ausnahme Wiederholung: Haben alle Belegungen eines Moduls schon einen Versuch und ist noch einer moeglich,
@@ -218,29 +276,44 @@ isSaving(plan: SemesterPlan): boolean {
 
 // Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,
 // sowohl per Drag-and-Drop (drop()) als auch ueber den "Verschieben"-Button im Template.
+// Verliert dadurch ein Modul eine notwendige Voraussetzung, fragt erst ein Dialog nach ("Trotzdem verschieben").
 moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: SemesterPlan): void {
-  if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe createEnrollment
-  if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
- 
-  const stopSaving = this.startSaving(sourcePlanId, targetPlan.id); // Quelle und Ziel aendern sich
-  this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
-    next: () => {
-      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', SNACK_BAR_CONFIG);
-      this.loadSemesterPlans(stopSaving);
-    },
-    error: (err: HttpErrorResponse) => {
-      stopSaving();
-      this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.');
-    },
+  const targetPlanId = targetPlan.id;
+  if (sourcePlanId === null || targetPlanId === null) return; // Luecke, siehe createEnrollment
+  if (sourcePlanId === targetPlanId) return; // Quelle = Ziel, nichts zu tun
+
+  const broken = this.brokenPrerequisites(new Map([[enrollment.id, targetPlanId]]));
+  const confirmed = broken.length === 0 ? of(true) : this.confirmService.confirm({
+    title: 'Modul verschieben',
+    message: `Möchtest du ${enrollment.moduleName} wirklich nach ${targetPlan.semesterLabel} verschieben?`,
+    sections: brokenPrerequisitesSections(broken),
+    confirmText: 'Trotzdem verschieben',
+  });
+
+  confirmed.pipe(filter(Boolean)).subscribe(() => {
+    const stopSaving = this.startSaving(sourcePlanId, targetPlanId); // Quelle und Ziel aendern sich
+    this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlanId).subscribe({
+      next: () => {
+        this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', SNACK_BAR_CONFIG);
+        this.loadSemesterPlans(stopSaving);
+      },
+      error: (err: HttpErrorResponse) => {
+        stopSaving();
+        this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.');
+      },
+    });
   });
 }
  
+// Verliert dadurch ein Modul eine notwendige Voraussetzung, steht das im Dialog ("Trotzdem entfernen").
 confirmDeleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
+  const broken = this.brokenPrerequisites(new Map([[enrollment.id, null]]));
   this.confirmService
     .confirm({
       title: 'Modul entfernen',
       message: `Möchtest du ${enrollment.moduleName} wirklich aus ${plan.semesterLabel} entfernen?`,
-      confirmText: 'Entfernen',
+      sections: brokenPrerequisitesSections(broken),
+      confirmText: broken.length > 0 ? 'Trotzdem entfernen' : 'Entfernen',
     })
     .pipe(filter(Boolean))
     .subscribe(() => this.deleteEnrollment(enrollment, plan));
@@ -365,12 +438,14 @@ setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
  
 confirmClearSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearSemesterPlan') return;
- 
+
+  const broken = this.brokenPrerequisites(removeAll(plan));
   this.confirmService
     .confirm({
       title: 'Module entfernen',
       message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen?`,
-      confirmText: 'Entfernen',
+      sections: brokenPrerequisitesSections(broken),
+      confirmText: broken.length > 0 ? 'Trotzdem entfernen' : 'Entfernen',
     })
     .pipe(filter(Boolean))
     .subscribe(() => this.runClearEnrollments(plan));
@@ -380,11 +455,14 @@ confirmClearSemesterPlan(plan: SemesterPlan): void {
 // zusaetzlich entscheiden, ob das (dann leere) Semester gleich mit entfernt werden soll.
 confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
   if (this.getTrashAction(plan) !== 'clearAndOrDeleteSemesterPlan') return;
- 
+
+  // Der Dialog kennt keine Abschnitte, deshalb steht der Warnhinweis hier mit im Text
+  const broken = this.brokenPrerequisites(removeAll(plan));
+  const warning = broken.length > 0 ? ` Dadurch fehlen notwendige Voraussetzungen: ${broken.map((item) => `${item.text}: ${item.info}`).join('; ')}.` : '';
   this.clearSemesterPlanDialog
     .confirm({
       title: 'Semesterplan leeren oder ganz entfernen',
-      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?`,
+      message: `Möchtest du alle Module aus dem Semesterplan für das ${plan.semesterLabel} entfernen oder auch den Semesterplan mit entfernen?${warning}`,
     })
     .subscribe((result) => {
       if (result === 'cancel') return;
@@ -596,6 +674,15 @@ loadExamOverviews(): void {
   });
 }
 
+// Voraussetzungen aendern sich im Planer nicht, deshalb nur einmal laden.
+// Bei einem Fehler bleibt die Liste leer: Dann warnt der Hinweis vor dem Entfernen/Verschieben nur noch bei ECTS.
+loadPrerequisiteEdges(): void {
+  this.modulePrerequisitesApi.getAllPrerequisites().subscribe({
+    next: (data) => this.prerequisiteEdges.set(data),
+    error: () => {},
+  });
+}
+
 getSemesterStatus(plan: SemesterPlan): SemesterStatus {
   return getSemesterStatus(plan.semesterLabel, this.currentSemesterLabel);
 }
@@ -620,5 +707,16 @@ toggleAllExpanded(): void {
     this.loadModules();
     this.loadSemesterPlans();
     this.loadExamOverviews();
+    this.loadPrerequisiteEdges();
   }
+}
+
+// Aenderung "alle Belegungen des Plans entfernen" (Semester leeren)
+function removeAll(plan: SemesterPlan): EnrollmentChanges {
+  return new Map(plan.modules.map((enrollment) => [enrollment.id, null]));
+}
+
+// Warnhinweis als Abschnitt im Bestaetigungsdialog, leer ohne betroffene Module
+function brokenPrerequisitesSections(broken: ConfirmDialogItem[]): ConfirmDialogSection[] {
+  return broken.length > 0 ? [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: broken }] : [];
 }
