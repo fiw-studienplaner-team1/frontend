@@ -67,6 +67,14 @@ html {
   }
 }
 
+/* Farben fuer mat-chip je nach Stand, wie die pi-chip-Varianten in planit.css (genutzt bei den Pruefungsversuchen).
+   Hier statt in exam-attempts.css, damit dessen Styles ins Budget von 4 kB pro Komponente passen. */
+.chip-success { --mat-chip-elevated-container-color: var(--pi-success-bg); --mat-chip-label-text-color: var(--pi-success-fg); }
+.chip-info    { --mat-chip-elevated-container-color: var(--pi-info-bg);    --mat-chip-label-text-color: var(--pi-info-fg); }
+.chip-neutral { --mat-chip-elevated-container-color: var(--pi-neutral-bg); --mat-chip-label-text-color: var(--pi-neutral-fg); }
+.chip-error   { --mat-chip-elevated-container-color: var(--pi-error-bg);   --mat-chip-label-text-color: var(--pi-error-fg); }
+.chip-warning { --mat-chip-elevated-container-color: var(--pi-warning-bg); --mat-chip-label-text-color: var(--pi-warning-fg); }
+
 /* Roter Button zum Loeschen, zusammen mit mat-flat-button */
 .danger-button {
   --mat-button-filled-container-color: var(--pi-pink-text);
