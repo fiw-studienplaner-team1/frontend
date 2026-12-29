@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import {API_URL} from '../api.config';
 import { SemesterCycle } from '../../models/semester-plan';
+import { StudyMode } from '../../models/user';
 import { CurrentUser } from './current-user';
 
 export interface LoginRequest {
@@ -15,6 +16,7 @@ export interface RegisterRequest {
   username: string;
   matriculationCycle: SemesterCycle;
   matriculationYear: number;
+  studyMode: StudyMode; // Pflichtfeld, ohne antwortet das Backend mit 400
   email: string;
   password: string;
   passwordRepeat: string;

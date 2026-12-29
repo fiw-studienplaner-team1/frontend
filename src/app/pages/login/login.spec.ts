@@ -81,6 +81,7 @@ describe('Login', () => {
     component.registerForm.setValue({
       username: 'Test Studentin',
       semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      studyMode: 'VOLLZEIT',
       email: 'neu@studyplanner.de',
       password: 'student123',
       passwordRepeat: 'student123',
@@ -93,5 +94,43 @@ describe('Login', () => {
       undefined,
       expect.anything()
     );
+  });
+
+  it('sollte ohne Studienform nicht registrieren und die Fehlermeldung zeigen', () => {
+    const register = vi.fn(() => of({ token: 'token' }));
+    authMock.register = register;
+    component.switchMode('register');
+    component.registerForm.patchValue({
+      username: 'Test Studentin',
+      semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      email: 'neu@studyplanner.de',
+      password: 'student123',
+      passwordRepeat: 'student123',
+    });
+
+    component.onRegister();
+    fixture.detectChanges();
+
+    expect(component.registerForm.invalid).toBe(true);
+    expect(register).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Bitte wähle Vollzeit oder Teilzeit.');
+  });
+
+  it('sollte die gewaehlte Studienform mitschicken', () => {
+    const register = vi.fn(() => of({ token: 'token' }));
+    authMock.register = register;
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.registerForm.setValue({
+      username: 'Test Studentin',
+      semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      studyMode: 'TEILZEIT',
+      email: 'neu@studyplanner.de',
+      password: 'student123',
+      passwordRepeat: 'student123',
+    });
+
+    component.onRegister();
+
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ studyMode: 'TEILZEIT' }));
   });
 });

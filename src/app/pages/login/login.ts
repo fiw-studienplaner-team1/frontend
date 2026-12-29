@@ -12,7 +12,9 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { Observable } from 'rxjs';
+import { STUDY_MODE_LABELS, StudyMode } from '../../models/user';
 import { AuthService } from '../../services/auth/auth-service';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
@@ -29,7 +31,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 // Login- und Registrierungsseite: zwei Formulare auf einer Seite, per Button umschaltbar
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, SemesterSelect],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatRadioModule, SemesterSelect],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -45,6 +47,9 @@ export class Login {
   loading = signal(false);
   // Fehlermeldung unter dem Formular (z. B. "Ungueltige Zugangsdaten.")
   error = signal<string | null>(null);
+
+  // Beschriftungen der Studienformen, damit das Template sie anzeigen kann
+  readonly studyModeLabels = STUDY_MODE_LABELS;
  
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN)]],
@@ -55,6 +60,8 @@ export class Login {
     {
       username: ['', [Validators.required, Validators.pattern(/\S/)]],
       semester: [null as SemesterOption | null, Validators.required],
+      // Bewusst nichts vorausgewaehlt, damit man die Studienform nicht uebersieht
+      studyMode: [null as StudyMode | null, Validators.required],
       email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
       passwordRepeat: ['', Validators.required],
@@ -89,6 +96,7 @@ export class Login {
         username: value.username,
         matriculationCycle: value.semester!.cycle,
         matriculationYear: value.semester!.year,
+        studyMode: value.studyMode!, // ! ist sicher: das Formular ist oben schon als gueltig geprueft
         email: value.email,
         password: value.password,
         passwordRepeat: value.passwordRepeat,

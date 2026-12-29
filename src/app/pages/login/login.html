@@ -50,8 +50,8 @@
     <!-- Formular 2: Registrieren -->
     <form [formGroup]="registerForm" (ngSubmit)="onRegister()">
       <h2>Registrieren</h2>
-      <!-- TODO: Bei der Registrierung spaeter zusaetzlich abfragen: "Vollzeit / Teilzeit" und
-        "bestandene Module". Die Felder kommen dann hier ins Formular. -->
+      <!-- TODO: Bei der Registrierung spaeter zusaetzlich "bestandene Module" abfragen.
+        Das Feld kommt dann hier ins Formular. -->
       <mat-form-field>
         <mat-label>Benutzername</mat-label>
         <input matInput formControlName="username" autocomplete="username" />
@@ -60,6 +60,19 @@
 
       <!-- Startsemester: fertiges Dropdown aus dem shared-Ordner -->
       <app-semester-select [control]="registerForm.controls.semester" />
+
+      <!-- Studienform: nur zwei Moeglichkeiten, deshalb Radio-Buttons statt Dropdown.
+        Die Gruppe steht in keinem mat-form-field, darum blenden wir die Fehlermeldung selbst ein. -->
+      <div class="study-mode">
+        <p id="study-mode-label" class="study-mode-label">Studienform</p>
+        <mat-radio-group formControlName="studyMode" aria-labelledby="study-mode-label">
+          <mat-radio-button value="VOLLZEIT">{{ studyModeLabels.VOLLZEIT }}</mat-radio-button>
+          <mat-radio-button value="TEILZEIT">{{ studyModeLabels.TEILZEIT }}</mat-radio-button>
+        </mat-radio-group>
+        @if (registerForm.controls.studyMode.invalid && registerForm.controls.studyMode.touched) {
+          <mat-error>Bitte wähle Vollzeit oder Teilzeit.</mat-error>
+        }
+      </div>
 
       <mat-form-field>
         <mat-label>E-Mail</mat-label>

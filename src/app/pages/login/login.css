@@ -18,6 +18,16 @@ form {
   text-align: left;
 }
 
+/* Studienform: Ueberschrift und Radio-Buttons mit etwas Abstand zum naechsten Feld */
+.study-mode {
+  margin-bottom: 1rem;
+}
+
+.study-mode-label {
+  margin: 0;
+  font-weight: 600;
+}
+
 /* Frage + Umschalt-Button unter dem Formular */
 .switch {
   margin-top: 1rem;
