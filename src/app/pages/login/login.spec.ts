@@ -68,8 +68,7 @@ describe('Login', () => {
 
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich eingeloggt.',
-      undefined,
-      expect.anything()
+      'OK',
     );
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
@@ -91,8 +90,7 @@ describe('Login', () => {
 
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich registriert und bist nun eingeloggt.',
-      undefined,
-      expect.anything()
+      'OK',
     );
   });
 

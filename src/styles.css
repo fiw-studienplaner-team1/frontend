@@ -41,6 +41,30 @@ html {
   --mat-dialog-supporting-text-size: var(--pi-text-md);
   --mat-dialog-supporting-text-tracking: normal;
   --mat-dialog-supporting-text-color: var(--pi-ink);
+
+  /* Snackbars (Meldungen nach einer Aktion): gruen mit dunkler Schrift wie die Primaer-Buttons
+     (Kontrast 6,2:1), runde Ecken wie .pi-toast. Fehler: siehe .pi-snackbar--error unten. */
+  --mat-snack-bar-container-color: var(--pi-green);
+  --mat-snack-bar-supporting-text-color: var(--pi-green-ink);
+  --mat-snack-bar-button-color: var(--pi-green-ink);
+  --mat-snack-bar-container-shape: 12px;
+  --mat-snack-bar-supporting-text-font: var(--pi-font);
+  --mat-snack-bar-supporting-text-size: var(--pi-text-md);
+  --mat-snack-bar-supporting-text-weight: 500;
+}
+
+/* Fehler-Snackbar (ErrorSnackbar setzt die Klasse ueber panelClass): pink wie der Loeschen-Button, weisse Schrift */
+.pi-snackbar--error {
+  --mat-snack-bar-container-color: var(--pi-pink-text);
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}
+
+/* Handy: Snackbar ueber der unteren Navigation statt dahinter */
+@media (max-width: 599px) {
+  .mat-mdc-snack-bar-container {
+    margin-bottom: calc(var(--pi-bottom-nav-h) + 8px);
+  }
 }
 
 /* Roter Button zum Loeschen, zusammen mit mat-flat-button */

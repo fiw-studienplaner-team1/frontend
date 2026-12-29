@@ -109,7 +109,7 @@ describe('ModuleEnrollment', () => {
     moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
 
     expect(api.enrollCalls).toEqual([[7, 1]]);
-    expect(snackBar.opened).toEqual([['Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 }]]);
+    expect(snackBar.opened).toEqual([['Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK']]);
     expect(erfolge).toBe(1);
   });
 
@@ -129,7 +129,7 @@ describe('ModuleEnrollment', () => {
 
     moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
 
-    expect(snackBar.opened).toEqual([['Schon eingeplant', 'Schließen', { duration: 5000 }]]);
+    expect(snackBar.opened).toEqual([['Schon eingeplant', 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' }]]);
     expect(erfolge).toBe(0);
   });
 

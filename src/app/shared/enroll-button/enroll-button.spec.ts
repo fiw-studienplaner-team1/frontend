@@ -182,7 +182,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK');
   });
 
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
@@ -191,7 +191,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK');
   });
 
   it('bietet mit showPlannerLink "Zum Modulplaner" an und navigiert beim Klick dorthin', () => {
@@ -203,7 +203,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner');
     expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 

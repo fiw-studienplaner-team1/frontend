@@ -332,7 +332,7 @@ export class ExamAttempts implements OnInit {
   }
 
   private showMessageAndReload(message: string): void {
-    this.snackBar.open(message, 'OK', { duration: 5000 });
+    this.snackBar.open(message, 'OK');
     this.loadModules();
   }
 

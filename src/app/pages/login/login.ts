@@ -127,7 +127,7 @@ export class Login {
       mode === 'register'
         ? 'Du hast dich erfolgreich registriert und bist nun eingeloggt.'
         : 'Du hast dich erfolgreich eingeloggt.';
-    this.snackBar.open(message, undefined, { duration: 3000, verticalPosition: 'top'});
+    this.snackBar.open(message, 'OK');
   }
   
   // Uebersetzt den Statuscode des Backends in eine lesbare Meldung

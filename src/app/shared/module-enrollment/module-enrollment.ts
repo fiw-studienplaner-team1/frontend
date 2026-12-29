@@ -53,9 +53,7 @@ export class ModuleEnrollment {
 
   private showSuccess(module: Module, plan: SemesterPlan, showPlannerLink: boolean): void {
     const action = showPlannerLink ? 'Zum Modulplaner' : 'OK';
-    const snackBarRef = this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, action, {
-      duration: 3000,
-    });
+    const snackBarRef = this.snackBar.open(`${module.name} wurde in ${plan.semesterLabel} eingeplant.`, action);
     if (showPlannerLink) {
       snackBarRef.onAction().subscribe(() => this.router.navigate(['/module-planner']));
     }
