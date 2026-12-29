@@ -42,6 +42,7 @@
                         [semesterNumber]="$index + 1"
                         [status]="getSemesterStatus(plan)"
                         [expanded]="isExpanded(plan)"
+                        [saving]="isSaving(plan)"
                         (toggleExpanded)="toggleExpanded(plan)"
                         [deleteSemesterPlanAction]="getTrashAction(plan)"
                         (dropped)="drop($event, plan)"

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
@@ -522,6 +522,58 @@ describe('ModulePlanner', () => {
 
       expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
       expect(api.enrollCalls.length).toBe(0); // createEnrollment wurde NICHT aufgerufen
+    });
+  });
+
+  // Ladebalken in der Semesterkachel, solange gespeichert und danach neu geladen wird
+  describe('Ladebalken beim Speichern', () => {
+    const savingOfCards = (fixture: ReturnType<typeof setup>['fixture']): boolean[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => (el.componentInstance as SemesterPlanCard).saving());
+
+    it('zeigt beim Verschieben den Balken an Quell- und Zielsemester, bis neu geladen ist', () => {
+      const update$ = new Subject<unknown>();
+      const reload$ = new Subject<SemesterPlan[]>();
+      const { component, fixture } = setup((a) => (a.update$ = update$));
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([true, true]);
+
+      // Backend hat gespeichert, die Plaene laden aber noch: Balken bleibt
+      api.plans$ = reload$;
+      update$.next({});
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([true, true]);
+
+      reload$.next(plaene);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, false]);
+    });
+
+    it('nimmt den Balken bei einem Fehler sofort weg', () => {
+      const { component, fixture } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Bereits geplant' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+      fixture.detectChanges();
+
+      expect(savingOfCards(fixture)).toEqual([false, false]);
+    });
+
+    it('zeigt beim Einplanen per Drag-and-Drop den Balken nur am Zielsemester', () => {
+      const enroll$ = new Subject<unknown>();
+      const { component, fixture } = setup((a) => (a.enroll$ = enroll$));
+
+      component.createEnrollment(katalog[1], plaene[1]);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, true]);
+
+      enroll$.next({});
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, false]);
     });
   });
 

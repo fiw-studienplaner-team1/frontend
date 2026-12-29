@@ -1,14 +1,16 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Module, fitsCycle } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { finalize } from 'rxjs';
 import { isSelectableSemesterPlan, semesterPlanSelectionHint } from '../../models/semester-plan';
 
 @Component({
-  imports: [MatButtonModule, MatMenuModule, MatTooltipModule],
+  imports: [MatButtonModule, MatMenuModule, MatTooltipModule, MatProgressSpinnerModule],
   selector: 'app-enroll-button',
   styleUrl: './enroll-button.css',
   templateUrl: './enroll-button.html',
@@ -46,7 +48,14 @@ export class EnrollButton {
   }
   
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
+  // true, solange eingeplant wird (Voraussetzungen pruefen, ggf. Dialog, Einplanen): Button zeigt "Wird eingeplant …"
+  saving = signal(false);
+
+  // finalize laeuft immer am Ende: nach Erfolg, nach einem Fehler und wenn der Voraussetzungs-Dialog abgebrochen wurde
   createEnrollment(module: Module, plan: SemesterPlan): void {
-    this.moduleEnrollment.createEnrollment(module, plan, this.showPlannerLink()).subscribe(() => this.enrolled.emit());
+    this.saving.set(true);
+    this.moduleEnrollment.createEnrollment(module, plan, this.showPlannerLink())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe(() => this.enrolled.emit());
   }
 }

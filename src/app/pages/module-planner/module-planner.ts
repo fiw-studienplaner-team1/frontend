@@ -54,6 +54,10 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
 
+// Semester, die gerade speichern (IDs der Plaene): Ihre Kachel zeigt oben einen Ladebalken.
+// Eine ID bleibt drin, bis die Plaene neu geladen sind, denn erst dann sieht man die Aenderung.
+private savingPlanIds = signal<ReadonlySet<number>>(new Set());
+
 // true, sobald die Startplaene einmal angefragt wurden. Wird bewusst nicht zurueckgesetzt:
 // So wird hoechstens einmal pro Seitenbesuch angelegt, auch wenn loadSemesterPlans() oefter laeuft.
 // Loescht die Studentin danach alle Semester, kommen sie nicht sofort wieder.
@@ -146,7 +150,30 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
 // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim "Einplanen" im EnrollButton),
 // danach laedt der Planer die Semesterplaene neu.
 createEnrollment(module: Module, plan: SemesterPlan): void {
-  this.moduleEnrollment.createEnrollment(module, plan).subscribe(() => this.loadSemesterPlans());
+  if (plan.id === null) return;
+  const stopSaving = this.startSaving(plan.id);
+  let enrolled = false;
+  this.moduleEnrollment.createEnrollment(module, plan).subscribe({
+    next: () => {
+      enrolled = true;
+      this.loadSemesterPlans(stopSaving);
+    },
+    // Ohne Wert beendet = Fehler (Meldung zeigt ModuleEnrollment) oder Voraussetzungs-Dialog abgebrochen
+    complete: () => {
+      if (!enrolled) stopSaving();
+    },
+  });
+}
+
+// Ladebalken fuer diese Semester einschalten. Gibt eine Funktion zurueck, die ihn wieder ausschaltet:
+// bei Erfolg nach dem Neuladen (loadSemesterPlans(stopSaving)), bei einem Fehler sofort.
+private startSaving(...planIds: number[]): () => void {
+  this.savingPlanIds.update((ids) => new Set([...ids, ...planIds])); // neue Menge, damit das Signal es bemerkt
+  return () => this.savingPlanIds.update((ids) => new Set([...ids].filter((id) => !planIds.includes(id))));
+}
+
+isSaving(plan: SemesterPlan): boolean {
+  return plan.id !== null && this.savingPlanIds().has(plan.id);
 }
 
 // Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,
@@ -155,12 +182,16 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: 
   if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe createEnrollment
   if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
  
+  const stopSaving = this.startSaving(sourcePlanId, targetPlan.id); // Quelle und Ziel aendern sich
   this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK');
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.');
+    },
   });
 }
  
@@ -177,12 +208,16 @@ confirmDeleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
  
 private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
   if (plan.id === null) return; // Luecke, siehe createEnrollment
+  const stopSaving = this.startSaving(plan.id);
   this.semesterPlanApi.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
     next: () => {
       this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK');
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Modul konnte nicht entfernt werden.');
+    },
   });
 }
 
@@ -246,15 +281,19 @@ toggleLocked(plan: SemesterPlan): void {
   const planId = plan.id;
   const nextLocked = !plan.locked;
  
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.setLocked(planId, nextLocked).subscribe({
     next: () => {
       this.snackBar.open(
         nextLocked ? `Der Semesterplan für ${plan.semesterLabel} wurde gesperrt.` : `Der Semesterplan für ${plan.semesterLabel} wurde entsperrt.`,
         'OK',
       );
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.');
+    },
   });
 }
 
@@ -266,15 +305,19 @@ setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
   if (plan.id === null) return; // Luecke, siehe createEnrollment
   const planId = plan.id;
 
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.setSemesterPlanType(planId, type).subscribe({
     next: () => {
       this.snackBar.open(
         `${plan.semesterLabel} wurde als ${SEMESTER_PLAN_TYPE_LABEL[type]} gekennzeichnet.`,
         'OK',
       );
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semestertyp konnte nicht geändert werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Der Semestertyp konnte nicht geändert werden.');
+    },
   });
 }
  
@@ -312,11 +355,16 @@ confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
       // result === 'enrollmentsAndSemesterPlan': Semester wird nur geloescht, wenn das Leeren
       // vollstaendig geklappt hat - deleteSemesterPlan() zeigt bei Erfolg bereits seine eigene
       // Snackbar ("{semesterLabel} wurde entfernt.") und laedt neu.
+      const stopSaving = this.startSaving(plan.id!); // id ist hier nie null (getTrashAction oben)
       this.clearEnrollments(plan).subscribe({
-        complete: () => this.deleteSemesterPlan(plan),
+        // deleteSemesterPlan schaltet den Ladebalken selbst wieder ein, bis das Semester weg ist
+        complete: () => {
+          stopSaving();
+          this.deleteSemesterPlan(plan);
+        },
         error: (err: HttpErrorResponse) => {
           // Teilweise geleert: Ansicht zeigt den echten Stand, Plan wird NICHT geloescht.
-          this.loadSemesterPlans();
+          this.loadSemesterPlans(stopSaving);
           this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
         },
       });
@@ -342,15 +390,17 @@ private clearEnrollments(plan: SemesterPlan): Observable<void> {
  
 // Ohne anschliessendes Loeschen des Semesterplans) zeigt die Snackbar, wie viele Module entfernt wurden, und laedt die Semesterplaene neu. 
 private runClearEnrollments(plan: SemesterPlan): void {
+  if (plan.id === null) return; // Luecke, siehe createEnrollment
   const count = plan.modules.length;
- 
+  const stopSaving = this.startSaving(plan.id);
+
   this.clearEnrollments(plan).subscribe({
     complete: () => {
       this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK');
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
     error: (err: HttpErrorResponse) => {
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
       this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
     },
   });
@@ -403,13 +453,17 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
 private deleteSemesterPlan(plan: SemesterPlan): void {
   const planId = plan.id;
   if (planId === null) return; // Luecke, siehe createEnrollment
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
       this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK');
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.');
+    },
   });
 }
 
@@ -424,17 +478,24 @@ loadModules(): void {
 }
 
 // Laedt die Semesterplaene. Hat die Studentin noch keinen, werden einmalig die Startplaene angelegt.
-loadSemesterPlans(): void {
+// onLoaded (optional): laeuft, sobald die neuen Plaene angezeigt werden oder das Laden fehlschlug,
+// z. B. stopSaving nach einer Aenderung, damit der Ladebalken genau dann verschwindet.
+loadSemesterPlans(onLoaded?: () => void): void {
   this.semesterPlanApi.getAllSemesterPlans().subscribe ({
       next: (data) => {
         if (data.length === 0 && !this.startPlansRequested) {
+          onLoaded?.();
           this.createStartPlans();
           return; // Status bleibt 'loading', bis die Startplaene da sind
         }
         this.semesterPlans.set(data);
         this.semesterPlansLoadStatus.set('ok');
+        onLoaded?.();
       },
-      error: ()=> this.semesterPlansLoadStatus.set('error')
+      error: () => {
+        onLoaded?.();
+        this.semesterPlansLoadStatus.set('error');
+      },
     });
 }
 

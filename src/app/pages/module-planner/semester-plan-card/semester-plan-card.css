@@ -175,6 +175,22 @@ mat-card {
     right: 0.25rem;
 }
 
+/* Ladebalken beim Speichern: oben in der Kachel, ueber dem Inhalt, in HTW-Gruen auf hellgruener Spur.
+   Die Karte (mat-card) ist schon position: relative, overflow: hidden schneidet ihn an den runden Ecken ab. */
+mat-card {
+    overflow: hidden;
+}
+
+.saving-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    --mat-progress-bar-active-indicator-color: var(--pi-green);
+    --mat-progress-bar-track-color: var(--pi-success-bg);
+}
+
 /* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt
 ist und Drag-Drop genutzt wird. Ansonsten bleibt der Plan normal 'bedienbar'
 zusaetzlich auf alle Nachfahren (*) angewendet und mit !important versehen,

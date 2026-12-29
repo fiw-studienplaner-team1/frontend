@@ -1,0 +1,8 @@
+
+/* Lade-Kreis vor "Wird eingeplant …", in der Textfarbe des (gesperrten) Buttons */
+.saving-spinner {
+    display: inline-block;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+    --mat-progress-spinner-active-indicator-color: currentColor;
+}

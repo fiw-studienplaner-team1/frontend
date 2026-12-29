@@ -218,4 +218,27 @@ describe('EnrollButton', () => {
 
     expect(bescheidBekommen).toBe(false);
   });
+
+  it('zeigt waehrend des Einplanens "Wird eingeplant …" und ist gesperrt, danach wieder "Einplanen"', () => {
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    fixture.detectChanges();
+    expect(button().textContent).toContain('Wird eingeplant …');
+    expect(button().disabled).toBe(true);
+
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
+    fixture.detectChanges();
+    expect(button().textContent).toContain('Einplanen');
+    expect(button().disabled).toBe(false);
+  });
+
+  it('ist nach einem Fehler beim Einplanen wieder bedienbar', () => {
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    httpMock
+      .expectOne(`${API_URL}/semesterplans/7/enrollments`)
+      .flush('Fehler', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.saving()).toBe(false);
+    expect(button().disabled).toBe(false);
+  });
 });

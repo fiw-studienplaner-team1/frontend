@@ -13,7 +13,15 @@
     [cdkDropListData]="plan()"
     [cdkDropListDisabled]="plan().id === null || plan().locked|| planType === 'URLAUB'"
     [cdkDropListEnterPredicate]="canEnterDropList"
+    [attr.aria-busy]="saving()"
     (cdkDropListDropped)="dropped.emit($event)">
+    <!-- Ladebalken, solange eine Aenderung an diesem Semester gespeichert wird (siehe savingPlanIds im Modulplaner).
+         Liegt oben ueber dem Rand (position: absolute), damit beim Ein- und Ausblenden nichts springt.
+         aria-busy oben sagt Screenreadern, dass sich der Inhalt gleich aendert. -->
+    @if (saving()) {
+        <mat-progress-bar mode="indeterminate" class="saving-bar"
+            [attr.aria-label]="plan().semesterLabel + ' wird gespeichert'" />
+    }
     <!-- Semesterzeile wie im Prototyp: "01  Semester 1 / WiSe 2024/25  [Abgeschlossen]  2 Module · 12 ECTS  [12 / 30 ECTS]" -->
     <div class="semester-plan-card-header">
         <!-- Grosse Nummer nur als Zierde, Screenreader lesen "Semester 1" aus der Ueberschrift -->

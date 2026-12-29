@@ -139,6 +139,24 @@ describe('SemesterPlanCard', () => {
     });
   });
 
+  describe('Speichern (saving)', () => {
+    it('zeigt ohne laufendes Speichern keinen Ladebalken', () => {
+      setup();
+      expect(element().querySelector('mat-progress-bar')).toBeNull();
+      expect(element().querySelector('mat-card')!.getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('zeigt beim Speichern oben einen Ladebalken und meldet aria-busy', () => {
+      setup();
+      fixture.componentRef.setInput('saving', true);
+      fixture.detectChanges();
+
+      const bar = element().querySelector('mat-progress-bar')!;
+      expect(bar.getAttribute('aria-label')).toBe('WiSe 2026/27 wird gespeichert');
+      expect(element().querySelector('mat-card')!.getAttribute('aria-busy')).toBe('true');
+    });
+  });
+
   describe('Auf- und Zuklappen', () => {
     const expandButton = () => element().querySelector('.toggle-expanded') as HTMLButtonElement;
 

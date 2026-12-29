@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import {
@@ -33,7 +34,7 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 // Nur der Semestertyp wird hier gespeichert, weil er vorerst nur im Browser liegt (siehe SemesterPlanTypeStorage).
 @Component({
   selector: 'app-semester-plan-card',
-  imports: [MatCardModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
+  imports: [MatCardModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule, MatProgressBarModule, RouterLink,
     CdkDrag, CdkDropList],
   templateUrl: './semester-plan-card.html',
   styleUrl: './semester-plan-card.css',
@@ -54,6 +55,8 @@ export class SemesterPlanCard {
   status = input<SemesterStatus>('FUTURE');
   // Zugeklappt sind die Module ausgeblendet; Ziehen auf die Zeile geht trotzdem
   expanded = input(true);
+  // true, solange eine Aenderung an diesem Semester gespeichert wird: Ladebalken oben in der Kachel
+  saving = input(false);
   // Nur das letzte, leere Semester darf entfernt werden (Regel siehe canDeleteSemesterPlan im Modulplaner)
   deleteSemesterPlanAction = input<DeleteSemesterPlanAction>('disabled');
 
