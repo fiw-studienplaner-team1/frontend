@@ -827,6 +827,45 @@ describe('ModulePlanner', () => {
       return result;
     }
 
+    describe('Leiste "Bestanden"', () => {
+      const summary = (fixture: ReturnType<typeof setup>['fixture']): HTMLElement | null =>
+        fixture.nativeElement.querySelector('.passed-summary');
+
+      it('zeigt die abgeschlossenen Semester und nur die bestandenen Module mit ihren ECTS', () => {
+        const { component, fixture } = setupWithStatus();
+        component.examOverviews.set([
+          { moduleNumber: 'B11', moduleExamStatus: 'BESTANDEN' } as ModuleExamOverview,
+          { moduleNumber: 'B63', moduleExamStatus: 'NOCH_NICHT_BESTANDEN' } as ModuleExamOverview,
+        ]);
+        fixture.detectChanges();
+
+        const text = summary(fixture)!.textContent!.replace(/\s+/g, ' ');
+        expect(text).toContain('Bestanden');
+        expect(text).toContain('Semester 1 · 1 Modul · 6 ECTS'); // nur B11 (6 ECTS), B63 ist noch offen
+      });
+
+      it('nennt bei mehreren abgeschlossenen Semestern den Bereich', () => {
+        const { component, fixture } = setupWithStatus();
+        component.semesterPlans.set([
+          { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+          { ...plaene[1], semesterId: 2, semesterLabel: 'WiSe 2000/01' },
+        ]);
+        fixture.detectChanges();
+
+        expect(component.passedSummary()?.semesterRange).toBe('Semester 1–2');
+        expect(summary(fixture)!.textContent).toContain('0 Module · 0 ECTS');
+      });
+
+      it('fehlt ganz, solange es weder abgeschlossene Semester noch bestandene Module gibt', () => {
+        const { component, fixture } = setupWithStatus();
+        component.semesterPlans.set([{ ...plaene[1], semesterId: 3, semesterLabel: 'WiSe 2999/00' }]);
+        fixture.detectChanges();
+
+        expect(component.passedSummary()).toBeNull();
+        expect(summary(fixture)).toBeNull();
+      });
+    });
+
     it('zeigt "Semester 1 bis 3" ueber den Semestern', () => {
       const { fixture } = setupWithStatus();
       expect(fixture.nativeElement.querySelector('.semester-plan-range-header h2').textContent).toContain('Semester 1 bis 3');

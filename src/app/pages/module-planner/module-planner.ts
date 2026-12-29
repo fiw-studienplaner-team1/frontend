@@ -103,6 +103,25 @@ semesterRangeTitle = computed(() => {
   return count === 1 ? 'Semester 1' : `Semester 1 bis ${count}`;
 });
 
+// Leiste "Bestanden · Semester 1–3 · 16 Module · 108 ECTS" ueber den Semestern (wie im Prototyp).
+// semesterRange: die abgeschlossenen Semester (Stand PAST), sie stehen immer am Anfang der Liste.
+// Module/ECTS: alle Module, deren Pruefung als bestanden eingetragen ist (examOverviews), ECTS aus dem Katalog,
+// weil die Pruefungsuebersicht nur die Modulnummer kennt. null = nichts anzuzeigen, dann fehlt die Leiste.
+passedSummary = computed(() => {
+  const pastCount = this.semesterPlans().filter((plan) => this.getSemesterStatus(plan) === 'PAST').length;
+  const passedNumbers = new Set(this.examOverviews()
+    .filter((overview) => overview.moduleExamStatus === 'BESTANDEN')
+    .map((overview) => overview.moduleNumber));
+  const passedModules = this.modules().filter((module) => passedNumbers.has(module.moduleNumber));
+
+  if (pastCount === 0 && passedModules.length === 0) return null;
+  return {
+    semesterRange: pastCount === 0 ? null : pastCount === 1 ? 'Semester 1' : `Semester 1–${pastCount}`,
+    moduleCount: passedModules.length,
+    ects: passedModules.reduce((sum, module) => sum + module.ects, 0),
+  };
+});
+
 // Fuer die Kachel "Semester 7 hinzufuegen": das Semester nach dem letzten Plan (nur Anzeige, anlegen tut das Backend)
 nextSemesterLabel = computed(() => {
   const plans = this.semesterPlans();

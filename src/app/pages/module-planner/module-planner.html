@@ -23,6 +23,23 @@
             } @else if (semesterPlansLoadStatus() === 'error') {
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
             } @else {
+                <!-- Zusammenfassung wie im Prototyp: "Bestanden · Semester 1–3 · 16 Module · 108 ECTS" (siehe passedSummary).
+                     TODO: Rechts "Details" als Link zur Studienstatistik der Studierenden, sobald es die Seite gibt. -->
+                @if (passedSummary(); as summary) {
+                    <div class="passed-summary">
+                        <span class="pi-chip pi-chip--success">
+                            <mat-icon fontSet="material-symbols-outlined" class="chip-icon">check</mat-icon>
+                            Bestanden
+                        </span>
+                        <span>
+                            @if (summary.semesterRange) {
+                                <strong>{{ summary.semesterRange }}</strong> ·
+                            }
+                            {{ summary.moduleCount }} {{ summary.moduleCount === 1 ? 'Modul' : 'Module' }} · {{ summary.ects }} ECTS
+                        </span>
+                    </div>
+                }
+
                 <!-- Ueberschrift ueber den Semestern mit "Alle einklappen" bzw. "Alle ausklappen" -->
                 @if (semesterPlans().length > 0) {
                     <div class="semester-plan-range-header">
