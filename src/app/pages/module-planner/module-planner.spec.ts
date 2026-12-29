@@ -283,18 +283,16 @@ describe('ModulePlanner', () => {
       expect(eingeplant).toContain('B11 Programmierung 1');
     });
 
-    it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
+    it('zeigt Modulnummer und Namen in Semester und Katalog', () => {
       const { fixture } = setup();
       const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
-      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+      const catalogItem: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .catalog-item');
 
       expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
-      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Datenbanken');
       // Im Katalog steht Datenbanken zuerst, weil Programmierung 1 eingeplant und dort ausgeblendet ist.
-      // toBe oben stellt sicher, dass die Nummer nicht im versteckten Teil steckt;
-      // der ganze Link enthaelt weiterhin beides (fuer Screenreader)
-      expect(catalogLink.textContent).toContain('B63');
-      expect(catalogLink.textContent).toContain('Datenbanken');
+      // Die Nummer steht im Kaestchen vor dem Link, der Link enthaelt den Namen.
+      expect(catalogItem.querySelector('.pi-mod-code')?.textContent).toBe('B63');
+      expect(catalogItem.querySelector('.module-link')?.textContent).toBe('Datenbanken');
     });
 
     it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
@@ -328,7 +326,7 @@ describe('ModulePlanner', () => {
 
     it('blendet eingeplante Module im Katalog aus', () => {
       const { fixture } = setup();
-      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range mat-list-item'));
+      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range .catalog-item'));
 
       expect(items.length).toBeGreaterThan(0);
       expect(items.some(item => item.textContent?.includes('Programmierung 1'))).toBe(false);

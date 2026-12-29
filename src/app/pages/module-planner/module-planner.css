@@ -121,4 +121,13 @@ mat-card {
     .module-list-range {
         gap: 1.5rem;
     }
+
+    /* Katalog laeuft beim Scrollen mit (wie im Prototyp), damit man Module auch in weiter unten liegende
+       Semester ziehen kann. Hoechstens so hoch wie das Fenster; die Liste darin scrollt (module-catalog.css). */
+    .module-list-range {
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+        max-height: calc(100vh - 2rem);
+    }
 }

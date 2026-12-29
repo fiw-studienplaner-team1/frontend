@@ -2,7 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
@@ -11,6 +11,7 @@ import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { ModuleColors } from '../../../shared/module-colors/module-colors';
 
 // Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
 // in ein Semester ziehen oder ueber "Einplanen" (EnrollButton) einplanen.
@@ -18,7 +19,7 @@ import { DragState } from '../../../shared/drag-state/drag-state';
 // danach meldet der Katalog per Output enrolled, damit der Modulplaner neu laedt.
 @Component({
   selector: 'app-module-catalog',
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatInputModule, MatFormFieldModule, RouterLink,
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatInputModule, MatFormFieldModule, RouterLink,
     CdkDrag, CdkDropList, EnrollButton],
   templateUrl: './module-catalog.html',
   styleUrl: './module-catalog.css',
@@ -26,6 +27,8 @@ import { DragState } from '../../../shared/drag-state/drag-state';
 export class ModuleCatalog {
 
   readonly dragState = inject(DragState);
+  // Modulfarben fuer die Kuerzel-Kaestchen, dieselben wie in den Semesterkacheln
+  readonly moduleColors = inject(ModuleColors);
 
   modules = input.required<Module[]>();
   modulesLoadStatus = input.required<LoadStatus>();
@@ -51,6 +54,9 @@ export class ModuleCatalog {
       !this.plannedModuleIds().has(m.id)
       && (m.moduleNumber.toLowerCase().includes(query) || m.name.toLowerCase().includes(query)));
   });
+
+  // Fuer den Titel "Verfuegbare Module (12 frei)": alle noch nicht eingeplanten Module, unabhaengig von der Suche
+  freeModuleCount = computed(() => this.modules().filter((m) => !this.plannedModuleIds().has(m.id)).length);
 
   onSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);

@@ -1,27 +1,114 @@
-/* Kopie aus module-planner.css (dort fuer die Semesterkacheln gebraucht), spaeter in globale styles.css.
-   Angular wendet die Styles einer Komponente nur auf ihr eigenes Template an, deshalb hier noch einmal. */
+/* Desktop: Der Modulplaner macht den Katalog "sticky" (module-planner.css). Damit die Liste dann innerhalb der
+   Karte scrollt, reicht jede Ebene die verfuegbare Hoehe weiter (flex, min-height: 0). Mobil hat nichts davon Wirkung. */
+:host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
 mat-card {
+    min-height: 0;
     border-radius: 1rem;
 }
 
-mat-card-title {
+mat-card-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1.25rem;
+}
+
+/* Kopf wie im Prototyp: gruener Obertitel, fetter Titel, darunter die Bedienhilfe */
+.catalog-eyebrow {
+    margin: 0 0 0.25rem;
+    color: var(--pi-green-text);
+}
+
+.catalog-title {
+    margin: 0;
     font-size: 1.25rem;
+    font-weight: 700;
 }
 
-/* Kleiner Abstand zwischen Obertitel ("Modulkatalog") und Titel darunter */
-mat-card-subtitle + mat-card-title {
-    margin-top: 0.25rem;
+.catalog-count {
+    font-size: var(--pi-text-md);
+    font-weight: 500;
+    color: var(--mat-sys-on-surface-variant);
 }
 
-/* Listeneintraege buendig mit Kartentitel und Suchfeld (Material rueckt sonst zusaetzlich 16px ein).
-   Doppelte Klasse noetig, weil Material selbst mit zwei Klassen (.mdc-list-item--with-trailing-meta.mdc-list-item) setzt. */
-.mat-mdc-list-item.mdc-list-item {
-    padding-inline: 0;
+.catalog-hint,
+.hint {
+    margin: 0.25rem 0 0;
+    font-size: var(--pi-text-sm);
+    color: var(--mat-sys-on-surface-variant);
 }
 
-/* Modulname als Link: sieht aus wie normaler Text, Unterstreichung erst beim Hovern/Fokus */
+/* Suchfeld mit Abstand zum Kopf und zur Liste. Der leere Platz fuer Fehlermeldungen unter dem
+   Feld ist per subscriptSizing="dynamic" (im HTML) entfernt, deshalb hier ein fester Abstand. */
+.suchfeld {
+    width: 100%;
+    margin: 1rem 0 0.75rem;
+    /* Grau hinterlegt wie im Prototyp und wie die Suche bei den Pruefungsversuchen
+       (--pi-surface-muted ist in planit.css fuer Eingabefelder gedacht). Rundung wie der Rahmen des Feldes. */
+    background: var(--pi-surface-muted);
+    border-radius: var(--pi-radius);
+}
+
+/* Liste der Module: scrollt auf dem Desktop innerhalb der Karte (siehe :host oben) */
+.catalog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+/* Ein Modul: Kuerzel-Kaestchen links, rechts daneben Name, Details und darunter "Einplanen".
+   Duenner Rand und heller Hintergrund wie im Prototyp; die Modulfarbe steckt nur im Kaestchen. */
+.catalog-item {
+    display: flex;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--pi-border);
+    border-radius: var(--pi-radius);
+    /* warmes Fast-Weiss wie im Prototyp (dafuer gibt es kein Token in planit.css) */
+    background: #F9F9F6;
+}
+
+/* Kaestchen so hoch wie die ganze Kachel (align-items: stretch oben), Nummer mittig darin.
+   height: auto hebt die feste Hoehe von .pi-mod-code (30px) auf; zentriert wird schon in planit.css (inline-flex). */
+.catalog-item .pi-mod-code {
+    flex: none;
+    height: auto;
+    min-width: 56px;
+}
+
+/* Name darf umbrechen (lange Namen wie "Grundlegende Konzepte der Informatik"), statt abgeschnitten zu werden.
+   Umbruch nur zwischen Woertern; break-word trennt ein Wort erst, wenn es allein nicht in die Zeile passt.
+   Bewusst ohne hyphens: auto, sonst trennt der Browser schon bei knappem Platz ("Fremdspra-che"). */
+.catalog-item-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* Name, Details und "Einplanen" mittig neben dem hohen Kaestchen */
+    gap: 0.125rem;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.catalog-item-details {
+    font-size: var(--pi-text-sm);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+/* Modulname als Link: sieht aus wie normaler Text (fett), Unterstreichung erst beim Hovern/Fokus */
 .module-link {
-    color: inherit;
+    color: var(--pi-ink);
+    font-weight: 600;
     text-decoration: none;
 }
 
@@ -30,39 +117,11 @@ mat-card-subtitle + mat-card-title {
     text-decoration: underline;
 }
 
-/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
-   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
-   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
-.module-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.hint {
-    margin: 0;
-    color: var(--mat-sys-on-surface-variant);
-}
-
-@media (min-width: 600px) {
-    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
-    .module-name {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        white-space: normal;
-    }
-}
-/* Ende der Kopie */
-
-/* Suchfeld mit Abstand zum Titel und zur Liste. Der leere Platz fuer Fehlermeldungen unter dem
-   Feld ist per subscriptSizing="dynamic" (im HTML) entfernt, deshalb hier ein fester Abstand. */
-.suchfeld {
-    width: 100%;
-    margin: 1rem 0 0.5rem;
+/* "Einplanen" linksbuendig unter den Details. Der Material-Button hat innen 12px Abstand links;
+   der negative Rand zieht ihn auf eine Linie mit Name und Details. */
+app-enroll-button {
+    align-self: flex-start;
+    margin-left: -12px;
+    /* Niedriger als der Material-Standard (40px), damit der Abstand zu den Details nicht groesser ist als zwischen den Zeilen */
+    --mat-button-text-container-height: 28px;
 }
