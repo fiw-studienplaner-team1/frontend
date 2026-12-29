@@ -70,7 +70,10 @@ mat-icon {
 
 /* Mobil: Leiste unten, Icon ueber dem Text */
 @media (max-width: 599px) {
+  /* Links nebeneinander statt untereinander (sonst werden Icons und Text aus der Leiste gedrueckt) */
   .main-menu {
+    flex-direction: row;
+    align-items: center;
     justify-content: center;
     width: auto;
     height: var(--pi-bottom-nav-h);
@@ -81,6 +84,18 @@ mat-icon {
 
   .menu-brand {
     display: none;
+  }
+
+  /* Abschnittstitel ("Studium") nur optisch verstecken: In der schmalen Leiste ist kein Platz dafuer,
+     Screenreader brauchen ihn aber weiter (Ueberschrift und aria-labelledby der Linkliste) */
+  .menu-section {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .menu-links {
