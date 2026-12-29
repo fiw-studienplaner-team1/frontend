@@ -9,6 +9,7 @@
     [class.semester-plan-type-urlaub]="planType === 'URLAUB'"
     [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
     cdkDropList
+    cdkDropListOrientation="mixed"
     [cdkDropListData]="plan()"
     [cdkDropListDisabled]="plan().id === null || plan().locked|| planType === 'URLAUB'"
     [cdkDropListEnterPredicate]="canEnterDropList"
@@ -111,26 +112,43 @@
         @if (plan().modules.length === 0) {
             <p class="hint drop-hint">{{ planType === 'URLAUB' ? 'Keine Module einplanbar.' : 'Noch keine Module geplant.' }}</p>
         } @else {
-            <mat-list>
+            <!-- Modulkacheln nebeneinander (Raster, siehe .module-tiles im CSS), hoeher als breit wie im Prototyp -->
+            <ul class="module-tiles">
                 @for (enrollment of plan().modules; track enrollment.id) {
-                    <mat-list-item cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }" 
+                    <!-- Modulkachel: heller Hintergrund in der Modulfarbe (pi-mod--N aus planit.css, ueber ModuleColors) -->
+                    <li cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }"
+                    [class]="'module-tile ' + getModuleColorClass(enrollment)"
                     [cdkDragDisabled]="!isEditable(enrollment)"
                     (cdkDragStarted)="dragState.startDragging()"
                     (cdkDragEnded)="dragState.stopDragging()">
-                    <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getEnrollmentLink), damit "Zurueck" zum Modulplaner fuehrt.
-                         Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
-                    <a matListItemTitle class="module-link"
-                        [routerLink]="getEnrollmentLink(enrollment)">{{ getModuleNumber(enrollment) }} <span class="module-name">{{ enrollment.moduleName }}</span></a>
-                    <span matListItemLine>{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
+                    <!-- Kuerzel und Name zusammen als ein Link zur Moduldetailseite, mit Slug (siehe getEnrollmentLink),
+                         damit "Zurueck" zum Modulplaner fuehrt. Screenreader lesen "B11 Programmierung 1".
+                         Kuerzel oben, Name darunter (display: block im CSS). -->
+                    <a class="module-link"
+                        [routerLink]="getEnrollmentLink(enrollment)">@if (getModuleNumber(enrollment); as moduleNumber) {<span class="pi-mod-code">{{ moduleNumber }}</span>&ngsp;}<span class="module-name">{{ enrollment.moduleName }}</span></a>
+                    <span class="module-tile-details">{{ enrollment.ects }} ECTS · {{ enrollment.weeklyHours }} SWS</span>
 
-                    <span matListItemMeta class="enrollment-actions">
-                        @if (isEditable(enrollment)) {
+                    <!-- Aktionen im Menue (⋮) oben rechts in der Kachel: "Verschieben nach" (Untermenue) und "Entfernen".
+                         Bedienbar mit der Tastatur, nicht nur per Drag-and-Drop. -->
+                    @if (isEditable(enrollment)) {
                         @let moveTargets = getMoveTargets(enrollment);
-                        <button mat-button
-                            [matMenuTriggerFor]="moveMenu"
-                            [disabled]="moveTargets.length === 0">
-                            Verschieben
+                        <button mat-icon-button class="enrollment-menu-button"
+                            [matMenuTriggerFor]="enrollmentMenu"
+                            [attr.aria-label]="'Aktionen für ' + enrollment.moduleName">
+                            <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
                         </button>
+                        <mat-menu #enrollmentMenu="matMenu">
+                            <button mat-menu-item class="move-enrollment"
+                                [matMenuTriggerFor]="moveMenu"
+                                [disabled]="moveTargets.length === 0">
+                                <mat-icon fontSet="material-symbols-outlined">swap_horiz</mat-icon>
+                                <span>Verschieben nach</span>
+                            </button>
+                            <button mat-menu-item class="delete-enrollment" (click)="deleteEnrollment.emit(enrollment)">
+                                <mat-icon fontSet="material-symbols-outlined">close</mat-icon>
+                                <span>Entfernen</span>
+                            </button>
+                        </mat-menu>
                         <mat-menu #moveMenu="matMenu">
                             @for (targetPlan of moveTargets; track targetPlan.id) {
                                 @let targetDisabled = targetPlan.locked || targetPlan.semesterPlanType === 'URLAUB';
@@ -147,13 +165,11 @@
                                 </span>
                             }
                         </mat-menu>
-                        <button mat-button (click)="deleteEnrollment.emit(enrollment)">Entfernen</button>
                     }
-                </span>
-            </mat-list-item>
-            }
-        </mat-list>
-    }
+                    </li>
+                }
+            </ul>
+        }
     </mat-card-content>
     }
 </mat-card>

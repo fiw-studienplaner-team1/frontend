@@ -67,14 +67,34 @@ mat-card {
     padding: 1rem;
 }
 
-/* Kachel "Semester 7 hinzufügen": gruener Rahmen wie im Prototyp, darunter welches Semester das waere */
+/* Kachel "Semester 7 hinzufügen" wie im Prototyp: Grundstil aus .pi-btn--add (planit.css), hier nur
+   zweizeilig (Titel, darunter welches Semester das waere), so rund wie die Semesterkarten und mit gruenem Rand */
 .add-semester-plan {
-    --mat-card-outlined-outline-color: var(--pi-green);
+    flex-direction: column;
+    gap: 0.25rem;
+    height: auto;
+    padding: 1rem;
+    border-color: var(--pi-green);
+    border-radius: 1rem;
+    /* pi-btn bricht nie um; auf dem Handy darf der Hinweis in die naechste Zeile */
+    white-space: normal;
+    text-align: center;
+}
+
+.add-semester-plan:hover:not(:disabled) {
+    background: var(--pi-success-bg);
+}
+
+.add-semester-plan-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--pi-green-text);
 }
 
 .add-semester-plan-hint {
-    margin: 0;
     font-size: var(--pi-text-sm);
+    font-weight: 400;
     color: var(--mat-sys-on-surface-variant);
 }
 

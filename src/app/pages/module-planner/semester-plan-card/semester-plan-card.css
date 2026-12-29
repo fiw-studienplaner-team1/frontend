@@ -4,12 +4,6 @@ mat-card {
     border-radius: 1rem;
 }
 
-/* Listeneintraege buendig mit dem Kartentitel (Material rueckt sonst zusaetzlich 16px ein).
-   Doppelte Klasse noetig, weil Material selbst mit zwei Klassen (.mdc-list-item--with-trailing-meta.mdc-list-item) setzt. */
-.mat-mdc-list-item.mdc-list-item {
-    padding-inline: 0;
-}
-
 /* Modulname als Link: sieht aus wie normaler Text, Unterstreichung erst beim Hovern/Fokus */
 .module-link {
     color: inherit;
@@ -21,34 +15,11 @@ mat-card {
     text-decoration: underline;
 }
 
-/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
-   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
-   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
-.module-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .hint {
     margin: 0;
     color: var(--mat-sys-on-surface-variant);
 }
 
-@media (min-width: 600px) {
-    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
-    .module-name {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        white-space: normal;
-    }
-}
 /* Ende der Kopie */
 
 /* Semesterzeile: Nummer, Titel, Infos und rechts ECTS mit Buttons. Auf dem Handy rutschen Infos und Buttons
@@ -150,7 +121,61 @@ mat-card {
     margin-right: 0.5rem;
 }
 
-/* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt 
+/* Modulkacheln nebeneinander wie im Prototyp: so viele Spalten wie passen, jede mindestens 8rem breit.
+   Auf dem Handy werden es automatisch weniger Spalten, ohne eigene Media-Query. */
+.module-tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.75rem;
+}
+
+/* Eine Modulkachel: hoeher als breit, heller Hintergrund in der Modulfarbe (--pi-mod-color-light aus .pi-mod--N),
+   ohne Farbe neutral. position: relative fuer das Menue oben rechts. */
+.module-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 9rem;
+    padding: 0.75rem;
+    border-radius: var(--pi-radius);
+    background: var(--pi-mod-color-light, var(--pi-surface-sunken));
+}
+
+/* Kuerzel oben, Name darunter; Name in dunkler Schrift (auf den hellen Farben gut lesbar).
+   Lange Namen ("Mensch-Computer-Interaktion") brechen mit Silbentrennung um statt aus der Kachel zu laufen. */
+.module-tile .module-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--pi-ink);
+    font-weight: 600;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+/* Rechts Platz fuer das Menue lassen, damit das Kaestchen nicht darunter liegt */
+.module-tile .pi-mod-code {
+    margin-right: 2rem;
+}
+
+.module-tile-details {
+    font-size: var(--pi-text-sm);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+/* Menue (⋮) oben rechts in der Kachel, wie das × im Prototyp */
+.enrollment-menu-button {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+}
+
+/* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt
 ist und Drag-Drop genutzt wird. Ansonsten bleibt der Plan normal 'bedienbar'
 zusaetzlich auf alle Nachfahren (*) angewendet und mit !important versehen,
 weil Material bei Listeneintraegen intern wieder pointer-events: auto auf den Link setzt,

@@ -67,15 +67,15 @@
                 <!-- Am Ende der Semester: gestrichelte Kachel zum Anhaengen des naechsten Semesters -->
                 @if (semesterPlans().length > 0) {
                     <!-- Naechstes Semester nur als Text vorausberechnet, welches wirklich angelegt wird, entscheidet das Backend -->
-                    <mat-card appearance="outlined" class="semester-plan-placeholder add-semester-plan">
-                        <mat-card-content>
-                            <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
-                                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
-                                Semester {{ semesterPlans().length + 1 }} hinzufügen
-                            </button>
-                            <p class="add-semester-plan-hint">{{ nextSemesterLabel() }} · z. B. bei Teilzeit oder Verlängerung</p>
-                        </mat-card-content>
-                    </mat-card>
+                    <!-- Die ganze Kachel ist ein Button (pi-btn--add aus planit.css, gestrichelter Rand wie im Prototyp) -->
+                    <button type="button" class="pi-btn pi-btn--add pi-btn--block add-semester-plan"
+                        (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
+                        <span class="add-semester-plan-title">
+                            <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                            Semester {{ semesterPlans().length + 1 }} hinzufügen
+                        </span>
+                        <span class="add-semester-plan-hint">{{ nextSemesterLabel() }} · z. B. bei Teilzeit oder Verlängerung</span>
+                    </button>
                 }
             }
         </div>

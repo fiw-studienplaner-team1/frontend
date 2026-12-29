@@ -2,7 +2,6 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -12,6 +11,7 @@ import {
   Enrollment, SEMESTER_PLAN_TYPE_LABEL, SEMESTER_STATUS_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
 } from '../../../models/semester-plan';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { ModuleColors } from '../../../shared/module-colors/module-colors';
 import { semesterPlanSelectionHint } from '../../../models/semester-plan';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
@@ -33,7 +33,7 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 // Nur der Semestertyp wird hier gespeichert, weil er vorerst nur im Browser liegt (siehe SemesterPlanTypeStorage).
 @Component({
   selector: 'app-semester-plan-card',
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
+  imports: [MatCardModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
     CdkDrag, CdkDropList],
   templateUrl: './semester-plan-card.html',
   styleUrl: './semester-plan-card.css',
@@ -41,6 +41,7 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 export class SemesterPlanCard {
   // Hover/Klicks auf Module in einem gesperrten Semesterplan sollen ignoriert werden.
   readonly dragState = inject(DragState);
+  private readonly moduleColors = inject(ModuleColors);
 
   plan = input.required<SemesterPlan>();
   // Ziele fuer "Verschieben" (ohne Luecken)
@@ -122,6 +123,11 @@ export class SemesterPlanCard {
   // (das Backend lehnt beides mit 409 ab). Dann sind die Buttons ausgeblendet.
   isEditable(enrollment: Enrollment): boolean {
     return !this.plan().locked && !enrollment.hasExamAttempt;
+  }
+
+  // Farbklasse der Modulkachel, z. B. "pi-mod--3"; leer (neutral), solange die Farben laden
+  getModuleColorClass(enrollment: Enrollment): string {
+    return this.moduleColors.classFor(enrollment.moduleId);
   }
 
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist

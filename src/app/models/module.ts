@@ -98,3 +98,14 @@ export function getModuleSlug(module: Module): string {
 export function getModuleLink(module: Module): (string | number)[] {
   return ['/module', module.id, getModuleSlug(module)];
 }
+
+// Anzahl der Modulfarben in planit.css (Abschnitt 9: .pi-mod--1 bis .pi-mod--14)
+export const MODULE_COLOR_COUNT = 14;
+
+// Ordnet jedem Modul eine Farbnummer 1 bis 14 zu (moduleId -> Nummer): nach Modulnummer sortiert (B3 vor B11,
+// deshalb numeric), dann der Reihe nach. So sehen benachbarte Module verschieden aus, und nach 14 Modulen
+// geht es wieder bei 1 los. Muss immer mit dem ganzen Katalog aufgerufen werden, sonst verschieben sich die Farben.
+export function getModuleColorNumbers(modules: Module[]): Map<number, number> {
+  const sorted = [...modules].sort((a, b) => a.moduleNumber.localeCompare(b.moduleNumber, 'de', { numeric: true }));
+  return new Map(sorted.map((module, index) => [module.id, (index % MODULE_COLOR_COUNT) + 1]));
+}
