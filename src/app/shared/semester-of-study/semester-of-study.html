@@ -1,0 +1,11 @@
+<!-- Bei 'not-found' (kein Studierendenprofil) bewusst nichts anzeigen -->
+@if (status() === 'loading') {
+  <p>Fachsemester wird geladen …</p>
+} @else if (status() === 'error') {
+  <p>Dein Fachsemester konnte nicht geladen werden.</p>
+} @else if (semester(); as semester) {
+  <!-- Screenreader lesen den ausgeschriebenen Text statt "3 Schraegstrich 6" -->
+  <p [attr.aria-label]="semester.semesterOfStudy + '. Fachsemester von ' + semester.standardPeriod + ' Semestern Regelstudienzeit'">
+    Semester {{ semester.semesterOfStudy }}/{{ semester.standardPeriod }}
+  </p>
+}
