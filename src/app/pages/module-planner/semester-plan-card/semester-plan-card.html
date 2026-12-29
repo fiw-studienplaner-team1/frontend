@@ -5,7 +5,7 @@
 
 @let planType = plan().semesterPlanType;
 <mat-card appearance="outlined"
-    [class.current-semester]="isCurrentSemester()"
+    [class.current-semester]="status() === 'CURRENT'"
     [class.semester-plan-type-urlaub]="planType === 'URLAUB'"
     [class.semester-plan-type-ausland]="planType === 'AUSLAND'"
     cdkDropList
@@ -13,38 +13,45 @@
     [cdkDropListDisabled]="plan().id === null || plan().locked|| planType === 'URLAUB'"
     [cdkDropListEnterPredicate]="canEnterDropList"
     (cdkDropListDropped)="dropped.emit($event)">
+    <!-- Semesterzeile wie im Prototyp: "01  Semester 1 / WiSe 2024/25  [Abgeschlossen]  2 Module · 12 ECTS  [12 / 30 ECTS]" -->
     <div class="semester-plan-card-header">
-        <div>
-            <mat-card-header>
-                <!-- Aktuelles Semester: Kennzeichnung als Obertitel.
-                     mat-card-subtitle statt span, weil Material nur Titel/Untertitel in den Textbereich einsortiert. -->
-                     @if (isCurrentSemester()) {
-                        <mat-card-subtitle class="current-semester-label">Aktuelles Semester</mat-card-subtitle>
+        <!-- Grosse Nummer nur als Zierde, Screenreader lesen "Semester 1" aus der Ueberschrift -->
+        <span class="semester-number" aria-hidden="true">{{ paddedSemesterNumber() }}</span>
+
+        <div class="semester-title">
+            <h3>Semester {{ semesterNumber() }}</h3>
+            <p class="semester-label">{{ plan().semesterLabel }}</p>
+        </div>
+
+        <div class="semester-info">
+            <span class="pi-chip" [class]="statusChipClass[status()]">
+                <mat-icon fontSet="material-symbols-outlined" class="chip-icon">{{ statusIcon[status()] }}</mat-icon>
+                {{ statusLabel[status()] }}
+            </span>
+            <!-- Bei Urlaub/Ausland steht der Typ als Text (mit Icon als Zierde) vor der Modulanzahl.
+                 Im Urlaubssemester koennen keine Module eingeplant werden,
+                 daher werden Modulanzahl und ECTS hier gar nicht erst angezeigt. -->
+            @if (planType !== 'REGULAER') {
+                <span class="semester-plan-type-label">
+                    @if (semesterPlanTypeIcon[planType]; as icon) {
+                        <mat-icon fontSet="material-symbols-outlined" class="semester-plan-type-icon">{{ icon }}</mat-icon>
                     }
-                    <mat-card-title> {{ plan().semesterLabel }}</mat-card-title>
-                    <!-- Bei Urlaub/Ausland steht der Typ als Text (mit Icon als Zierde) vor der Modulanzahl.
-                         Im Urlaubssemester koennen keine Module eingeplant werden,
-                         daher werden Modulanzahl und ECTS hier gar nicht erst angezeigt. -->
-                    <mat-card-subtitle>
-                        @if (planType !== 'REGULAER') {
-                            <span class="semester-plan-type-label">
-                                @if (semesterPlanTypeIcon[planType]; as icon) {
-                                    <mat-icon fontSet="material-symbols-outlined" class="semester-plan-type-icon">{{ icon }}</mat-icon>
-                                }
-                                {{ semesterPlanTypeLabel[planType] }}{{ planType !== 'URLAUB' ? ' · ' : '' }}
-                            </span>
-                        }
-                        @if (planType !== 'URLAUB') {
-                            {{ plan().modules.length }} {{ plan().modules.length === 1 ? 'Modul' : 'Module' }}
-                        }
-                    </mat-card-subtitle>
-                </mat-card-header>
-            </div>
+                    {{ semesterPlanTypeLabel[planType] }}
+                </span>
+            }
+            @if (planType !== 'URLAUB') {
+                <span class="semester-summary">
+                    {{ plan().modules.length }} {{ plan().modules.length === 1 ? 'Modul' : 'Module' }} · {{ totalEcts() }} ECTS
+                </span>
+            }
+        </div>
 
         <div class="semester-plan-ects">
             @if (planType !== 'URLAUB') {
-                <span>
-                    {{ totalEcts() }}/30 ECTS
+                <span class="pi-chip ects-chip"
+                    [class.pi-chip--success]="totalEcts() <= maxRecommendedEcts"
+                    [class.pi-chip--warning]="totalEcts() > maxRecommendedEcts">
+                    {{ totalEcts() }} / {{ maxRecommendedEcts }} ECTS
                 </span>
             }
             <!-- Semestertyp aendern: Menue mit regulaer, Urlaub, Ausland; der gewaehlte Typ hat einen Haken.
@@ -88,9 +95,18 @@
                     <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
                 </button>
             </span>
+
+            <!-- Auf-/Zuklappen: aria-expanded sagt Screenreadern, ob die Module gerade sichtbar sind -->
+            <button mat-icon-button class="toggle-expanded"
+                [attr.aria-expanded]="expanded()"
+                [attr.aria-label]="expandAriaLabel()"
+                (click)="toggleExpanded.emit()">
+                <mat-icon fontSet="material-symbols-outlined">{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
         </div>
     </div>
 
+    @if (expanded()) {
     <mat-card-content [class.drag-interaction-blocked]="plan().locked && dragState.isDragging()">
         @if (plan().modules.length === 0) {
             <p class="hint drop-hint">{{ planType === 'URLAUB' ? 'Keine Module einplanbar.' : 'Noch keine Module geplant.' }}</p>
@@ -139,4 +155,5 @@
         </mat-list>
     }
     </mat-card-content>
+    }
 </mat-card>

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { Module } from '../../../models/module';
-import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
+import { Enrollment, SemesterPlan, SemesterStatus } from '../../../models/semester-plan';
 import { DragState } from '../../../shared/drag-state/drag-state';
 import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
@@ -31,7 +31,9 @@ describe('SemesterPlanCard', () => {
   let component: SemesterPlanCard;
 
   // "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
-  function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction } = {}) {
+  function setup(plan: SemesterPlan = semester1, options: {
+    moduleById?: ReadonlyMap<number, Module>; status?: SemesterStatus; expanded?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction;
+  } = {}) {
     TestBed.configureTestingModule({
       imports: [SemesterPlanCard],
       // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
@@ -42,7 +44,9 @@ describe('SemesterPlanCard', () => {
     fixture.componentRef.setInput('plan', plan);
     fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2]);
     fixture.componentRef.setInput('moduleById', options.moduleById ?? new Map([[1, prog1], [2, db]]));
-    fixture.componentRef.setInput('isCurrentSemester', options.isCurrentSemester ?? false);
+    fixture.componentRef.setInput('semesterNumber', 1);
+    fixture.componentRef.setInput('status', options.status ?? 'FUTURE');
+    fixture.componentRef.setInput('expanded', options.expanded ?? true);
     fixture.componentRef.setInput('deleteSemesterPlanAction', options.deleteSemesterPlanAction ?? 'disabled');
     fixture.detectChanges();
   }
@@ -55,18 +59,37 @@ describe('SemesterPlanCard', () => {
   const lockButton = () => element().querySelector('.toggle-locked') as HTMLButtonElement;
 
   describe('Anzeige', () => {
-    it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
+    it('zeigt Fachsemester, Semester, Anzahl der Module und ECTS-Summe', () => {
       setup();
+      expect(element().querySelector('.semester-number')!.textContent).toBe('01');
+      expect(element().querySelector('h3')!.textContent).toBe('Semester 1');
       expect(element().textContent).toContain('WiSe 2026/27');
-      expect(element().textContent).toContain('2 Module');
-      expect(element().textContent).toContain('11/30 ECTS');
+      expect(element().querySelector('.semester-summary')!.textContent).toContain('2 Module · 11 ECTS');
+      expect(element().querySelector('.ects-chip')!.textContent).toContain('11 / 30 ECTS');
       expect(component.totalEcts()).toBe(11);
     });
 
     it('zeigt bei einem leeren Semester den Hinweis und 0 ECTS', () => {
       setup(semester2);
       expect(element().textContent).toContain('Noch keine Module geplant.');
-      expect(element().textContent).toContain('0/30 ECTS');
+      expect(element().textContent).toContain('0 / 30 ECTS');
+    });
+
+    it.each<[SemesterStatus, string, string]>([
+      ['PAST', 'Abgeschlossen', 'pi-chip--neutral'],
+      ['CURRENT', 'Aktuell', 'pi-chip--success'],
+      ['FUTURE', 'Geplant', 'pi-chip--info'],
+    ])('zeigt beim Stand %s den Chip "%s"', (status, text, chipClass) => {
+      setup(semester1, { status });
+      const chip = element().querySelector('.semester-info .pi-chip')!;
+      expect(chip.textContent).toContain(text);
+      expect(chip.classList).toContain(chipClass);
+    });
+
+    it('warnt am ECTS-Chip, wenn mehr als 30 ECTS geplant sind', () => {
+      const vieleEcts = { ...belegungen[0], id: 12, ects: 20 };
+      setup({ ...semester1, modules: [...belegungen, vieleEcts] }); // 6 + 5 + 20 = 31
+      expect(element().querySelector('.ects-chip')!.classList).toContain('pi-chip--warning');
     });
 
     it('zeigt die Modulnummer aus dem Modulkatalog und verlinkt mit Slug', () => {
@@ -84,9 +107,37 @@ describe('SemesterPlanCard', () => {
     });
 
     it('hebt das aktuelle Semester hervor', () => {
-      setup(semester1, { isCurrentSemester: true });
+      setup(semester1, { status: 'CURRENT' });
       expect(element().querySelector('mat-card')!.classList).toContain('current-semester');
-      expect(element().textContent).toContain('Aktuelles Semester');
+    });
+  });
+
+  describe('Auf- und Zuklappen', () => {
+    const expandButton = () => element().querySelector('.toggle-expanded') as HTMLButtonElement;
+
+    it('zeigt aufgeklappt die Module und sagt das Screenreadern', () => {
+      setup();
+      expect(element().querySelector('.module-link')).not.toBeNull();
+      expect(expandButton().getAttribute('aria-expanded')).toBe('true');
+      expect(expandButton().getAttribute('aria-label')).toBe('Module von Semester 1 einklappen');
+    });
+
+    it('blendet zugeklappt die Module aus, die Semesterzeile bleibt', () => {
+      setup(semester1, { expanded: false });
+      expect(element().querySelector('.module-link')).toBeNull();
+      expect(element().textContent).toContain('2 Module · 11 ECTS');
+      expect(expandButton().getAttribute('aria-expanded')).toBe('false');
+      expect(expandButton().getAttribute('aria-label')).toBe('Module von Semester 1 ausklappen');
+    });
+
+    it('meldet einen Klick auf den Pfeil an den Modulplaner', () => {
+      setup();
+      let toggled = false;
+      component.toggleExpanded.subscribe(() => (toggled = true));
+
+      expandButton().click();
+
+      expect(toggled).toBe(true);
     });
   });
 

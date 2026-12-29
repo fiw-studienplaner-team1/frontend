@@ -1,29 +1,19 @@
 <div class="module-planner-container" cdkDropListGroup>
-    <div class="module-planner-topbar"> 
-
-        <div class="module-planner-header">
-            <h4>Studienverlauf</h4>
-            <h2>
-                Mein Modulplan
-                <!-- Einmalige Bedienhilfe statt Hinweistext in jedem leeren Semester -->
-                <mat-icon fontSet="material-symbols-outlined" class="info-icon" tabindex="0"
-                    aria-label="Hilfe zum Modulplan"
-                    matTooltip="Ziehe Module aus dem Modulkatalog in ein Semester oder nutze „Einplanen“. Eingeplante Module kannst du zwischen Semestern verschieben.">
-                    info
-                </mat-icon>
-            </h2>
-            <h6>Plane deine nächsten Semester und behalte deine ECTS im Blick.</h6>
-        </div>
-
+    <!-- Banner wie auf den anderen Seiten (shared/page-banner). Die Bedienhilfe steht einmal im Info-Icon
+         statt als Hinweistext in jedem leeren Semester. "Alle Semesterpläne leeren" steht rechts im Banner (ng-content). -->
+    <app-page-banner eyebrow="Studienverlauf" heading="Mein Modulplan"
+        subtitle="Ziehe Module aus dem Katalog in ein Semester oder nutze „Einplanen“."
+        [info]="helpText">
         <span class="module-planner-header-actions" [matTooltip]="canClearEnrollments() ? 'Alle Semesterpläne leeren' : 'Es gibt aktuell nichts zu leeren.'">
-            <button mat-button
+            <!-- Gruener Primaer-Button (mat-flat-button, Farbe aus styles.css), damit er auf dem Banner auffaellt -->
+            <button mat-flat-button
                 [disabled]="!canClearEnrollments()"
                 (click)="confirmClearEnrollments()">
                 <mat-icon fontSet="material-symbols-outlined">delete_sweep</mat-icon>
                 Alle Semesterpläne leeren
             </button>
         </span>
-    </div>
+    </app-page-banner>
 
     <div class="module-planner-grid">
 
@@ -33,12 +23,26 @@
             } @else if (semesterPlansLoadStatus() === 'error') {
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
             } @else {
+                <!-- Ueberschrift ueber den Semestern mit "Alle einklappen" bzw. "Alle ausklappen" -->
+                @if (semesterPlans().length > 0) {
+                    <div class="semester-plan-range-header">
+                        <h2>{{ semesterRangeTitle() }}</h2>
+                        <button mat-stroked-button type="button" (click)="toggleAllExpanded()">
+                            {{ allCollapsed() ? 'Alle ausklappen' : 'Alle einklappen' }}
+                        </button>
+                    </div>
+                }
+
+                <!-- $index + 1 = Fachsemester (Position in der Liste, Urlaubssemester zaehlen mit) -->
                 @for (plan of semesterPlans(); track plan.id) {
                     <app-semester-plan-card
                         [plan]="plan"
                         [assignableSemesterPlans]="assignableSemesterPlans()"
                         [moduleById]="moduleById()"
-                        [isCurrentSemester]="isCurrentSemester(plan)"
+                        [semesterNumber]="$index + 1"
+                        [status]="getSemesterStatus(plan)"
+                        [expanded]="isExpanded(plan)"
+                        (toggleExpanded)="toggleExpanded(plan)"
                         [deleteSemesterPlanAction]="getTrashAction(plan)"
                         (dropped)="drop($event, plan)"
                         (moveEnrollment)="moveEnrollment($event.enrollment, plan.id, $event.targetPlan)"
@@ -62,12 +66,14 @@
 
                 <!-- Am Ende der Semester: gestrichelte Kachel zum Anhaengen des naechsten Semesters -->
                 @if (semesterPlans().length > 0) {
-                    <mat-card appearance="outlined" class="semester-plan-placeholder">
+                    <!-- Naechstes Semester nur als Text vorausberechnet, welches wirklich angelegt wird, entscheidet das Backend -->
+                    <mat-card appearance="outlined" class="semester-plan-placeholder add-semester-plan">
                         <mat-card-content>
                             <button mat-button (click)="createSemesterPlan()" [disabled]="isCreatingSemesterPlan()">
                                 <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
-                                Semester hinzufügen
+                                Semester {{ semesterPlans().length + 1 }} hinzufügen
                             </button>
+                            <p class="add-semester-plan-hint">{{ nextSemesterLabel() }} · z. B. bei Teilzeit oder Verlängerung</p>
                         </mat-card-content>
                     </mat-card>
                 }

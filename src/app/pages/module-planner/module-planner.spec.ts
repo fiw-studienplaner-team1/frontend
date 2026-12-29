@@ -317,8 +317,8 @@ describe('ModulePlanner', () => {
       const { fixture } = setup();
       const text = fixture.nativeElement.textContent;
       expect(text).toContain('Semester 1');
-      expect(text).toContain('6/30 ECTS');
-      expect(text).toContain('0/30 ECTS');
+      expect(text).toContain('6 / 30 ECTS');
+      expect(text).toContain('0 / 30 ECTS');
     });
 
     it('zeigt Drop-Hinweis bei leerem Semester', () => {
@@ -421,12 +421,13 @@ describe('ModulePlanner', () => {
     });
 
     // vier moegliche Zustaende (siehe getTrashAction)
-    it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, und ob sie das aktuelle Semester ist', () => {
+    it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, ihre Fachsemester-Nummer und ihren Stand', () => {
       const { fixture } = setup();
       // Semester 1 hat ein Modul und ist nicht das letzte -> clearSemesterPlan
       // Semester 2 ist leer und das letzte -> deleteSemesterPlan
       expect(cards(fixture).map((card) => card.deleteSemesterPlanAction())).toEqual(['clearSemesterPlan', 'deleteSemesterPlan']);
-      expect(cards(fixture).map((card) => card.isCurrentSemester())).toEqual([false, false]);
+      expect(cards(fixture).map((card) => card.semesterNumber())).toEqual([1, 2]);
+      expect(cards(fixture).map((card) => card.status())).toEqual(['FUTURE', 'FUTURE']);
     });
 
     // deleteSemesterPlan meldet jetzt generisch nur noch "geklickt", statt direkt zu loeschen
@@ -743,8 +744,8 @@ describe('ModulePlanner', () => {
   });
 
   describe('Aktuelles Semester', () => {
-    // Die Berechnung selbst testet models/semester-plan.spec.ts (getSemesterLabelByDate)
-    it('hebt nur das aktuelle Semester hervor und kennzeichnet es', () => {
+    // Die Berechnung selbst testet models/semester-plan.spec.ts (getSemesterLabelByDate, getSemesterStatus)
+    it('hebt nur das aktuelle Semester hervor und kennzeichnet es mit "Aktuell"', () => {
       const { fixture, component } = setup();
       component.semesterPlans.set([
         { ...plaene[0], semesterLabel: 'SoSe 2000' }, // liegt in der Vergangenheit
@@ -755,8 +756,66 @@ describe('ModulePlanner', () => {
       const currentCards: HTMLElement[] = Array.from(
         fixture.nativeElement.querySelectorAll('.semester-plan-range mat-card.current-semester'));
       expect(currentCards.length).toBe(1);
-      expect(currentCards[0].textContent).toContain('Aktuelles Semester');
+      expect(currentCards[0].textContent).toContain('Aktuell');
       expect(currentCards[0].textContent).toContain(component.currentSemesterLabel);
+    });
+  });
+
+  describe('Semesterzeilen', () => {
+    const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
+
+    // Semester mit echten Bezeichnungen: eins vorbei, eins aktuell, eins geplant
+    function setupWithStatus() {
+      const result = setup();
+      result.component.semesterPlans.set([
+        { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+        { ...plaene[1], semesterId: 2, semesterLabel: result.component.currentSemesterLabel },
+        { ...plaene[1], id: 300, semesterId: 3, semesterLabel: 'WiSe 2999/00' },
+      ]);
+      result.fixture.detectChanges();
+      return result;
+    }
+
+    it('zeigt "Semester 1 bis 3" ueber den Semestern', () => {
+      const { fixture } = setupWithStatus();
+      expect(fixture.nativeElement.querySelector('.semester-plan-range-header h2').textContent).toContain('Semester 1 bis 3');
+    });
+
+    it('klappt anfangs nur die abgeschlossenen Semester zu', () => {
+      const { fixture } = setupWithStatus();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([false, true, true]);
+    });
+
+    it('klappt ein einzelnes Semester per Klick auf und zu', () => {
+      const { fixture, component } = setupWithStatus();
+
+      cards(fixture)[1].toggleExpanded.emit();
+      fixture.detectChanges();
+
+      expect(component.isExpanded(component.semesterPlans()[1])).toBe(false);
+    });
+
+    it('klappt mit "Alle einklappen" alles zu und danach mit "Alle ausklappen" alles auf', () => {
+      const { fixture } = setupWithStatus();
+      const button = () => fixture.nativeElement.querySelector('.semester-plan-range-header button') as HTMLButtonElement;
+
+      button().click();
+      fixture.detectChanges();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([false, false, false]);
+      expect(button().textContent).toContain('Alle ausklappen');
+
+      button().click();
+      fixture.detectChanges();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([true, true, true]);
+      expect(button().textContent).toContain('Alle einklappen');
+    });
+
+    it('zeigt in der Kachel zum Hinzufuegen die naechste Nummer und das naechste Semester', () => {
+      const { fixture } = setupWithStatus();
+      const text = fixture.nativeElement.querySelector('.add-semester-plan').textContent;
+      expect(text).toContain('Semester 4 hinzufügen');
+      expect(text).toContain('SoSe 3000');
     });
   });
 

@@ -74,6 +74,28 @@ export function getSemesterOrder(semesterLabel: string): number {
   return year * 10 + winterOffset;
 }
 
+// Das Semester nach einem Semester, nur fuer die Anzeige: "SoSe 2027" -> "WiSe 2027/28", "WiSe 2027/28" -> "SoSe 2028".
+// Welches Semester wirklich angelegt wird, entscheidet weiter das Backend.
+export function getNextSemesterLabel(semesterLabel: string): string {
+  const year = Number(semesterLabel.slice(5, 9)); // gleiche Stelle wie in getSemesterOrder
+  return semesterLabel.startsWith('SoSe') ? getSemesterLabel('WISE', year) : getSemesterLabel('SOSE', year + 1);
+}
+
+// Stand eines Semesterplans im Vergleich zum aktuellen Semester, fuer den Chip in der Semesterzeile
+export type SemesterStatus = 'PAST' | 'CURRENT' | 'FUTURE';
+
+export const SEMESTER_STATUS_LABEL: Record<SemesterStatus, string> = {
+  PAST: 'Abgeschlossen',
+  CURRENT: 'Aktuell',
+  FUTURE: 'Geplant',
+};
+
+// Vor dem aktuellen Semester = abgeschlossen, danach = geplant. Vergleich ueber getSemesterOrder.
+export function getSemesterStatus(semesterLabel: string, currentSemesterLabel: string): SemesterStatus {
+  if (semesterLabel === currentSemesterLabel) return 'CURRENT';
+  return getSemesterOrder(semesterLabel) < getSemesterOrder(currentSemesterLabel) ? 'PAST' : 'FUTURE';
+}
+
 // Kurzform fuer Stellen mit wenig Platz: "WiSe 2024/25" -> "WiSe 24/25", "SoSe 2025" -> "SoSe 25".
 // getSemesterLabel selbst bleibt lang, weil darueber das aktuelle Semester erkannt wird.
 export function getShortSemesterLabel(semesterLabel: string): string {

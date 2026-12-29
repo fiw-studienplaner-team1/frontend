@@ -7,7 +7,10 @@ import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleExamOverview, canAddAttempt } from '../../models/exam-attempt';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
+import {
+  Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
+  getNextSemesterLabel, getSemesterLabelByDate, getSemesterStatus,
+} from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
@@ -20,13 +23,14 @@ import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollme
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { DeleteSemesterPlanAction, MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
+import { PageBanner } from '../../shared/page-banner/page-banner';
 
 // Seite Modulplaner: Semesterkacheln (SemesterPlanCard) links, Modulkatalog (ModuleCatalog) rechts.
 // Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
 // Aktionen per Output. So laedt nach jeder Aenderung eine Stelle neu, und alle Teile zeigen denselben Stand.
 @Component({
   imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    CdkDropListGroup, ModuleCatalog, SemesterPlanCard],
+    CdkDropListGroup, ModuleCatalog, SemesterPlanCard, PageBanner],
   selector: 'app-module-planner',
   styleUrl: './module-planner.css',
   templateUrl: './module-planner.html',
@@ -83,6 +87,29 @@ assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => pla
 // Vergleich ueber den Text (z. B. "WiSe 2026/27"), Regel siehe getSemesterLabelByDate in models/semester-plan.ts.
 // Wird einmal beim Oeffnen berechnet.
 readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
+
+// Bedienhilfe als Tooltip am Info-Icon im Banner
+readonly helpText = 'Ziehe Module aus dem Modulkatalog in ein Semester oder nutze „Einplanen“. ' +
+  'Eingeplante Module kannst du zwischen Semestern verschieben.';
+
+// Ueberschrift ueber den Semestern: "Semester 1 bis 6", bei nur einem Semester "Semester 1"
+semesterRangeTitle = computed(() => {
+  const count = this.semesterPlans().length;
+  return count === 1 ? 'Semester 1' : `Semester 1 bis ${count}`;
+});
+
+// Fuer die Kachel "Semester 7 hinzufuegen": das Semester nach dem letzten Plan (nur Anzeige, anlegen tut das Backend)
+nextSemesterLabel = computed(() => {
+  const plans = this.semesterPlans();
+  return plans.length > 0 ? getNextSemesterLabel(plans[plans.length - 1].semesterLabel) : '';
+});
+
+// Auf-/Zuklappen: gemerkt wird nur, was die Studentin selbst umgeschaltet hat (semesterId -> offen ja/nein).
+// Ohne eigene Wahl gilt: abgeschlossene Semester zu, die anderen offen. semesterId statt id, weil Luecken id null haben.
+// Bleibt beim Neuladen nach jeder Aktion erhalten, weil es nicht an den geladenen Plaenen haengt.
+private expandedOverrides = signal<ReadonlyMap<number, boolean>>(new Map());
+
+allCollapsed = computed(() => this.semesterPlans().every((plan) => !this.isExpanded(plan)));
 
 // "Plaene leeren" (globaler Button im Header) ist nur aktiv, wenn es ueberhaupt etwas zu leeren gibt -
 // mindestens ein ungesperrter Plan mit mindestens einer Belegung ohne Pruefungsversuch (siehe
@@ -453,8 +480,24 @@ loadExamOverviews(): void {
   });
 }
 
-isCurrentSemester(plan: SemesterPlan): boolean {
-  return plan.semesterLabel === this.currentSemesterLabel;
+getSemesterStatus(plan: SemesterPlan): SemesterStatus {
+  return getSemesterStatus(plan.semesterLabel, this.currentSemesterLabel);
+}
+
+isExpanded(plan: SemesterPlan): boolean {
+  return this.expandedOverrides().get(plan.semesterId) ?? this.getSemesterStatus(plan) !== 'PAST';
+}
+
+toggleExpanded(plan: SemesterPlan): void {
+  const next = new Map(this.expandedOverrides()); // neue Map, damit das Signal die Aenderung bemerkt
+  next.set(plan.semesterId, !this.isExpanded(plan));
+  this.expandedOverrides.set(next);
+}
+
+// "Alle einklappen" bzw. "Alle ausklappen" (wenn schon alle zu sind)
+toggleAllExpanded(): void {
+  const expand = this.allCollapsed();
+  this.expandedOverrides.set(new Map(this.semesterPlans().map((plan) => [plan.semesterId, expand])));
 }
 
   ngOnInit(): void {
