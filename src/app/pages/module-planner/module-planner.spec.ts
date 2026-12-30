@@ -737,13 +737,39 @@ describe('ModulePlanner', () => {
     it('zeigt den Fehlerzustand und die Meldung, wenn das Anlegen scheitert', () => {
       const { component, fixture } = setup((a) => {
         a.plans$ = of([]);
-        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Kein Studierendenprofil' } }));
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 500 }));
       });
       fixture.detectChanges();
 
       expect(component.semesterPlansLoadStatus()).toBe('error');
-      expect(snack.messages).toEqual(['Kein Studierendenprofil']);
+      expect(snack.messages).toEqual(['Deine Semesterpläne konnten nicht angelegt werden.']);
       expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
+    });
+
+    it('zeigt ohne Studierendenprofil (404) keinen Fehler, sondern die leere Kachel', () => {
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([]);
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Kein Studierendenprofil' } }));
+      });
+      fixture.detectChanges();
+
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual([]);
+      expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
+    });
+
+    it('laedt bei 409 (zweiter Tab war schneller) die Plaene neu statt einen Fehler zu zeigen', () => {
+      let loads = 0;
+      const { component } = setup((a) => {
+        // erster Aufruf: noch leer, zweiter Aufruf: die Plaene aus dem anderen Tab
+        a.plans$ = new Observable<SemesterPlan[]>((sub) => { sub.next(loads++ === 0 ? [] : plaene); sub.complete(); });
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 409 }));
+      });
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual(plaene);
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual([]);
     });
 
     it('bleibt beim Laden, solange die Startplaene angelegt werden', () => {

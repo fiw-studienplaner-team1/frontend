@@ -532,8 +532,20 @@ private createStartPlans(): void {
         this.snackBar.open(`Deine Semesterpläne ab ${plans[0].semesterLabel} wurden angelegt.`, 'OK', SNACK_BAR_CONFIG);
       }
     },
-    // z. B. 404, wenn das Konto kein Studierendenprofil hat
     error: (err: HttpErrorResponse) => {
+      // 404: Konto ohne Studierendenprofil (Lehrende, Admins). Kein Fehler: leere Liste zeigen,
+      // damit sie ueber "Semester hinzufuegen" trotzdem Plaene anlegen koennen
+      if (err.status === 404) {
+        this.semesterPlans.set([]);
+        this.semesterPlansLoadStatus.set('ok');
+        return;
+      }
+      // 409: Ein zweiter Tab hat die Startplaene gerade angelegt -> einfach neu laden.
+      // Keine Schleife: startPlansRequested ist schon true, die Startplaene werden nicht noch einmal angelegt
+      if (err.status === 409) {
+        this.loadSemesterPlans();
+        return;
+      }
       this.semesterPlansLoadStatus.set('error');
       this.errorSnackbar.showError(err, 'Deine Semesterpläne konnten nicht angelegt werden.');
     },
