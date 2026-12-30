@@ -30,15 +30,15 @@ describe('SemesterOfStudy', () => {
   });
 
   it('zeigt nach dem Laden "Semester 3/6" und fuer Screenreader den ausgeschriebenen Text', () => {
-    const { fixture, text } = setup();
-    expect(text()).toBe('Semester 3/6');
-    expect(fixture.nativeElement.querySelector('p').getAttribute('aria-label'))
+    const { fixture } = setup();
+    expect(fixture.nativeElement.querySelector('[aria-hidden="true"]').textContent.trim()).toBe('Semester 3/6');
+    expect(fixture.nativeElement.querySelector('.pi-sr-only').textContent.trim())
       .toBe('3. Fachsemester von 6 Semestern Regelstudienzeit');
   });
 
   it('zeigt auch ein Fachsemester ueber der Regelstudienzeit', () => {
     const { text } = setup((api) => { api.semester$ = of({ semesterOfStudy: 8, standardPeriod: 6 }); });
-    expect(text()).toBe('Semester 8/6');
+    expect(text()).toContain('Semester 8/6');
   });
 
   it('zeigt eine Fehlermeldung, wenn das Laden scheitert', () => {

@@ -14,7 +14,7 @@ export class ErrorSnackbar {
     const isClientError = err.status >= 400 && err.status < 500;
     const backendMessage = err.error?.message;
     const message = isClientError && backendMessage ? backendMessage : fallbackMessage;
-    // Pink (Klasse in styles.css) und etwas laenger sichtbar als die normalen Meldungen (4 s, app.config.ts),
+    // Pink (Klasse in styles.css) und etwas laenger sichtbar als die normalen Meldungen (4 s, SNACK_BAR_CONFIG),
     // weil Fehlermeldungen oft laenger sind und man sie in Ruhe lesen soll
     this.snackBar.open(message, 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' });
   }

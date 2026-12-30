@@ -4,8 +4,10 @@
 } @else if (status() === 'error') {
   <p>Dein Fachsemester konnte nicht geladen werden.</p>
 } @else if (semester(); as semester) {
-  <!-- Screenreader lesen den ausgeschriebenen Text statt "3 Schraegstrich 6" -->
-  <p [attr.aria-label]="semester.semesterOfStudy + '. Fachsemester von ' + semester.standardPeriod + ' Semestern Regelstudienzeit'">
-    Semester {{ semester.semesterOfStudy }}/{{ semester.standardPeriod }}
+  <!-- Screenreader lesen den ausgeschriebenen Text statt "3 Schraegstrich 6".
+       Versteckter Text statt aria-label, weil ein aria-label an einem <p> oft ignoriert wird -->
+  <p>
+    <span aria-hidden="true">Semester {{ semester.semesterOfStudy }}/{{ semester.standardPeriod }}</span>
+    <span class="pi-sr-only">{{ semester.semesterOfStudy }}. Fachsemester von {{ semester.standardPeriod }} Semestern Regelstudienzeit</span>
   </p>
 }

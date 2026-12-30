@@ -47,10 +47,10 @@ export class EnrollButton {
     return semesterPlanSelectionHint(plan);
   }
   
-  // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   // true, solange eingeplant wird (Voraussetzungen pruefen, ggf. Dialog, Einplanen): Button zeigt "Wird eingeplant …"
   saving = signal(false);
 
+  // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   // finalize laeuft immer am Ende: nach Erfolg, nach einem Fehler und wenn der Voraussetzungs-Dialog abgebrochen wurde
   createEnrollment(module: Module, plan: SemesterPlan): void {
     this.saving.set(true);
