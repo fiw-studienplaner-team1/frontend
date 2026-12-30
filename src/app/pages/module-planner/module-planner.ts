@@ -107,14 +107,16 @@ semesterRangeTitle = computed(() => {
 // semesterRange: die abgeschlossenen Semester (Stand PAST), sie stehen immer am Anfang der Liste.
 // Module/ECTS: alle Module, deren Pruefung als bestanden eingetragen ist (examOverviews), ECTS aus dem Katalog,
 // weil die Pruefungsuebersicht nur die Modulnummer kennt. null = nichts anzuzeigen, dann fehlt die Leiste.
+// Erst ab einem bestandenen Modul: Sonst stuende "Bestanden · 0 Module" da, wenn noch keine Pruefung
+// eingetragen ist oder die Pruefungsversuche noch laden bzw. nicht geladen werden konnten.
 passedSummary = computed(() => {
-  const pastCount = this.semesterPlans().filter((plan) => this.getSemesterStatus(plan) === 'PAST').length;
   const passedNumbers = new Set(this.examOverviews()
     .filter((overview) => overview.moduleExamStatus === 'BESTANDEN')
     .map((overview) => overview.moduleNumber));
   const passedModules = this.modules().filter((module) => passedNumbers.has(module.moduleNumber));
+  if (passedModules.length === 0) return null;
 
-  if (pastCount === 0 && passedModules.length === 0) return null;
+  const pastCount = this.semesterPlans().filter((plan) => this.getSemesterStatus(plan) === 'PAST').length;
   return {
     semesterRange: pastCount === 0 ? null : pastCount === 1 ? 'Semester 1' : `Semester 1–${pastCount}`,
     moduleCount: passedModules.length,

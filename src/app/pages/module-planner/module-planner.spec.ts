@@ -872,6 +872,7 @@ describe('ModulePlanner', () => {
 
       it('nennt bei mehreren abgeschlossenen Semestern den Bereich', () => {
         const { component, fixture } = setupWithStatus();
+        component.examOverviews.set([{ moduleNumber: 'B11', moduleExamStatus: 'BESTANDEN' } as ModuleExamOverview]);
         component.semesterPlans.set([
           { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
           { ...plaene[1], semesterId: 2, semesterLabel: 'WiSe 2000/01' },
@@ -879,12 +880,14 @@ describe('ModulePlanner', () => {
         fixture.detectChanges();
 
         expect(component.passedSummary()?.semesterRange).toBe('Semester 1–2');
-        expect(summary(fixture)!.textContent).toContain('0 Module · 0 ECTS');
       });
 
-      it('fehlt ganz, solange es weder abgeschlossene Semester noch bestandene Module gibt', () => {
+      it('fehlt ganz, solange kein Modul bestanden ist, auch bei abgeschlossenen Semestern', () => {
         const { component, fixture } = setupWithStatus();
-        component.semesterPlans.set([{ ...plaene[1], semesterId: 3, semesterLabel: 'WiSe 2999/00' }]);
+        component.semesterPlans.set([
+          { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+          { ...plaene[1], semesterId: 2, semesterLabel: 'WiSe 2000/01' },
+        ]);
         fixture.detectChanges();
 
         expect(component.passedSummary()).toBeNull();
