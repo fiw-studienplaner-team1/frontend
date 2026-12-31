@@ -22,6 +22,14 @@ mat-card {
     flex-shrink: 0;
 }
 
+/* Lade-Kreis beim Leeren in der Schriftfarbe des Buttons (weiss), sonst waere er gruen auf Gruen */
+.module-planner-header-actions mat-progress-spinner {
+    display: inline-block;
+    vertical-align: middle;
+    --mat-progress-spinner-active-indicator-color: currentColor;
+    margin-right: 0.5rem;
+}
+
 /* "Semester 1 bis 6" links, "Alle einklappen" rechts */
 .semester-plan-range-header {
     display: flex;

@@ -6,11 +6,17 @@
         [info]="helpText">
         <span class="module-planner-header-actions" [matTooltip]="canClearEnrollments() ? 'Alle Semesterpläne leeren' : 'Es gibt aktuell nichts zu leeren.'">
             <!-- Gruener Primaer-Button (mat-flat-button, Farbe aus styles.css), damit er auf dem Banner auffaellt -->
+            <!-- Waehrend des Leerens: Lade-Kreis statt Icon und gesperrt, damit man nicht doppelt klickt -->
             <button mat-flat-button
-                [disabled]="!canClearEnrollments()"
+                [disabled]="!canClearEnrollments() || isClearingAll()"
                 (click)="confirmClearEnrollments()">
-                <mat-icon fontSet="material-symbols-outlined">delete_sweep</mat-icon>
-                Alle Semesterpläne leeren
+                <!-- Icon und Text getrennt: Nur ein einzelnes Element im @if landet im Icon-Platz des Buttons -->
+                @if (isClearingAll()) {
+                    <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+                } @else {
+                    <mat-icon fontSet="material-symbols-outlined">delete_sweep</mat-icon>
+                }
+                {{ isClearingAll() ? 'Wird geleert …' : 'Alle Semesterpläne leeren' }}
             </button>
         </span>
     </app-page-banner>

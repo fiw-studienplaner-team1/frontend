@@ -147,6 +147,9 @@ allCollapsed = computed(() => this.semesterPlans().every((plan) => !this.isExpan
 // "Plaene leeren" (globaler Button im Header) ist nur aktiv, wenn es ueberhaupt etwas zu leeren gibt -
 // mindestens ein ungesperrter Plan mit mindestens einer Belegung ohne Pruefungsversuch (siehe
 // clearEnrollments in SemesterPlanService im Backend, das genau diese Belegungen entfernt).
+// true, solange "Alle Semesterplaene leeren" laeuft: Der Banner-Button ist gesperrt und zeigt "Wird geleert …"
+isClearingAll = signal(false);
+
 canClearEnrollments = computed(() =>
   this.semesterPlans().some(plan =>
     !plan.locked && plan.modules.some(enrollment => !enrollment.hasExamAttempt)
@@ -440,8 +443,8 @@ private runClearEnrollments(plan: SemesterPlan): void {
 // Bestaetigungsdialog fuer den globalen "Semesterplaene leeren"-Button im Header.
 // Anders als confirmClearSemesterPlan (ein Semester) betrifft dies alle ungesperrten Semester auf einmal.
 confirmClearEnrollments(): void {
-  if (!this.canClearEnrollments()) return;
- 
+  if (!this.canClearEnrollments() || this.isClearingAll()) return;
+
   this.confirmService
     .confirm({
       title: 'Alle Semesterpläne leeren',
@@ -455,14 +458,26 @@ confirmClearEnrollments(): void {
  
 // Ruft den Bulk-Endpunkt im Backend auf (ein Request statt pro Plan/Belegung einzeln,
 // anders als runClearEnrollments oben - das Backend entscheidet selbst, was gesperrt/geschuetzt ist).
+// Ladebalken an allen ungesperrten Semestern (nur die werden geleert) und Banner-Button gesperrt,
+// beides bis nach dem Neuladen, wie bei den anderen Aktionen
 private runClearAllEnrollments(): void {
+  const planIds = this.semesterPlans()
+    .filter((plan) => plan.id !== null && !plan.locked)
+    .map((plan) => plan.id as number);
+  const stopSaving = this.startSaving(...planIds);
+  this.isClearingAll.set(true);
+  const done = () => {
+    stopSaving();
+    this.isClearingAll.set(false);
+  };
+
   this.semesterPlanApi.clearEnrollments().subscribe({
     next: () => {
       this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK', SNACK_BAR_CONFIG);
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(done);
     },
     error: (err: HttpErrorResponse) => {
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(done);
       this.errorSnackbar.showError(err, 'Semesterpläne konnten nicht geleert werden.');
     },
   });

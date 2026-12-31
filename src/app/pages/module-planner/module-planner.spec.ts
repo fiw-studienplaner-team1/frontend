@@ -1362,6 +1362,45 @@ describe('ModulePlanner', () => {
       expect(api.semesterPlanLoads).toBe(vorher + 1);
     });
 
+    it('zeigt beim Leeren Ladebalken an den ungesperrten Semestern und sperrt den Button bis nach dem Neuladen', () => {
+      const clear$ = new Subject<ClearEnrollmentsResponse>();
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([planUngesperrtMitEntfernbaremModul, planGesperrtMitModulen]);
+        a.clearEnrollments$ = clear$;
+      });
+      const bannerButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.module-planner-header-actions button');
+
+      component.confirmClearEnrollments();
+      fixture.detectChanges();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(true);
+      expect(component.isSaving(planGesperrtMitModulen)).toBe(false); // gesperrte werden nicht geleert
+      expect(bannerButton().disabled).toBe(true);
+      expect(bannerButton().textContent).toContain('Wird geleert');
+
+      component.confirmClearEnrollments(); // zweiter Klick waehrend des Leerens
+      expect(api.clearEnrollmentsCalls).toBe(1);
+
+      clear$.next({ removedCount: 1 });
+      fixture.detectChanges();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(false);
+      expect(component.isClearingAll()).toBe(false);
+      expect(bannerButton().textContent).toContain('Alle Semesterpläne leeren');
+    });
+
+    it('nimmt Ladebalken und Sperre auch nach einem Fehler wieder weg', () => {
+      const { component } = setup((a) => {
+        a.plans$ = of([planUngesperrtMitEntfernbaremModul]);
+        a.clearEnrollments$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+
+      component.confirmClearEnrollments();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(false);
+      expect(component.isClearingAll()).toBe(false);
+    });
+
     it('tut nichts, wenn es nichts zu leeren gibt', () => {
       const { component } = setup((a) => { a.plans$ = of([planGesperrtMitModulen]); });
 
