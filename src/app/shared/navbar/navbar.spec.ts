@@ -41,7 +41,7 @@ describe('Navbar', () => {
     await fixture.whenStable();
     const logo = (fixture.nativeElement as HTMLElement).querySelector('.menu-brand')!;
 
-    expect(logo.getAttribute('href')).toBe('/home');
+    expect(logo.getAttribute('href')).toBe('/'); // '/' leitet jede Rolle auf ihre eigene Startseite (startPageGuard)
     expect(logo.getAttribute('aria-label')).toBe('planIT, zur Startseite');
   });
 
