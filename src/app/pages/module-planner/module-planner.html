@@ -116,7 +116,8 @@
                 [modulesLoadStatus]="modulesLoadStatus()"
                 [plannedModuleIds]="plannedModuleIds()"
                 [assignableSemesterPlans]="assignableSemesterPlans()"
-                (enrolled)="loadSemesterPlans()" />
+                [savingModuleIds]="savingModuleIds()"
+                (enroll)="createEnrollment($event.module, $event.plan)" />
         </div> 
     </div>
 </div>

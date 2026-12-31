@@ -47,12 +47,24 @@ export class EnrollButton {
     return semesterPlanSelectionHint(plan);
   }
   
+  // false: Der Button plant nicht selbst ein, sondern meldet nur das gewaehlte Semester (planSelected).
+  // So im Modulkatalog: Dort plant der Modulplaner ein, damit er Ladebalken und Neuladen steuert.
+  selfEnroll = input(true);
+  planSelected = output<SemesterPlan>();
+  // Von aussen gesperrt, solange die Seite das Modul einplant (nur mit selfEnroll = false noetig)
+  busy = input(false);
+
   // true, solange eingeplant wird (Voraussetzungen pruefen, ggf. Dialog, Einplanen): Button zeigt "Wird eingeplant …"
   saving = signal(false);
+  isBusy = computed(() => this.saving() || this.busy());
 
   // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim Drag-and-Drop im Modulplaner)
   // finalize laeuft immer am Ende: nach Erfolg, nach einem Fehler und wenn der Voraussetzungs-Dialog abgebrochen wurde
   createEnrollment(module: Module, plan: SemesterPlan): void {
+    if (!this.selfEnroll()) {
+      this.planSelected.emit(plan);
+      return;
+    }
     this.saving.set(true);
     this.moduleEnrollment.createEnrollment(module, plan, this.showPlannerLink())
       .pipe(finalize(() => this.saving.set(false)))

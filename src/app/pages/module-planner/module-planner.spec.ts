@@ -371,14 +371,26 @@ describe('ModulePlanner', () => {
       expect(component.plannedModuleIds().has(1)).toBe(true);
     });
 
-    it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
-      const { fixture } = setup();
+    it('plant ueber "Einplanen" im Katalog selbst ein, mit Ladebalken und gesperrtem Button bis nach dem Neuladen', () => {
+      const enroll$ = new Subject<unknown>();
+      const { component, fixture } = setup((a) => { a.enroll$ = enroll$; });
       const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;
       const vorher = api.semesterPlanLoads;
 
-      catalog.enrolled.emit();
+      catalog.enroll.emit({ module: katalog[1], plan: plaene[1] });
+      fixture.detectChanges();
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+      expect(component.isSaving(plaene[1])).toBe(true);
+      expect(catalog.savingModuleIds().has(2)).toBe(true);
+
+      enroll$.next({});
+      enroll$.complete();
+      fixture.detectChanges();
 
       expect(api.semesterPlanLoads).toBe(vorher + 1);
+      expect(component.isSaving(plaene[1])).toBe(false);
+      expect(catalog.savingModuleIds().has(2)).toBe(false);
     });
 
     // Drag-and-Drop vom Katalog in die Semester klappt nur, wenn alle Ablageflaechen in derselben

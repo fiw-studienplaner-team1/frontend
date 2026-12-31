@@ -8,8 +8,8 @@
 <!-- Waehrend des Einplanens: kleiner Lade-Kreis und gesperrt, damit man nicht doppelt einplant -->
 <button mat-button
         [matMenuTriggerFor]="semesterMenu"
-        [disabled]="assignableSemesterPlans().length === 0 || saving()">
-    @if (saving()) {
+        [disabled]="assignableSemesterPlans().length === 0 || isBusy()">
+    @if (isBusy()) {
         <mat-progress-spinner mode="indeterminate" diameter="16" class="saving-spinner" aria-hidden="true" />
         Wird eingeplant …
     } @else {

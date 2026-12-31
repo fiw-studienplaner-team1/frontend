@@ -186,10 +186,10 @@ describe('ModuleCatalog', () => {
       expect((enrollButtons()[0].componentInstance as EnrollButton).semesterPlans()).toEqual(plaene);
     });
 
-    it('meldet dem Modulplaner, wenn ueber den EnrollButton eingeplant wurde', () => {
+    it('meldet Modul und Semester an den Modulplaner, statt selbst einzuplanen', () => {
       setup();
-      let emitted = 0;
-      component.enrolled.subscribe(() => emitted++);
+      const emitted: { module: Module; plan: SemesterPlan }[] = [];
+      component.enroll.subscribe((event) => emitted.push(event));
 
       // "Einplanen" bei Datenbanken oeffnen und SoSe 2027 waehlen
       (items()[0].querySelector('button') as HTMLButtonElement).click();
@@ -197,8 +197,18 @@ describe('ModuleCatalog', () => {
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
       menuItems.find((b) => b.textContent?.includes('SoSe 2027'))!.click();
 
-      expect(api.enrollCalls).toEqual([[200, 2]]);
-      expect(emitted).toBe(1);
+      expect(api.enrollCalls).toEqual([]); // einplanen tut der Modulplaner (createEnrollment)
+      expect(emitted.map((e) => [e.module.id, e.plan.id])).toEqual([[2, 200]]);
+    });
+
+    it('sperrt "Einplanen" bei einem Modul, das der Modulplaner gerade einplant', () => {
+      setup();
+      fixture.componentRef.setInput('savingModuleIds', new Set([2]));
+      fixture.detectChanges();
+
+      const button = items()[0].querySelector('app-enroll-button button') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.textContent).toContain('Wird eingeplant');
     });
   });
 

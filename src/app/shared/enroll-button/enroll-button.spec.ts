@@ -163,6 +163,25 @@ describe('EnrollButton', () => {
     expect(menuItems[1].disabled).toBe(true);
   });
 
+  it('meldet mit selfEnroll false nur das gewaehlte Semester und schickt selbst keine Anfrage', () => {
+    fixture.componentRef.setInput('selfEnroll', false);
+    const gewaehlt: SemesterPlan[] = [];
+    fixture.componentInstance.planSelected.subscribe((plan) => gewaehlt.push(plan));
+
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+
+    expect(gewaehlt).toEqual([testPlan]);
+    httpMock.expectNone(() => true);
+  });
+
+  it('ist gesperrt und zeigt "Wird eingeplant …", solange die Seite busy meldet', () => {
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+    expect(button().textContent).toContain('Wird eingeplant');
+  });
+
   it('plant das Modul im gewählten Semester ein und sagt der Seite Bescheid', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));

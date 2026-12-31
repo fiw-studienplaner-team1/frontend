@@ -35,12 +35,14 @@
                         <a class="module-link" [routerLink]="getModuleLink(module)">{{ module.name }}</a>
                         <span class="catalog-item-details">{{ module.ects }} ECTS · {{ module.cycle ? cycleShortLabel[module.cycle] : 'kein fester Turnus' }}</span>
 
-                        <!-- "Einplanen" mit Semesterauswahl, wie auf der Detailseite (EnrollButton plant selbst im Backend ein).
+                        <!-- "Einplanen" mit Semesterauswahl, wie auf der Detailseite. Hier meldet der Button nur das Semester (selfEnroll false), einplanen tut der Modulplaner.
                              Unter den Details statt rechts daneben, damit der Name die ganze Breite hat und lange Woerter passen. -->
                         <app-enroll-button
                             [module]="module"
                             [semesterPlans]="assignableSemesterPlans()"
-                            (enrolled)="enrolled.emit()" />
+                            [selfEnroll]="false"
+                            [busy]="savingModuleIds().has(module.id)"
+                            (planSelected)="enroll.emit({ module, plan: $event })" />
                     </div>
                 </li>
             } @empty {

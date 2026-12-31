@@ -59,6 +59,8 @@ isCreatingSemesterPlan = signal<boolean>(false);
 // Semester, die gerade speichern (IDs der Plaene): Ihre Kachel zeigt oben einen Ladebalken.
 // Eine ID bleibt drin, bis die Plaene neu geladen sind, denn erst dann sieht man die Aenderung.
 private savingPlanIds = signal<ReadonlySet<number>>(new Set());
+// Module, die gerade eingeplant werden: Ihr "Einplanen" im Modulkatalog ist so lange gesperrt
+savingModuleIds = signal<ReadonlySet<number>>(new Set());
 
 // true, sobald die Startplaene einmal angefragt wurden. Wird bewusst nicht zurueckgesetzt:
 // So wird hoechstens einmal pro Seitenbesuch angelegt, auch wenn loadSemesterPlans() oefter laeuft.
@@ -181,9 +183,15 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
 // Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
 // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim "Einplanen" im EnrollButton),
 // danach laedt der Planer die Semesterplaene neu.
+// Das Modul merkt sich der Planer auch (savingModuleIds): Sein "Einplanen" im Katalog bleibt bis nach dem Neuladen gesperrt.
 createEnrollment(module: Module, plan: SemesterPlan): void {
   if (plan.id === null) return;
-  const stopSaving = this.startSaving(plan.id);
+  const stopSavingPlan = this.startSaving(plan.id);
+  this.savingModuleIds.update((ids) => new Set([...ids, module.id]));
+  const stopSaving = () => {
+    stopSavingPlan();
+    this.savingModuleIds.update((ids) => new Set([...ids].filter((id) => id !== module.id)));
+  };
   let enrolled = false;
   this.moduleEnrollment.createEnrollment(module, plan).subscribe({
     next: () => {
