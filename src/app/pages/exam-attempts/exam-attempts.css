@@ -10,6 +10,12 @@
   padding: var(--pi-space-6);
 }
 
+.list-head-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .modules-header {
   display: flex;
   align-items: center;
@@ -74,7 +80,7 @@
   /* Bleibt beim Scrollen der Liste oben stehen */
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2; /* ueber den Button-Texten, die bei Material z-index 1 haben */
   background: var(--pi-surface);
 }
 
@@ -203,8 +209,14 @@ mat-chip mat-icon {
 }
 
 @media (max-width: 700px) {
+  /* Schmalere Raender, damit mehr Platz fuer die Module bleibt */
+  .pi-content {
+    padding: var(--pi-space-2);
+    gap: var(--pi-space-2);
+  }
+
   .modules {
-    padding: var(--pi-space-4);
+    padding: var(--pi-space-3);
   }
 
   /* Auf dem Handy groessere Buttons, damit man sie gut trifft */

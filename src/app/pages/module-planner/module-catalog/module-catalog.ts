@@ -10,7 +10,7 @@ import { CYCLE_SHORT_LABEL, Module, getModuleLink } from '../../../models/module
 import { SemesterPlan } from '../../../models/semester-plan';
 import { LoadStatus } from '../../../models/load-status';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
-import { DragState } from '../../../shared/drag-state/drag-state';
+import { DRAG_START_DELAY, DragState } from '../../../shared/drag-state/drag-state';
 import { ModuleColors } from '../../../shared/module-colors/module-colors';
 
 // Modulkatalog im Modulplaner: alle Module mit Suche. Module lassen sich per Drag-and-Drop
@@ -27,6 +27,7 @@ import { ModuleColors } from '../../../shared/module-colors/module-colors';
 export class ModuleCatalog {
 
   readonly dragState = inject(DragState);
+  readonly dragStartDelay = DRAG_START_DELAY;
   // Modulfarben fuer die Kuerzel-Kaestchen, dieselben wie in den Semesterkacheln
   readonly moduleColors = inject(ModuleColors);
 

@@ -11,7 +11,7 @@ import { Module, fitsCycle, getModuleLink } from '../../../models/module';
 import {
   Enrollment, SEMESTER_PLAN_TYPE_LABEL, SEMESTER_STATUS_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
 } from '../../../models/semester-plan';
-import { DragState } from '../../../shared/drag-state/drag-state';
+import { DRAG_START_DELAY, DragState } from '../../../shared/drag-state/drag-state';
 import { ModuleColors } from '../../../shared/module-colors/module-colors';
 import { semesterPlanSelectionHint } from '../../../models/semester-plan';
 
@@ -42,6 +42,7 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 export class SemesterPlanCard {
   // Hover/Klicks auf Module in einem gesperrten Semesterplan sollen ignoriert werden.
   readonly dragState = inject(DragState);
+  readonly dragStartDelay = DRAG_START_DELAY;
   private readonly moduleColors = inject(ModuleColors);
 
   plan = input.required<SemesterPlan>();
@@ -49,6 +50,8 @@ export class SemesterPlanCard {
   assignableSemesterPlans = input.required<SemesterPlan[]>();
   // Module aus dem Modulkatalog nach ID, fuer Modulnummer und Slug der Belegungen; leer, solange der Katalog laedt
   moduleById = input.required<ReadonlyMap<number, Module>>();
+  // Noch nicht eingeplante Module, fuer das Menue "Modul hinzufuegen"
+  availableModules = input<Module[]>([]);
   // Fachsemester = Position in der Liste (1, 2, 3 ...), Urlaubssemester zaehlen mit
   semesterNumber = input.required<number>();
   // Abgeschlossen, aktuell oder geplant (berechnet der Modulplaner aus dem aktuellen Semester)
@@ -61,6 +64,7 @@ export class SemesterPlanCard {
   deleteSemesterPlanAction = input<DeleteSemesterPlanAction>('disabled');
 
   toggleExpanded = output<void>();
+  addModule = output<Module>();
   dropped = output<CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>>();
   moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
   deleteEnrollment = output<Enrollment>();
@@ -93,6 +97,10 @@ export class SemesterPlanCard {
 
   // Fachsemester zweistellig, wie im Prototyp: 1 -> "01"
   paddedSemesterNumber = computed(() => String(this.semesterNumber()).padStart(2, '0'));
+
+  // Auswahl fuer "Modul hinzufuegen": nur Module, die zum Turnus dieses Semesters passen (wie bei "Einplanen")
+  addableModules = computed(() =>
+    this.availableModules().filter((module) => fitsCycle(module.cycle, this.plan().semesterLabel)));
 
   totalEcts = computed(() => this.plan().modules.reduce((sum, enrollment) => sum + enrollment.ects, 0));
 

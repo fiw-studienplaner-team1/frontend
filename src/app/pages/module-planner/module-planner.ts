@@ -18,7 +18,7 @@ import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, finalize, from, map, Observable, of } from 'rxjs';
+import { concatMap, filter, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
@@ -65,9 +65,8 @@ private savingPlanIds = signal<ReadonlySet<number>>(new Set());
 // Loescht die Studentin danach alle Semester, kommen sie nicht sofort wieder.
 private startPlansRequested = false;
 
-// true, solange die Startplaene angelegt werden: Der Ladehinweis sagt dann "werden angelegt" statt "werden geladen",
-// damit neue Nutzerinnen sehen, warum es laenger dauert
-creatingStartPlans = signal(false);
+// true, solange die Startplaene angelegt werden: Der Ladehinweis nennt dann den Grund fuer die Wartezeit
+isCreatingStartPlans = signal<boolean>(false);
 
 // Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
 examOverviews = signal<ModuleExamOverview[]>([]);
@@ -82,6 +81,9 @@ plannedModuleIds = computed(() => {
     .filter(e => !e.hasExamAttempt || !retakeModuleNumbers.has(this.moduleById().get(e.moduleId)?.moduleNumber ?? ''))
     .map(e => e.moduleId));
 });
+
+// Noch nicht eingeplante Module, fuer "Modul hinzufuegen" in den Semesterkacheln (gleiche Regel wie im Modulkatalog)
+availableModules = computed(() => this.modules().filter((module) => !this.plannedModuleIds().has(module.id)));
 
 // Ordnet jeder Modul-ID ihr Modul aus dem Modulkatalog zu.
 // Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer
@@ -531,10 +533,10 @@ loadSemesterPlans(onLoaded?: () => void): void {
 // Legt die Plaene ab dem Startsemester an. Die Antwort enthaelt schon alle Plaene, deshalb kein Neuladen.
 private createStartPlans(): void {
   this.startPlansRequested = true; // vor dem Aufruf setzen, damit ein zweiter Aufruf gar nicht erst startet
-  this.creatingStartPlans.set(true);
-  // finalize setzt es nach Erfolg und Fehler zurueck
-  this.semesterPlanApi.createStartPlans().pipe(finalize(() => this.creatingStartPlans.set(false))).subscribe({
+  this.isCreatingStartPlans.set(true);
+  this.semesterPlanApi.createStartPlans().subscribe({
     next: (plans) => {
+      this.isCreatingStartPlans.set(false);
       this.semesterPlans.set(plans);
       this.semesterPlansLoadStatus.set('ok');
       if (plans.length > 0) {
@@ -542,6 +544,7 @@ private createStartPlans(): void {
       }
     },
     error: (err: HttpErrorResponse) => {
+      this.isCreatingStartPlans.set(false);
       // 404: Konto ohne Studierendenprofil (Lehrende, Admins). Kein Fehler: leere Liste zeigen,
       // damit sie ueber "Semester hinzufuegen" trotzdem Plaene anlegen koennen
       if (err.status === 404) {

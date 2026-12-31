@@ -24,6 +24,7 @@
                 <!-- Kachel mit Kuerzel-Kaestchen in der Modulfarbe (pi-mod--N aus planit.css, ueber ModuleColors),
                      dieselbe Farbe wie spaeter in der Semesterkachel -->
                 <li cdkDrag [cdkDragData]="module"
+                    [cdkDragStartDelay]="dragStartDelay"
                     [class]="'catalog-item ' + moduleColors.classFor(module.id)"
                     (cdkDragStarted)="dragState.startDragging()"
                     (cdkDragEnded)="dragState.stopDragging()">

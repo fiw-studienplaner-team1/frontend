@@ -127,6 +127,7 @@
                     <li cdkDrag [cdkDragData]="{ enrollment: enrollment, sourcePlanId: plan().id }"
                     [class]="'module-tile ' + getModuleColorClass(enrollment)"
                     [cdkDragDisabled]="!isEditable(enrollment)"
+                    [cdkDragStartDelay]="dragStartDelay"
                     (cdkDragStarted)="dragState.startDragging()"
                     (cdkDragEnded)="dragState.stopDragging()">
                     <!-- Kuerzel und Name zusammen als ein Link zur Moduldetailseite, mit Slug (siehe getEnrollmentLink),
@@ -177,6 +178,28 @@
                     </li>
                 }
             </ul>
+        }
+
+        <!-- Handy und Tablet: Modul direkt hier auswaehlen, weil der Katalog weit unten steht und Ziehen dort umstaendlich ist.
+             Auf dem Desktop ausgeblendet (CSS), dort steht der Katalog daneben. Ein Tipp auf den Titel plant ein. -->
+        @if (canEnterDropList()) {
+            <button type="button" class="pi-btn pi-btn--add pi-btn--block add-module"
+                [matMenuTriggerFor]="addModuleMenu"
+                [disabled]="saving()"
+                [attr.aria-label]="'Modul zu ' + plan().semesterLabel + ' hinzufügen'">
+                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                Modul hinzufügen
+            </button>
+            <!-- matMenuContent: Die Liste entsteht erst beim Oeffnen, nicht schon fuer jedes Semester -->
+            <mat-menu #addModuleMenu="matMenu" class="add-module-menu">
+                <ng-template matMenuContent>
+                    @for (module of addableModules(); track module.id) {
+                        <button mat-menu-item (click)="addModule.emit(module)"><strong>{{ module.moduleNumber }}</strong> {{ module.name }}</button>
+                    } @empty {
+                        <button mat-menu-item disabled>Keine passenden Module</button>
+                    }
+                </ng-template>
+            </mat-menu>
         }
     </mat-card-content>
     }

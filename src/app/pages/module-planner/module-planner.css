@@ -52,6 +52,21 @@ mat-card {
     min-width: 0;
 }
 
+/* Lade-Kreis, darunter der Hinweistext, mittig ueber der Spalte */
+.plans-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 2rem 1rem;
+    text-align: center;
+    --mat-progress-spinner-active-indicator-color: var(--pi-green);
+}
+
+.plans-loading p {
+    margin: 0;
+}
+
 /* Gestrichelte SemesterPlan Kachel (mat-card): leerer Modulplan und "Semester hinzufuegen" am Ende.
    Nur der Rahmen ist gestrichelt, Rundung kommt wie bei allen Karten von mat-card. */
 .semester-plan-placeholder {
@@ -130,6 +145,14 @@ mat-card {
     }
 }
 
+/* Katalog unter den Semestern (Handy, Tablet): begrenzte Hoehe, die Liste darin scrollt (module-catalog.css),
+   damit die Seite kurz bleibt. Nicht auf sehr niedrigen Bildschirmen (Handy quer), dort bliebe kaum Platz fuer die Liste. */
+@media (max-width: 1149px) and (min-height: 501px) {
+    .module-list-range {
+        max-height: 70vh;
+    }
+}
+
 /* Desktop: Semester links (2/3), Modulkatalog rechts (1/3).
    1150px statt 900px, weil die Navigation links 248px der Breite belegt */
 @media (min-width: 1150px) {
@@ -155,11 +178,4 @@ mat-card {
         align-self: start;
         max-height: calc(100vh - 2rem);
     }
-}
-
-/* Ladehinweis: Ladekreis links, Text rechts daneben */
-.semester-plans-loading {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
 }

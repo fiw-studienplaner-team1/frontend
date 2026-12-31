@@ -60,10 +60,38 @@ html {
   --mat-snack-bar-button-color: #fff;
 }
 
-/* Handy: Snackbar ueber der unteren Navigation statt dahinter */
+/* Handy: Snackbar ueber der unteren Navigation statt davor. Mit .cdk-overlay-container davor, weil Material
+   seinen eigenen Abstand (margin: 8px) spaeter laedt und sonst gewinnt. */
 @media (max-width: 599px) {
-  .mat-mdc-snack-bar-container {
+  .cdk-overlay-container .mat-mdc-snack-bar-container {
     margin-bottom: calc(var(--pi-bottom-nav-h) + 8px);
+  }
+}
+
+/* Auswahl "Modul hinzufuegen" im Modulplaner: hoechstens halb so hoch wie der Bildschirm, die Liste scrollt.
+   Hier, weil Material das Menue ausserhalb der Komponente anzeigt. */
+.mat-mdc-menu-panel.add-module-menu {
+  max-height: 50vh;
+}
+
+/* Handy: Suche und Filter klappen beim Runterscrollen weg (Seite Pruefungsversuche,
+   Klasse setzt onListScroll). Hier statt in exam-attempts.css wegen des Budgets von 4 kB pro Komponente. */
+@media (min-height: 501px) and (min-width: 360px) and (max-width: 700px) {
+  .list-head {
+    display: grid;
+    grid-template-rows: 1fr;
+    flex: none;
+    transition: grid-template-rows 0.2s, margin 0.2s;
+  }
+
+  .list-head--hidden {
+    grid-template-rows: 0fr;
+    margin-bottom: -14px; /* Abstand von .modules */
+  }
+
+  .list-head-content {
+    min-height: 0;
+    overflow: hidden;
   }
 }
 

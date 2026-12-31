@@ -175,6 +175,17 @@ mat-card {
     right: 0.25rem;
 }
 
+/* "Modul hinzufuegen" unter den Modulkacheln; ab 1150px steht der Katalog daneben (module-planner.css) */
+.add-module {
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 1150px) {
+    .add-module {
+        display: none;
+    }
+}
+
 /* Ladebalken beim Speichern: oben in der Kachel, ueber dem Inhalt, in HTW-Gruen auf hellgruener Spur.
    Die Karte (mat-card) ist schon position: relative, overflow: hidden schneidet ihn an den runden Ecken ab. */
 mat-card {

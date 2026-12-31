@@ -75,6 +75,47 @@ describe('SemesterPlanCard', () => {
   // NEU
   const lockButton = () => element().querySelector('.toggle-locked') as HTMLButtonElement;
 
+  describe('Modul hinzufuegen', () => {
+    const addButton = () => element().querySelector('.add-module') as HTMLButtonElement | null;
+    const menuItems = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.add-module-menu .mat-mdc-menu-item'));
+
+    it('listet nur Module, die zum Turnus passen, und meldet das angetippte Modul', () => {
+      setup(semester2); // WiSe
+      fixture.componentRef.setInput('availableModules', [prog1, db]);
+      const added: Module[] = [];
+      component.addModule.subscribe((module) => added.push(module));
+
+      addButton()!.click();
+      fixture.detectChanges();
+      expect(menuItems().map((item) => item.textContent!.trim())).toEqual(['B11 Programmierung 1']);
+
+      menuItems()[0].click();
+      expect(added).toEqual([prog1]);
+    });
+
+    it('zeigt einen Hinweis, wenn kein Modul passt', () => {
+      setup(semesterSoSe);
+      fixture.componentRef.setInput('availableModules', [prog1]);
+      addButton()!.click();
+      fixture.detectChanges();
+      expect(menuItems()[0].textContent).toContain('Keine passenden Module');
+      expect(menuItems()[0].disabled).toBe(true);
+    });
+
+    it('ist beim Speichern gesperrt und fehlt in gesperrten Semestern, Urlaubssemestern und Luecken', () => {
+      setup(semester2);
+      fixture.componentRef.setInput('saving', true);
+      fixture.detectChanges();
+      expect(addButton()!.disabled).toBe(true);
+
+      for (const plan of [{ ...semester2, locked: true }, urlaubsSemester, { ...semester2, id: null }]) {
+        fixture.componentRef.setInput('plan', plan);
+        fixture.detectChanges();
+        expect(addButton()).toBeNull();
+      }
+    });
+  });
+
   describe('Anzeige', () => {
     it('zeigt Fachsemester, Semester, Anzahl der Module und ECTS-Summe', () => {
       setup();

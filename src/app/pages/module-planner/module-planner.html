@@ -19,10 +19,10 @@
 
         <div class="semester-plan-range">
             @if (semesterPlansLoadStatus() === 'loading') {
-                <!-- role="status": Screenreader lesen den Text vor. Der Kreis ist nur Optik -> aria-hidden -->
-                <div class="semester-plans-loading" role="status">
-                    <mat-progress-spinner mode="indeterminate" diameter="24" aria-hidden="true" />
-                    <span>{{ creatingStartPlans() ? 'Deine Semesterpläne werden angelegt …' : 'Semesterpläne werden geladen …' }}</span>
+                <!-- Lade-Kreis mit Text. Beim ersten Besuch werden die Startplaene erst angelegt, das dauert etwas laenger -->
+                <div class="plans-loading" role="status">
+                    <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
+                    <p>{{ isCreatingStartPlans() ? 'Deine Semesterpläne werden angelegt …' : 'Semesterpläne werden geladen …' }}</p>
                 </div>
             } @else if (semesterPlansLoadStatus() === 'error') {
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
@@ -60,6 +60,8 @@
                         [plan]="plan"
                         [assignableSemesterPlans]="assignableSemesterPlans()"
                         [moduleById]="moduleById()"
+                        [availableModules]="availableModules()"
+                        (addModule)="createEnrollment($event, plan)"
                         [semesterNumber]="$index + 1"
                         [status]="getSemesterStatus(plan)"
                         [expanded]="isExpanded(plan)"
