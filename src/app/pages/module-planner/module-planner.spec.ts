@@ -262,6 +262,7 @@ describe('ModulePlanner', () => {
       const text = fixture.nativeElement.textContent;
       expect(text).toContain('Semesterpläne werden geladen');
       expect(text).toContain('Modulkatalog wird geladen');
+      expect(fixture.nativeElement.querySelector('.semester-plans-loading mat-progress-spinner')).not.toBeNull();
     });
 
     it('setzt Status auf "fehler", wenn die Anfragen scheitern', () => {
@@ -776,6 +777,24 @@ describe('ModulePlanner', () => {
       const { component } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = NEVER; });
 
       expect(component.semesterPlansLoadStatus()).toBe('loading');
+    });
+
+    it('zeigt "werden angelegt" mit Ladekreis, solange die Startplaene angelegt werden', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = NEVER; });
+      fixture.detectChanges();
+
+      const loading: HTMLElement = fixture.nativeElement.querySelector('.semester-plans-loading');
+      expect(loading.getAttribute('role')).toBe('status');
+      expect(loading.textContent).toContain('Deine Semesterpläne werden angelegt');
+      expect(loading.querySelector('mat-progress-spinner')).not.toBeNull();
+    });
+
+    it('blendet den Ladekreis aus, sobald die Startplaene da sind', () => {
+      const { component, fixture } = setup((a) => { a.plans$ = of([]); });
+      fixture.detectChanges();
+
+      expect(component.creatingStartPlans()).toBe(false);
+      expect(fixture.nativeElement.querySelector('.semester-plans-loading')).toBeNull();
     });
 
     it('legt hoechstens einmal pro Seitenbesuch an, auch wenn spaeter alle Semester geloescht sind', () => {

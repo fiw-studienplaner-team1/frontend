@@ -19,7 +19,11 @@
 
         <div class="semester-plan-range">
             @if (semesterPlansLoadStatus() === 'loading') {
-                <p>Semesterpläne werden geladen...</p>
+                <!-- role="status": Screenreader lesen den Text vor. Der Kreis ist nur Optik -> aria-hidden -->
+                <div class="semester-plans-loading" role="status">
+                    <mat-progress-spinner mode="indeterminate" diameter="24" aria-hidden="true" />
+                    <span>{{ creatingStartPlans() ? 'Deine Semesterpläne werden angelegt …' : 'Semesterpläne werden geladen …' }}</span>
+                </div>
             } @else if (semesterPlansLoadStatus() === 'error') {
                 <p>Die Semesterpläne konnten nicht geladen werden. Bitte versuche es später erneut.</p>
             } @else {

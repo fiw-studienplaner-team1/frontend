@@ -3,6 +3,7 @@ import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
@@ -17,7 +18,7 @@ import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, from, map, Observable, of } from 'rxjs';
+import { concatMap, filter, finalize, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
@@ -30,7 +31,7 @@ import { PageBanner } from '../../shared/page-banner/page-banner';
 // Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
 // Aktionen per Output. So laedt nach jeder Aenderung eine Stelle neu, und alle Teile zeigen denselben Stand.
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule,
     CdkDropListGroup, ModuleCatalog, SemesterPlanCard, PageBanner],
   selector: 'app-module-planner',
   styleUrl: './module-planner.css',
@@ -63,6 +64,10 @@ private savingPlanIds = signal<ReadonlySet<number>>(new Set());
 // So wird hoechstens einmal pro Seitenbesuch angelegt, auch wenn loadSemesterPlans() oefter laeuft.
 // Loescht die Studentin danach alle Semester, kommen sie nicht sofort wieder.
 private startPlansRequested = false;
+
+// true, solange die Startplaene angelegt werden: Der Ladehinweis sagt dann "werden angelegt" statt "werden geladen",
+// damit neue Nutzerinnen sehen, warum es laenger dauert
+creatingStartPlans = signal(false);
 
 // Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
 examOverviews = signal<ModuleExamOverview[]>([]);
@@ -526,7 +531,9 @@ loadSemesterPlans(onLoaded?: () => void): void {
 // Legt die Plaene ab dem Startsemester an. Die Antwort enthaelt schon alle Plaene, deshalb kein Neuladen.
 private createStartPlans(): void {
   this.startPlansRequested = true; // vor dem Aufruf setzen, damit ein zweiter Aufruf gar nicht erst startet
-  this.semesterPlanApi.createStartPlans().subscribe({
+  this.creatingStartPlans.set(true);
+  // finalize setzt es nach Erfolg und Fehler zurueck
+  this.semesterPlanApi.createStartPlans().pipe(finalize(() => this.creatingStartPlans.set(false))).subscribe({
     next: (plans) => {
       this.semesterPlans.set(plans);
       this.semesterPlansLoadStatus.set('ok');

@@ -156,3 +156,10 @@ mat-card {
         max-height: calc(100vh - 2rem);
     }
 }
+
+/* Ladehinweis: Ladekreis links, Text rechts daneben */
+.semester-plans-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
