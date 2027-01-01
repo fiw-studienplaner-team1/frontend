@@ -74,24 +74,38 @@ html {
   max-height: 50vh;
 }
 
-/* Handy: Suche und Filter klappen beim Runterscrollen weg (Seite Pruefungsversuche,
-   Klasse setzt onListScroll). Hier statt in exam-attempts.css wegen des Budgets von 4 kB pro Komponente. */
-@media (min-height: 501px) and (min-width: 360px) and (max-width: 700px) {
-  .list-head {
-    display: grid;
-    grid-template-rows: 1fr;
+/* Seiten mit FilterList (zusammen mit pi-content): Nur die Liste scrollt, Navigation und Banner bleiben stehen.
+   Auf sehr niedrigen (z. B. Handy quer) oder sehr schmalen Bildschirmen scrollt die ganze Seite,
+   sonst bliebe kaum Platz fuer die Liste. */
+@media (max-width: 700px) {
+  .pi-content.list-page {
+    padding: var(--pi-space-2);
+    gap: var(--pi-space-2);
+  }
+}
+
+@media (max-width: 359px) {
+  .pi-content.list-page {
+    padding: 0;
+  }
+}
+
+@media (min-height: 501px) and (min-width: 360px) {
+  /* Fuellt genau den Platz unter dem Header (main in app-layout.css) */
+  .pi-content.list-page {
+    position: absolute;
+    inset: 0;
+  }
+
+  .list-page > :not(app-filter-list) {
     flex: none;
-    transition: grid-template-rows 0.2s, margin 0.2s;
   }
+}
 
-  .list-head--hidden {
-    grid-template-rows: 0fr;
-    margin-bottom: -14px; /* Abstand von .modules */
-  }
-
-  .list-head-content {
-    min-height: 0;
-    overflow: hidden;
+/* Platz fuer die Navigation unten, gleicher Breakpoint wie in app-layout.css */
+@media (min-height: 501px) and (min-width: 360px) and (max-width: 599px) {
+  .pi-content.list-page {
+    bottom: var(--pi-bottom-nav-h);
   }
 }
 
@@ -129,4 +143,12 @@ html {
 div.mat-mdc-select-panel.filter-panel {
   --mat-select-panel-background-color: var(--pi-success-bg);
   max-height: 304px; /* Platz fuer alle 6 Staende */
+}
+
+/* Drei Filter nebeneinander am Handy (FilterSelect mit Beschriftung): schmaler Rand, sonst wird der Text
+   abgeschnitten. Steht hier, weil Material dafuer keine Variable hat */
+@media (max-width: 700px) {
+  app-filter-select.labeled .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    padding: 0 8px;
+  }
 }

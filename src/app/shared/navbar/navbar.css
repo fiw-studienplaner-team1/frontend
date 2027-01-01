@@ -73,14 +73,16 @@ mat-icon {
 
 /* Mobil: Leiste unten, Icon ueber dem Text */
 @media (max-width: 599px) {
-  /* Links nebeneinander statt untereinander (sonst werden Icons und Text aus der Leiste gedrueckt) */
+  /* Links nebeneinander, alle Spalten gleich breit: So haben die Icons ueberall den gleichen Abstand */
   .main-menu {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
     width: auto;
     height: var(--pi-bottom-nav-h);
-    padding: 6px 8px 10px;
+    padding: 4px 8px 6px; /* knapp, damit auch zweizeilige Texte ohne Scrollbalken passen */
     border-right: none;
     border-top: 1px solid var(--pi-border);
   }
@@ -101,14 +103,15 @@ mat-icon {
     white-space: nowrap;
   }
 
+  /* Die Eintraege aller Abschnitte (Rollen) liegen direkt im Raster von .main-menu */
   .menu-links {
-    flex: auto; /* mehr Platz fuer Abschnitte mit mehr Menuepunkten */
-    flex-direction: row;
+    display: contents;
   }
 
-  /* Breite nach Textlaenge, damit auch "Pruefungsversuche" passt */
+  /* Rand haelt die Texte auseinander, lange brechen um */
   .menu-links li {
-    flex: auto;
+    min-width: 0;
+    padding: 0 6px;
   }
 
   .menu-links a {
@@ -117,8 +120,11 @@ mat-icon {
     height: auto;
     min-height: 48px;
     padding: 4px 0 0;
-    font-size: var(--pi-text-xs);
+    font-size: clamp(9px, 2.7vw, 11px); /* schrumpft mit dem Bildschirm, sonst stossen die Texte aneinander */
     font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-align: center;
   }
 
   /* Nur das Icon wird gruen hinterlegt, nicht der ganze Eintrag */
@@ -130,7 +136,7 @@ mat-icon {
 
   mat-icon {
     box-sizing: content-box;
-    padding: 2px 16px;
+    padding: 2px clamp(8px, 3vw, 16px);
     border-radius: var(--pi-radius-pill);
   }
 

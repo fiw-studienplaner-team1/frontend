@@ -22,6 +22,12 @@ export interface RegisterRequest {
   passwordRepeat: string;
 }
 
+export interface AcceptInvitationRequest {
+  token: string; // aus dem Link der Einladungs-Mail
+  password: string;
+  passwordRepeat: string;
+}
+
 interface AuthResponse {
   token: string;
 }
@@ -83,6 +89,11 @@ export class AuthService {
   // Fordert eine neue Bestaetigungs-Mail an, der alte Link gilt danach nicht mehr
   resendVerification(email: string): Observable<void> {
     return this.http.post<void>(`${API_URL}/auth/resend-verification`, { email });
+  }
+
+  // Legt ueber den Link aus der Einladungs-Mail das Passwort fest. Danach ist das Konto aktiv, aber man ist nicht eingeloggt.
+  acceptInvitation(request: AcceptInvitationRequest): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/accept-invitation`, request);
   }
 
   // Logout: Token loeschen, Timer stoppen, LogoutReason setzen, Login-Seite aufrufen

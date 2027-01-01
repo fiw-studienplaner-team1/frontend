@@ -1,0 +1,65 @@
+<h2 mat-dialog-title>Lehrendenkonto anlegen</h2>
+
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <mat-dialog-content>
+    <div class="fields">
+      <p class="intro">Die Person bekommt eine E-Mail mit einem Link, über den sie ihr Passwort selbst festlegt.</p>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Titel (optional)</mat-label>
+        <input matInput formControlName="title" placeholder="z. B. Prof. Dr." autocomplete="off" />
+        <mat-error>Höchstens 50 Zeichen.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Vorname</mat-label>
+        <input matInput formControlName="firstName" autocomplete="off" />
+        @if (form.controls.firstName.hasError('maxlength')) {
+          <mat-error>Höchstens 100 Zeichen.</mat-error>
+        } @else {
+          <mat-error>Bitte gib einen Vornamen ein.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Nachname</mat-label>
+        <input matInput formControlName="lastName" autocomplete="off" />
+        @if (form.controls.lastName.hasError('maxlength')) {
+          <mat-error>Höchstens 100 Zeichen.</mat-error>
+        } @else {
+          <mat-error>Bitte gib einen Nachnamen ein.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Dienstliche E-Mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="off" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Bitte gib eine E-Mail-Adresse ein.</mat-error>
+        } @else if (form.controls.email.hasError('taken')) {
+          <mat-error>Zu dieser E-Mail-Adresse gibt es schon ein Konto.</mat-error>
+        } @else if (form.controls.email.hasError('maxlength')) {
+          <mat-error>Höchstens 255 Zeichen.</mat-error>
+        } @else {
+          <mat-error>Bitte gib eine gültige E-Mail-Adresse ein.</mat-error>
+        }
+      </mat-form-field>
+
+      <div role="group" aria-labelledby="roles-label">
+        <p id="roles-label" class="roles-label">Rollen</p>
+        <!-- Lehrende ist immer dabei und laesst sich nicht abwaehlen -->
+        <mat-checkbox [checked]="true" disabled>{{ roleLabels.LECTURER }}</mat-checkbox>
+        <mat-checkbox formControlName="isAdmin">{{ roleLabels.ADMIN }}</mat-checkbox>
+      </div>
+
+      @if (error()) {
+        <p class="pi-alert pi-alert--error" role="alert">{{ error() }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-stroked-button type="button" mat-dialog-close [disabled]="saving()">Abbrechen</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">Konto anlegen &amp; einladen</button>
+  </mat-dialog-actions>
+</form>

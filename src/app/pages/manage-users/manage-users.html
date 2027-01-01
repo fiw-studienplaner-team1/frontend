@@ -1,0 +1,67 @@
+<div class="pi-content list-page">
+  <app-page-banner eyebrow="Verwaltung" heading="Benutzer &amp; Rollen" [stacked]="true"
+    subtitle="Alle Konten und ihre Rollen im Überblick">
+    <button mat-flat-button type="button" class="add" (click)="addLecturer()">
+      <mat-icon fontSet="material-symbols-outlined">person_add</mat-icon>
+      Lehrendenkonto anlegen
+    </button>
+  </app-page-banner>
+
+  <!-- Kennzahlen: klappen beim Scrollen der Liste ein (FilterList.scrolled), das Banner bleibt stehen -->
+  <div #statsArea class="stats-area" [class.stats-area--hidden]="list.scrolled()">
+    @if (status() === 'ok') {
+      <section class="stats" aria-label="Kennzahlen">
+        @for (stat of stats(); track stat.label) {
+          <mat-card appearance="outlined" class="pi-stat" [class]="'stat-' + stat.style">
+            <h2 class="pi-stat__label">{{ stat.label }}</h2>
+            <p class="pi-stat__value">{{ stat.value }}</p>
+            <p class="pi-stat__hint">{{ stat.hint }}</p>
+          </mat-card>
+        }
+      </section>
+    }
+  </div>
+
+  <app-filter-list #list label="Konten" [status]="status()" [(search)]="search" searchPlaceholder="Name oder E-Mail …"
+    searchLabel="Konto suchen nach Name oder E-Mail" [hasActiveFilter]="hasActiveFilter()" [showLabels]="true"
+    [countText]="countText()" [collapsingArea]="statsArea" (resetFilters)="resetFilters()">
+    <app-filter-select filter selectId="status-filter" label="Status" [showLabel]="true" [options]="statusOptions"
+      [(value)]="statusFilter" />
+    <app-filter-select filter selectId="role-filter" label="Rolle" [showLabel]="true" [options]="roleOptions"
+      [(value)]="roleFilter" />
+    <app-filter-select filter selectId="sort-order" label="Sortieren" [showLabel]="true" [options]="sortOptions"
+      [(value)]="sortOrder" />
+
+    <ul class="pi-list">
+      @for (account of filteredAccounts(); track account.id) {
+        <li class="account">
+          <span class="avatar" aria-hidden="true">{{ getInitials(account) }}</span>
+          <div class="person">
+            <div class="name">
+              <h3>{{ getDisplayName(account) }}</h3>
+              <!-- TODO: Rollen zuweisen und entziehen kommt mit #118, bis dahin nur Anzeige -->
+              @for (role of account.roles; track role) {
+                <span class="pi-chip role">{{ roleLabels[role] }}</span>
+              }
+            </div>
+            <p class="email">{{ account.email }}</p>
+          </div>
+          <!-- Status immer mit Icon und Text, nie nur ueber die Farbe -->
+          <span class="pi-chip status" [class]="'pi-chip--' + statusChip[account.status].style">
+            <mat-icon fontSet="material-symbols-outlined">{{ statusChip[account.status].icon }}</mat-icon>
+            {{ statusLabel[account.status] }}
+          </span>
+          @if (account.status === 'INVITED') {
+            <button mat-stroked-button type="button" class="resend" [disabled]="resendingIds().has(account.id)"
+              [attr.aria-label]="'Einladung erneut senden an ' + getDisplayName(account)"
+              (click)="resendInvitation(account)">
+              Einladung erneut senden
+            </button>
+          }
+        </li>
+      } @empty {
+        <li>Keine Konten gefunden.</li>
+      }
+    </ul>
+  </app-filter-list>
+</div>

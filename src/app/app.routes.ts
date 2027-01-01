@@ -21,6 +21,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmail),
   },
 
+  // Ziel des Links aus der Einladungs-Mail fuer Lehrende, ebenfalls ohne Navbar und ohne Guard
+  {
+    path: 'accept-invitation',
+    loadComponent: () =>
+      import('./pages/accept-invitation/accept-invitation').then((m) => m.AcceptInvitation),
+  },
+
   // Alle anderen Seiten liegen im Layout (Navbar bleibt stehen, nur der Inhalt wechselt)
   // und sind nur mit gueltiger Sitzung erreichbar
   {
@@ -57,6 +64,11 @@ export const routes: Routes = [
         canActivate: [roleGuard('STUDENT')],
         loadComponent: () =>
           import('./pages/exam-attempts/exam-attempts').then((m) => m.ExamAttempts),
+      },
+      {
+        path: 'manage-users',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () => import('./pages/manage-users/manage-users').then((m) => m.ManageUsers),
       },
       // Diese drei Seiten sind erst angelegt, der Inhalt folgt spaeter
       {

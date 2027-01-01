@@ -1,0 +1,176 @@
+/* Farben, Abstaende und pi-Klassen kommen aus planit.css, Suche und Filter aus FilterList */
+
+/* Kennzahlen, klappen beim Scrollen der Liste ein */
+.stats-area {
+  --page-gap: 22px; /* wie gap von .pi-content */
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s, margin 0.2s;
+}
+
+/* Waehrend des Ladens leer, dann soll auch kein doppelter Abstand bleiben */
+.stats-area:empty {
+  display: none;
+}
+
+.stats-area--hidden {
+  grid-template-rows: 0fr;
+  margin-bottom: calc(-1 * var(--page-gap));
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pi-space-4);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pi-stat {
+  padding: var(--pi-space-4) 20px;
+  background: var(--pi-surface);
+}
+
+.stat-archived .pi-stat__value {
+  color: var(--pi-muted-2);
+}
+
+.stat-admins .pi-stat__value {
+  color: var(--pi-pink-text);
+}
+
+/* Kuerzel, Name mit Rollen, ggf. Button und ganz rechts der Status in einer Zeile */
+.account {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--pi-space-2) var(--pi-space-4);
+}
+
+.status {
+  grid-area: 1 / 4;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pi-pink) 10%, var(--pi-surface));
+  font-weight: 700;
+  color: var(--pi-pink-text);
+}
+
+/* Lange Namen und Adressen umbrechen, sonst ragen sie am Handy aus der Kachel */
+.person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.email {
+  margin: 0;
+  font-size: var(--pi-text-sm);
+  color: var(--pi-muted);
+}
+
+/* Rollen neben dem Namen, bei wenig Platz rutschen sie darunter */
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.role {
+  padding: 1px 6px;
+  border: 1px solid var(--pi-green);
+  background: var(--pi-success-bg);
+  font-size: 10px;
+  color: var(--pi-green-dark);
+}
+
+.pi-chip mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.resend {
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-horizontal-padding: 14px;
+  --mat-button-outlined-label-text-size: var(--pi-text-sm);
+  grid-area: 1 / 3;
+}
+
+/* Niedrige Bildschirme (Laptop): flache Kennzahlen, damit mehr Platz fuer die Liste bleibt */
+@media (max-height: 900px), (max-width: 700px) {
+  .pi-stat {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px var(--pi-space-4);
+  }
+
+  .pi-stat__value {
+    font-size: 22px;
+  }
+
+  .pi-stat__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .stats-area {
+    --page-gap: var(--pi-space-2);
+  }
+
+  .stats {
+    gap: var(--pi-space-2);
+  }
+
+  .pi-stat {
+    padding: var(--pi-space-2);
+  }
+
+  .pi-stat__label {
+    font-size: var(--pi-text-xs);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .account {
+    grid-template-columns: auto 1fr auto;
+    gap: var(--pi-space-2) var(--pi-space-3);
+  }
+
+  .status {
+    grid-area: 1 / 3;
+  }
+
+  /* Eigene Zeile und groesser, damit man den Button gut trifft */
+  .resend {
+    --mat-button-outlined-container-height: 44px;
+    grid-area: 2 / 2 / auto / -1;
+    justify-self: start;
+  }
+}
+
+/* Sehr schmale Handys: kleinere Schrift, damit Text und Zahl in einer Zeile bleiben */
+@media (max-width: 370px) {
+  .pi-stat__label {
+    font-size: 10px;
+  }
+
+  .pi-stat__value {
+    font-size: 18px;
+  }
+}
+
+/* Zu niedrig fuer eine eigene scrollende Liste (z. B. Handy quer): Die ganze Seite scrollt */
+@media (max-height: 579px), (max-height: 619px) and (max-width: 700px) {
+  .pi-content.list-page {
+    position: static;
+  }
+}

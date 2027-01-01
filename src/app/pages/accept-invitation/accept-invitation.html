@@ -1,0 +1,41 @@
+<app-auth-layout>
+  <h2>Passwort festlegen</h2>
+
+  @switch (status()) {
+    @case ('form') {
+      <p>Willkommen bei planIT FIW! Legen Sie ein Passwort fest, um Ihr Konto zu aktivieren.</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <app-password-fields
+          [password]="form.controls.password"
+          [passwordRepeat]="form.controls.passwordRepeat"
+        />
+
+        @if (error()) {
+          <mat-error role="alert">{{ error() }}</mat-error>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="saving()">Passwort festlegen</button>
+      </form>
+    }
+    @case ('success') {
+      <p role="status">Ihr Passwort ist festgelegt und Ihr Konto ist aktiv. Sie können sich jetzt anmelden.</p>
+    }
+    @case ('used') {
+      <p role="alert">Dieser Link wurde schon benutzt. Ihr Passwort ist bereits festgelegt, Sie können sich anmelden.</p>
+    }
+    @case ('expired') {
+      <p role="alert">Dieser Link ist abgelaufen. Bitte wenden Sie sich an die Admins, sie können Ihnen einen neuen schicken.</p>
+    }
+    @case ('invalid') {
+      <p role="alert">
+        Dieser Link ist ungültig. Falls Sie mehrere Einladungen bekommen haben, nehmen Sie den Link aus der neuesten
+        E-Mail. Sonst wenden Sie sich bitte an die Admins.
+      </p>
+    }
+  }
+
+  @if (status() !== 'form') {
+    <p><a mat-flat-button routerLink="/login">Zum Login</a></p>
+  }
+</app-auth-layout>

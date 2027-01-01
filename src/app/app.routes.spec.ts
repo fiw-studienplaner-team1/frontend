@@ -1,6 +1,8 @@
 import { routes } from './app.routes';
+import { AcceptInvitation } from './pages/accept-invitation/accept-invitation';
 import { Home } from './pages/home/home';
 import { ManageModules } from './pages/manage-modules/manage-modules';
+import { ManageUsers } from './pages/manage-users/manage-users';
 import { NoAccess } from './pages/no-access/no-access';
 import { Profile } from './pages/profile/profile';
 import { Statistics } from './pages/statistics/statistics';
@@ -23,6 +25,13 @@ describe('App routes', () => {
     expect(verifyEmail?.canActivate).toBeUndefined();
   });
 
+  it('sollte die Seite zum Annehmen der Einladung ohne Login erreichbar machen', async () => {
+    const acceptInvitation = routes.find((route) => route.path === 'accept-invitation');
+
+    expect(await acceptInvitation?.loadComponent?.()).toBe(AcceptInvitation);
+    expect(acceptInvitation?.canActivate).toBeUndefined();
+  });
+
   it('sollte geschuetzte Seiten unter dem Layout buendeln', () => {
     const layout = routes.find((route) => route.path === '');
 
@@ -34,6 +43,7 @@ describe('App routes', () => {
       'module/:id',
       'module/:id/:slug',
       'exam-attempts',
+      'manage-users',
       'statistics',
       'manage-modules',
       'profile',
@@ -47,6 +57,7 @@ describe('App routes', () => {
     ['home', Home], // auch die Startseite lazy, sonst ist das Start-Bundle zu gross
     ['statistics', Statistics],
     ['manage-modules', ManageModules],
+    ['manage-users', ManageUsers],
     ['profile', Profile],
     ['no-access', NoAccess],
   ])('sollte unter /%s die passende Seite laden', async (path, page) => {
@@ -55,7 +66,7 @@ describe('App routes', () => {
     expect(await children.find((route) => route.path === path)?.loadComponent?.()).toBe(page);
   });
 
-  it.each(['home', 'exam-attempts', 'statistics', 'manage-modules'])(
+  it.each(['home', 'exam-attempts', 'statistics', 'manage-modules', 'manage-users'])(
     'sollte /%s nur mit passender Rolle oeffnen (roleGuard)',
     (path) => {
       const children = routes.find((route) => route.path === '')?.children ?? [];

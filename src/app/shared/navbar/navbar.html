@@ -3,10 +3,10 @@
   <!-- Logo fuehrt zur Startseite. aria-label, weil "planIT FIW" allein nicht sagt, wohin der Link geht -->
   <a class="menu-brand" routerLink="/" aria-label="planIT FIW, zur Startseite"><app-brand /></a>
 
-  <!-- Ein Abschnitt je Rolle: Ueberschrift, darunter Icon + Text. Der aktive Eintrag wird hervorgehoben. -->
-  @for (section of sections(); track section.role) {
-    <h2 class="menu-section" [id]="'menu-' + section.role">{{ section.title }}</h2>
-    <ul class="menu-links" [attr.aria-labelledby]="'menu-' + section.role">
+  <!-- Abschnitte je nach Rolle: Ueberschrift, darunter Icon + Text. Der aktive Eintrag wird hervorgehoben. -->
+  @for (section of sections(); track section.title) {
+    <h2 class="menu-section" [id]="'menu-' + section.title">{{ section.title }}</h2>
+    <ul class="menu-links" [attr.aria-labelledby]="'menu-' + section.title">
       @for (item of section.items; track item.route) {
         <li>
           <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page">

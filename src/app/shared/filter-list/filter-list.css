@@ -1,0 +1,116 @@
+/* Farben und Abstaende kommen aus planit.css. Host und Karte geben die Hoehe an die Liste weiter */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.card {
+  --mat-card-outlined-container-color: var(--pi-surface);
+  --mat-card-outlined-outline-color: var(--pi-border);
+  gap: 14px;
+  min-height: 0;
+  padding: var(--pi-space-6);
+}
+
+.hint {
+  margin: 0;
+}
+
+.list-head-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--pi-space-3);
+}
+
+/* Steht der Button allein, ist sein Text buendig mit dem Suchfeld (er hat links eigenen Innenabstand) */
+.reset--flush {
+  margin-inline-start: calc(-1 * var(--mat-button-text-horizontal-padding, 12px));
+}
+
+/* Suche nimmt den Platz, den die Filter uebrig lassen */
+.filters {
+  display: flex;
+  gap: var(--pi-space-3);
+}
+
+.search {
+  flex: 1;
+}
+
+.search-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--pi-text-sm);
+  font-weight: 600;
+}
+
+/* 44px hoch wie die Filter (filter-select.css) */
+.search-field {
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-container-text-size: var(--pi-text-md);
+  --mat-form-field-container-text-tracking: normal;
+  width: 100%;
+  border-radius: var(--pi-radius);
+  background: var(--pi-surface-muted);
+}
+
+/* Wird es neben der Navigation zu eng: Suche in der ersten Zeile, darunter die Filter */
+@media (max-width: 1200px) {
+  .filters {
+    flex-wrap: wrap;
+    gap: var(--pi-space-2);
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+/* Schmalerer Rand, damit mehr Platz fuer die Liste bleibt */
+@media (max-width: 700px) {
+  .card {
+    padding: var(--pi-space-3);
+  }
+
+  .search-label {
+    display: none;
+  }
+}
+
+/* Nur die Liste scrollt. Auf sehr kleinen Bildschirmen scrollt die ganze Seite (siehe .list-page in styles.css) */
+@media (min-height: 501px) and (min-width: 360px) {
+  .list {
+    overflow-y: auto;
+    padding-right: var(--pi-space-2);
+  }
+}
+
+/* Handy: Suche und Filter klappen beim Runterscrollen weg */
+@media (min-height: 501px) and (min-width: 360px) and (max-width: 700px) {
+  .list-head {
+    display: grid;
+    grid-template-rows: 1fr;
+    flex: none;
+    transition: grid-template-rows 0.2s, margin 0.2s;
+  }
+
+  .list-head--hidden {
+    grid-template-rows: 0fr;
+    margin-bottom: -14px; /* Abstand von .card */
+  }
+
+  .list-head-content {
+    min-height: 0;
+    overflow: hidden;
+  }
+}

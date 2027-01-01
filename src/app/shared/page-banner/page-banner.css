@@ -28,6 +28,15 @@
   stroke: color-mix(in srgb, var(--pi-pink) 45%, var(--pi-surface));
 }
 
+/* Auf niedrigen Bildschirmen doch nebeneinander, damit mehr Platz fuer den Inhalt bleibt */
+@media (min-height: 700px) {
+  .stacked {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pi-space-4);
+  }
+}
+
 @media (max-width: 700px) {
   /* Mobil untereinander statt nebeneinander: Text oben, Buttons (ng-content) darunter.
      Sonst teilen sich beide die schmale Breite, die Ueberschrift bricht um und der Button wird abgeschnitten. */
