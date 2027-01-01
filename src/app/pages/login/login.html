@@ -1,4 +1,4 @@
-<app-auth-page>
+<app-auth-layout>
   <!-- Meldungen nach einem Logout (Grund kommt aus dem AuthService) -->
   @if (auth.logoutReason() === 'manual') {
     <p role="status">Du wurdest abgemeldet.</p>
@@ -142,4 +142,4 @@
       <button mat-button type="button" (click)="switchMode('login')">Zum Login</button>
     </p>
   }
-</app-auth-page>
+</app-auth-layout>

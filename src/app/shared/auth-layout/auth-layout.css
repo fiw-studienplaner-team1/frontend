@@ -1,5 +1,5 @@
 /* Seite füllt den Bildschirm und zentriert den Inhalt */
-.auth-page {
+.auth-layout {
   box-sizing: border-box;
   min-height: 100dvh;
   max-width: 24rem;

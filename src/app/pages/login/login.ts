@@ -17,7 +17,7 @@ import { MatRadioModule } from '@angular/material/radio';
 import { Observable } from 'rxjs';
 import { STUDY_MODE_LABELS, StudyMode } from '../../models/user';
 import { AuthService } from '../../services/auth/auth-service';
-import { AuthPage } from '../../shared/auth-page/auth-page';
+import { AuthLayout } from '../../shared/auth-layout/auth-layout';
 import { ResendVerification } from '../../shared/resend-verification/resend-verification';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
@@ -41,7 +41,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     MatInputModule,
     MatButtonModule,
     MatRadioModule,
-    AuthPage,
+    AuthLayout,
     ResendVerification,
     SemesterSelect,
   ],

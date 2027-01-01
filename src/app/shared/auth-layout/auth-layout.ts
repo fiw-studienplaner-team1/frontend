@@ -2,11 +2,11 @@ import { Component } from '@angular/core';
 import { Brand } from '../brand/brand';
 
 // Rahmen fuer Seiten ohne Navbar (Login, E-Mail-Bestaetigung): Logo oben, Inhalt zentriert darunter.
-// <app-auth-page> ... </app-auth-page>
+// <app-auth-layout> ... </app-auth-layout>
 @Component({
-  selector: 'app-auth-page',
+  selector: 'app-auth-layout',
   imports: [Brand],
-  templateUrl: './auth-page.html',
-  styleUrl: './auth-page.css',
+  templateUrl: './auth-layout.html',
+  styleUrl: './auth-layout.css',
 })
-export class AuthPage {}
+export class AuthLayout {}

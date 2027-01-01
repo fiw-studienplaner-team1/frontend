@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../services/auth/auth-service';
-import { AuthPage } from '../../shared/auth-page/auth-page';
+import { AuthLayout } from '../../shared/auth-layout/auth-layout';
 
 type VerifyStatus = 'loading' | 'success' | 'expired' | 'used' | 'invalid' | 'error';
 
@@ -12,7 +12,7 @@ type VerifyStatus = 'loading' | 'success' | 'expired' | 'used' | 'invalid' | 'er
 // und zeigt das Ergebnis. Ohne Login erreichbar.
 @Component({
   selector: 'app-verify-email',
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, AuthPage],
+  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, AuthLayout],
   templateUrl: './verify-email.html',
 })
 export class VerifyEmail {
