@@ -1,0 +1,11 @@
+/* Felder untereinander, Text linksbuendig (wie auf der Login-Seite) */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pi-space-2);
+  text-align: left;
+}
+
+button[type='submit'] {
+  margin-top: 1rem;
+}

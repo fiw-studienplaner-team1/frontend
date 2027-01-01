@@ -87,6 +87,14 @@ describe('AuthService', () => {
     expect(post).toHaveBeenCalledWith(`${API_URL}/auth/resend-verification`, { email: 'neu@studyplanner.de' });
   });
 
+  it('sollte das Passwort zur Einladung senden, ohne einzuloggen', () => {
+    const request = { token: 'abc', password: 'geheim123', passwordRepeat: 'geheim123' };
+    service.acceptInvitation(request).subscribe();
+
+    expect(post).toHaveBeenCalledWith(`${API_URL}/auth/accept-invitation`, request);
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
   it('sollte beim manuellen Logout Token und Aktivitaet loeschen', () => {
     service.login({ email: 'test@example.com', password: 'secret' }).subscribe();
 
