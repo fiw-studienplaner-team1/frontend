@@ -1,10 +1,31 @@
 import {
+  getNextSemesterLabel,
   getSemesterByDate,
   getSemesterLabel,
   getSemesterLabelByDate,
   getSemesterOrder,
+  getSemesterStatus,
   getShortSemesterLabel,
 } from './semester-plan';
+
+describe('getNextSemesterLabel', () => {
+  it('liefert nach einem Sommersemester das Wintersemester im selben Jahr', () => {
+    expect(getNextSemesterLabel('SoSe 2027')).toBe('WiSe 2027/28');
+  });
+
+  it('liefert nach einem Wintersemester das Sommersemester im Folgejahr', () => {
+    expect(getNextSemesterLabel('WiSe 2027/28')).toBe('SoSe 2028');
+    expect(getNextSemesterLabel('WiSe 2099/00')).toBe('SoSe 2100');
+  });
+});
+
+describe('getSemesterStatus', () => {
+  it('unterscheidet abgeschlossene, aktuelle und geplante Semester', () => {
+    expect(getSemesterStatus('SoSe 2026', 'WiSe 2026/27')).toBe('PAST');
+    expect(getSemesterStatus('WiSe 2026/27', 'WiSe 2026/27')).toBe('CURRENT');
+    expect(getSemesterStatus('SoSe 2027', 'WiSe 2026/27')).toBe('FUTURE');
+  });
+});
 
 describe('getSemesterLabelByDate', () => {
   // Monate in new Date zaehlen ab 0: 0 = Januar, 3 = April, 9 = Oktober

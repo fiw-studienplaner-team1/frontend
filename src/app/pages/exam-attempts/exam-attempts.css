@@ -10,6 +10,12 @@
   padding: var(--pi-space-6);
 }
 
+.list-head-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .modules-header {
   display: flex;
   align-items: center;
@@ -74,7 +80,7 @@
   /* Bleibt beim Scrollen der Liste oben stehen */
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2; /* ueber den Button-Texten, die bei Material z-index 1 haben */
   background: var(--pi-surface);
 }
 
@@ -91,10 +97,9 @@
   overflow-wrap: anywhere;
 }
 
-/* Neutral, bis die Modulfarben dazukommen */
+/* Ohne Farbklasse neutral grau (Standard von .pi-mod-code in planit.css) */
 .pi-mod-code {
   flex: none;
-  background: var(--pi-neutral-bg);
 }
 
 .state {
@@ -120,7 +125,7 @@
   min-width: 106px;
 }
 
-/* Farben der Chips je nach Stand */
+/* Groesse und Schrift der Chips. Die Farben je nach Stand (.chip-success usw.) stehen in styles.css */
 mat-chip {
   --mat-chip-container-height: 24px;
   --mat-chip-container-shape-radius: var(--pi-radius-pill);
@@ -136,31 +141,6 @@ mat-chip {
 mat-chip mat-icon {
   font-size: 14px;
   line-height: 14px;
-}
-
-.chip-success {
-  --mat-chip-elevated-container-color: var(--pi-success-bg);
-  --mat-chip-label-text-color: var(--pi-success-fg);
-}
-
-.chip-info {
-  --mat-chip-elevated-container-color: var(--pi-info-bg);
-  --mat-chip-label-text-color: var(--pi-info-fg);
-}
-
-.chip-neutral {
-  --mat-chip-elevated-container-color: var(--pi-neutral-bg);
-  --mat-chip-label-text-color: var(--pi-neutral-fg);
-}
-
-.chip-error {
-  --mat-chip-elevated-container-color: var(--pi-error-bg);
-  --mat-chip-label-text-color: var(--pi-error-fg);
-}
-
-.chip-warning {
-  --mat-chip-elevated-container-color: var(--pi-warning-bg);
-  --mat-chip-label-text-color: var(--pi-warning-fg);
 }
 
 /* Punkt und darunter die Note oder ✓ / ✗ */
@@ -229,8 +209,14 @@ mat-chip mat-icon {
 }
 
 @media (max-width: 700px) {
+  /* Schmalere Raender, damit mehr Platz fuer die Module bleibt */
+  .pi-content {
+    padding: var(--pi-space-2);
+    gap: var(--pi-space-2);
+  }
+
   .modules {
-    padding: var(--pi-space-4);
+    padding: var(--pi-space-3);
   }
 
   /* Auf dem Handy groessere Buttons, damit man sie gut trifft */

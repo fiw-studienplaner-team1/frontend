@@ -4,40 +4,51 @@
     <p>Der Modulkatalog konnte nicht geladen werden. Bitte versuche es später erneut.</p>
 } @else {
     <mat-card appearance="outlined">
-        <mat-card-header>
-            <mat-card-subtitle> Modulkatalog</mat-card-subtitle>
-            <mat-card-title>Alle verfügbaren Module</mat-card-title>
-        </mat-card-header>
-
         <mat-card-content>
+            <!-- Kopf wie im Prototyp: Obertitel, Titel mit Anzahl der noch freien Module, kurze Bedienhilfe -->
+            <p class="pi-eyebrow catalog-eyebrow">Modulkatalog</p>
+            <h2 class="catalog-title">Verfügbare Module <span class="catalog-count">({{ freeModuleCount() }} frei)</span></h2>
+            <p class="catalog-hint">Ziehe ein Modul in ein Semester oder nutze „Einplanen“.</p>
+
             <mat-form-field appearance="outline" class="suchfeld" subscriptSizing="dynamic">
+                <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
                 <mat-label>Modul suchen</mat-label>
                 <input matInput type="text" (input)="onSearch($event)">
             </mat-form-field>
 
-            <!-- Drag-and-Drop in die Semester: Die Verbindung zu den Semestern stellt cdkDropListGroup im Modulplaner her -->
-            <mat-list cdkDropList [cdkDropListSortingDisabled]="true">
+            <!-- Drag-and-Drop in die Semester: Die Verbindung zu den Semestern stellt cdkDropListGroup im Modulplaner her.
+                 Eine einfache Liste statt mat-list: Material-Listen haben eine feste Zeilenhoehe, lange Namen wuerden abgeschnitten. -->
+            <ul class="catalog-list" cdkDropList [cdkDropListSortingDisabled]="true">
             <!-- Nur noch nicht eingeplante Module (siehe filteredModules); eingeplante stehen im Semesterplan. -->
             @for (module of filteredModules(); track module.id) {
-            <mat-list-item cdkDrag [cdkDragData]="module" 
-                (cdkDragStarted)="dragState.startDragging()"
-                (cdkDragEnded)="dragState.stopDragging()">
-                <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink).
-                     Auf dem Handy ist der Name nur optisch versteckt (siehe .module-name im CSS). -->
-                <a matListItemTitle class="module-link"
-                    [routerLink]="getModuleLink(module)">{{ module.moduleNumber }} <span class="module-name">{{ module.name }}</span></a>
-                <span matListItemLine>{{ module.ects }} ECTS · {{ module.cycle ? cycleShortLabel[module.cycle] : 'kein fester Turnus' }}</span>
+                <!-- Kachel mit Kuerzel-Kaestchen in der Modulfarbe (pi-mod--N aus planit.css, ueber ModuleColors),
+                     dieselbe Farbe wie spaeter in der Semesterkachel -->
+                <li cdkDrag [cdkDragData]="module"
+                    [cdkDragStartDelay]="dragStartDelay"
+                    [class]="'catalog-item ' + moduleColors.classFor(module.id)"
+                    (cdkDragStarted)="dragState.startDragging()"
+                    (cdkDragEnded)="dragState.stopDragging()">
+                    <span class="pi-mod-code">{{ module.moduleNumber }}</span>
 
-                <!-- "Einplanen" mit Semesterauswahl, wie auf der Detailseite (EnrollButton plant selbst im Backend ein) -->
-                <app-enroll-button matListItemMeta
-                    [module]="module"
-                    [semesterPlans]="assignableSemesterPlans()"
-                    (enrolled)="enrolled.emit()" />
-            </mat-list-item>
+                    <div class="catalog-item-text">
+                        <!-- Modulname fuehrt zur Moduldetailseite, mit Slug (siehe getModuleLink) -->
+                        <a class="module-link" [routerLink]="getModuleLink(module)">{{ module.name }}</a>
+                        <span class="catalog-item-details">{{ module.ects }} ECTS · {{ module.cycle ? cycleShortLabel[module.cycle] : 'kein fester Turnus' }}</span>
+
+                        <!-- "Einplanen" mit Semesterauswahl, wie auf der Detailseite. Hier meldet der Button nur das Semester (selfEnroll false), einplanen tut der Modulplaner.
+                             Unter den Details statt rechts daneben, damit der Name die ganze Breite hat und lange Woerter passen. -->
+                        <app-enroll-button
+                            [module]="module"
+                            [semesterPlans]="assignableSemesterPlans()"
+                            [selfEnroll]="false"
+                            [busy]="savingModuleIds().has(module.id)"
+                            (planSelected)="enroll.emit({ module, plan: $event })" />
+                    </div>
+                </li>
             } @empty {
-                <p class="hint">Keine Module gefunden.</p>
+                <li class="hint">Keine Module gefunden.</li>
             }
-            </mat-list>
+            </ul>
         </mat-card-content>
     </mat-card>
 }

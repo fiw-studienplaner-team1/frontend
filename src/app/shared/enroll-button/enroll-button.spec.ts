@@ -9,6 +9,7 @@ import { Module } from '../../models/module';
 import { API_URL } from '../../services/api.config';
 import { SemesterPlan } from '../../models/semester-plan';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
+import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
 import { AllPrerequisitesOfModule } from '../../models/prerequisite';
 
 const testModul: Module = {
@@ -162,6 +163,25 @@ describe('EnrollButton', () => {
     expect(menuItems[1].disabled).toBe(true);
   });
 
+  it('meldet mit selfEnroll false nur das gewaehlte Semester und schickt selbst keine Anfrage', () => {
+    fixture.componentRef.setInput('selfEnroll', false);
+    const gewaehlt: SemesterPlan[] = [];
+    fixture.componentInstance.planSelected.subscribe((plan) => gewaehlt.push(plan));
+
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+
+    expect(gewaehlt).toEqual([testPlan]);
+    httpMock.expectNone(() => true);
+  });
+
+  it('ist gesperrt und zeigt "Wird eingeplant …", solange die Seite busy meldet', () => {
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+
+    expect(button().disabled).toBe(true);
+    expect(button().textContent).toContain('Wird eingeplant');
+  });
+
   it('plant das Modul im gewählten Semester ein und sagt der Seite Bescheid', () => {
     let bescheidBekommen = false;
     fixture.componentInstance.enrolled.subscribe(() => (bescheidBekommen = true));
@@ -182,7 +202,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'OK', SNACK_BAR_CONFIG);
   });
 
   it('bietet ohne showPlannerLink keinen Link zum Modulplaner an', () => {
@@ -191,7 +211,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith(expect.any(String), 'OK', SNACK_BAR_CONFIG);
   });
 
   it('bietet mit showPlannerLink "Zum Modulplaner" an und navigiert beim Klick dorthin', () => {
@@ -203,7 +223,7 @@ describe('EnrollButton', () => {
     fixture.componentInstance.createEnrollment(testModul, testPlan);
     httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
 
-    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', { duration: 3000 });
+    expect(openSpy).toHaveBeenCalledWith('Programmierung 1 wurde in WiSe 2026/27 eingeplant.', 'Zum Modulplaner', SNACK_BAR_CONFIG);
     expect(navigateSpy).toHaveBeenCalledWith(['/module-planner']);
   });
 
@@ -217,5 +237,28 @@ describe('EnrollButton', () => {
       .flush('Fehler', { status: 500, statusText: 'Server Error' });
 
     expect(bescheidBekommen).toBe(false);
+  });
+
+  it('zeigt waehrend des Einplanens "Wird eingeplant …" und ist gesperrt, danach wieder "Einplanen"', () => {
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    fixture.detectChanges();
+    expect(button().textContent).toContain('Wird eingeplant …');
+    expect(button().disabled).toBe(true);
+
+    httpMock.expectOne(`${API_URL}/semesterplans/7/enrollments`).flush({});
+    fixture.detectChanges();
+    expect(button().textContent).toContain('Einplanen');
+    expect(button().disabled).toBe(false);
+  });
+
+  it('ist nach einem Fehler beim Einplanen wieder bedienbar', () => {
+    fixture.componentInstance.createEnrollment(testModul, testPlan);
+    httpMock
+      .expectOne(`${API_URL}/semesterplans/7/enrollments`)
+      .flush('Fehler', { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.saving()).toBe(false);
+    expect(button().disabled).toBe(false);
   });
 });

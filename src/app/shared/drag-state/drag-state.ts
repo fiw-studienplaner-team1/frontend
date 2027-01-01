@@ -1,5 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 
+// Auf dem Handy startet das Ziehen erst nach kurzem Gedrueckthalten (in ms). Sonst wuerde jedes Wischen ueber eine
+// Modulkachel ein Modul ziehen, statt die Liste zu scrollen. Mit der Maus geht es sofort los.
+export const DRAG_START_DELAY = { touch: 250, mouse: 0 };
+
 // "Wird gerade irgendwo in den Semesterplaenen ein Modul gezogen?"
 // Wird gebraucht, weil Angular CDK beim Reinziehen (anders als beim Ziehen eines deaktivierten
 // cdkDrag-Elements - in unseren Fall den Modulen aus einem gesperrten Semesterplan) 

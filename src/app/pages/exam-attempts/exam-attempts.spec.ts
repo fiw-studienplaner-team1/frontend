@@ -534,4 +534,36 @@ describe('ExamAttempts', () => {
       expect(editButton()).toBeNull();
     });
   });
+
+  describe('Kopf der Liste beim Scrollen', () => {
+    const head = { offsetHeight: 150 } as HTMLElement;
+    const scrollTo = (scrollTop: number, scrollHeight = 2000) =>
+      fixture.componentInstance.onListScroll({ scrollTop, scrollHeight, clientHeight: 400 } as HTMLElement, head);
+    const hidden = () => fixture.componentInstance.headHidden();
+
+    beforeEach(() => load([module], []));
+
+    it('verschwindet beim Runterscrollen und erscheint beim Hochscrollen und ganz oben', () => {
+      scrollTo(100);
+      expect(hidden()).toBe(true);
+      scrollTo(95); // kleines Zittern
+      expect(hidden()).toBe(true);
+      scrollTo(60);
+      expect(hidden()).toBe(false);
+      scrollTo(200);
+      scrollTo(0);
+      expect(hidden()).toBe(false);
+    });
+
+    it('bleibt am Ende der Liste ausgeblendet, auch wenn sie durch den Platzgewinn zurueckrutscht', () => {
+      scrollTo(1600);
+      scrollTo(1450, 1850);
+      expect(hidden()).toBe(true);
+    });
+
+    it('bleibt bei kurzen Listen sichtbar', () => {
+      scrollTo(100, 500);
+      expect(hidden()).toBe(false);
+    });
+  });
 });

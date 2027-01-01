@@ -425,11 +425,12 @@ a:hover { color: var(--pi-pink-dark); }
 }
 .pi-table td { padding: var(--pi-space-3) 0; border-top: 1px solid var(--pi-divider); vertical-align: middle; }
 
-/* Modul-Kuerzel-Kaestchen (Farbe ueber .pi-mod--M01 … unten) */
+/* Modul-Kuerzel-Kaestchen (Farbe ueber .pi-mod--1 … --14 in Abschnitt 9, ohne Farbklasse neutral) */
 .pi-mod-code {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 44px; height: 30px; padding: 0 8px;
   border-radius: var(--pi-radius-sm);
+  background: var(--pi-mod-color, var(--pi-neutral-bg));
   font-size: var(--pi-text-xs); font-weight: 700;
   color: #1F1F1F;
 }
@@ -592,6 +593,28 @@ a:hover { color: var(--pi-pink-dark); }
   .pi-toast { left: 16px; right: 16px; bottom: 88px; }
 }
 
+
+/* --------------------------------------------------------------------------
+   9. MODULFARBEN
+   Je Modul ein Farbpaar: kraeftig fuer das Kuerzel-Kaestchen (.pi-mod-code), hell fuer die Kachel.
+   Welches Modul welche Nummer bekommt, entscheidet der Service ModuleColors (shared/module-colors).
+   <li class="pi-mod--3"><span class="pi-mod-code">B11</span> …</li>
+   Text bleibt dunkel (--pi-ink bzw. #1F1F1F), Kontrast auf allen 14 Farben ueber 4,5:1.
+   -------------------------------------------------------------------------- */
+.pi-mod--1  { --pi-mod-color: #E2A3C1; --pi-mod-color-light: #F2D6E3; }
+.pi-mod--2  { --pi-mod-color: #DC8FB3; --pi-mod-color-light: #EFCDDD; }
+.pi-mod--3  { --pi-mod-color: #F5EBA8; --pi-mod-color-light: #FAF6D8; }
+.pi-mod--4  { --pi-mod-color: #CFE57E; --pi-mod-color-light: #E9F3C5; }
+.pi-mod--5  { --pi-mod-color: #CED6B4; --pi-mod-color-light: #E9EDDD; }
+.pi-mod--6  { --pi-mod-color: #B1E4E3; --pi-mod-color-light: #DCF3F2; }
+.pi-mod--7  { --pi-mod-color: #BBD8E8; --pi-mod-color-light: #E0EDF5; }
+.pi-mod--8  { --pi-mod-color: #C9B4DA; --pi-mod-color-light: #E7DDEE; }
+.pi-mod--9  { --pi-mod-color: #C39BC9; --pi-mod-color-light: #E4D2E7; }
+.pi-mod--10 { --pi-mod-color: #D7B2DC; --pi-mod-color-light: #EDDCEF; }
+.pi-mod--11 { --pi-mod-color: #C4E2DC; --pi-mod-color-light: #E4F2EF; }
+.pi-mod--12 { --pi-mod-color: #F1ECCD; --pi-mod-color-light: #F9F6E8; }
+.pi-mod--13 { --pi-mod-color: #E8C6D6; --pi-mod-color-light: #F5E5ED; }
+.pi-mod--14 { --pi-mod-color: #DCD3EA; --pi-mod-color-light: #EFEBF6; }
 
 /* --------------------------------------------------------------------------
    10. HILFSKLASSEN

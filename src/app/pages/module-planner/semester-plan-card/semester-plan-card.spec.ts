@@ -3,8 +3,10 @@ import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { CdkDrag } from '@angular/cdk/drag-drop';
 import { Module } from '../../../models/module';
-import { Enrollment, SemesterPlan } from '../../../models/semester-plan';
+import { Enrollment, SemesterPlan, SemesterStatus } from '../../../models/semester-plan';
+import { of } from 'rxjs';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { ModuleApi } from '../../../services/module-api';
 import { DeleteSemesterPlanAction, SemesterPlanCard } from './semester-plan-card';
 
 const prog1: Module = { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true };
@@ -31,42 +33,121 @@ describe('SemesterPlanCard', () => {
   let component: SemesterPlanCard;
 
   // "canDelete?: boolean" ersetzt durch "deleteSemesterPlanAction?: DeleteSemesterPlanAction" (US #20, vier Zustaende statt zwei)
-  function setup(plan: SemesterPlan = semester1, options: { moduleById?: ReadonlyMap<number, Module>; isCurrentSemester?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction } = {}) {
+  function setup(plan: SemesterPlan = semester1, options: {
+    moduleById?: ReadonlyMap<number, Module>; status?: SemesterStatus; expanded?: boolean; deleteSemesterPlanAction?: DeleteSemesterPlanAction;
+  } = {}) {
     TestBed.configureTestingModule({
       imports: [SemesterPlanCard],
       // Modulnamen sind Links (routerLink) zur Moduldetailseite, dafuer braucht der Test einen Router
-      providers: [provideRouter([])],
+      // ModuleColors (Modulfarben) laedt den Katalog ueber die ModuleApi: B11 bekommt Farbe 1, B63 Farbe 2
+      providers: [provideRouter([]), { provide: ModuleApi, useValue: { getAllModules: () => of([prog1, db]) } }],
     });
     fixture = TestBed.createComponent(SemesterPlanCard);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('plan', plan);
     fixture.componentRef.setInput('assignableSemesterPlans', [semester1, semester2]);
     fixture.componentRef.setInput('moduleById', options.moduleById ?? new Map([[1, prog1], [2, db]]));
-    fixture.componentRef.setInput('isCurrentSemester', options.isCurrentSemester ?? false);
+    fixture.componentRef.setInput('semesterNumber', 1);
+    fixture.componentRef.setInput('status', options.status ?? 'FUTURE');
+    fixture.componentRef.setInput('expanded', options.expanded ?? true);
     fixture.componentRef.setInput('deleteSemesterPlanAction', options.deleteSemesterPlanAction ?? 'disabled');
     fixture.detectChanges();
   }
 
   const element = () => fixture.nativeElement as HTMLElement;
-  const buttonWithText = (text: string) =>
-    Array.from(element().querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
   const trashButton = () => element().querySelector('.delete-semester-plan') as HTMLButtonElement;
+  // Menue (⋮) der ersten Modulkachel; die Menuepunkte liegen im Overlay, also im document
+  const enrollmentMenuButton = () => element().querySelector('.enrollment-menu-button') as HTMLButtonElement | null;
+  const menuItem = (text: string) =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item')).find((b) => b.textContent?.includes(text))!;
+  function openEnrollmentMenu(): void {
+    enrollmentMenuButton()!.click();
+    fixture.detectChanges();
+  }
+  // "Verschieben nach" oeffnet ein Untermenue; die Ziele sind die Punkte im zuletzt geoeffneten Menue
+  function openMoveMenu(): HTMLButtonElement[] {
+    openEnrollmentMenu();
+    menuItem('Verschieben nach').click();
+    fixture.detectChanges();
+    const panels = document.querySelectorAll('.mat-mdc-menu-panel');
+    return Array.from(panels[panels.length - 1].querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-item'));
+  }
   // NEU
   const lockButton = () => element().querySelector('.toggle-locked') as HTMLButtonElement;
 
+  describe('Modul hinzufuegen', () => {
+    const addButton = () => element().querySelector('.add-module') as HTMLButtonElement | null;
+    const menuItems = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.add-module-menu .mat-mdc-menu-item'));
+
+    it('listet nur Module, die zum Turnus passen, und meldet das angetippte Modul', () => {
+      setup(semester2); // WiSe
+      fixture.componentRef.setInput('availableModules', [prog1, db]);
+      const added: Module[] = [];
+      component.addModule.subscribe((module) => added.push(module));
+
+      addButton()!.click();
+      fixture.detectChanges();
+      expect(menuItems().map((item) => item.textContent!.trim())).toEqual(['B11 Programmierung 1']);
+
+      menuItems()[0].click();
+      expect(added).toEqual([prog1]);
+    });
+
+    it('zeigt einen Hinweis, wenn kein Modul passt', () => {
+      setup(semesterSoSe);
+      fixture.componentRef.setInput('availableModules', [prog1]);
+      addButton()!.click();
+      fixture.detectChanges();
+      expect(menuItems()[0].textContent).toContain('Keine passenden Module');
+      expect(menuItems()[0].disabled).toBe(true);
+    });
+
+    it('ist beim Speichern gesperrt und fehlt in gesperrten Semestern, Urlaubssemestern und Luecken', () => {
+      setup(semester2);
+      fixture.componentRef.setInput('saving', true);
+      fixture.detectChanges();
+      expect(addButton()!.disabled).toBe(true);
+
+      for (const plan of [{ ...semester2, locked: true }, urlaubsSemester, { ...semester2, id: null }]) {
+        fixture.componentRef.setInput('plan', plan);
+        fixture.detectChanges();
+        expect(addButton()).toBeNull();
+      }
+    });
+  });
+
   describe('Anzeige', () => {
-    it('zeigt Semester, Anzahl der Module und ECTS-Summe', () => {
+    it('zeigt Fachsemester, Semester, Anzahl der Module und ECTS-Summe', () => {
       setup();
+      expect(element().querySelector('.semester-number')!.textContent).toBe('01');
+      expect(element().querySelector('h3')!.textContent).toBe('Semester 1');
       expect(element().textContent).toContain('WiSe 2026/27');
-      expect(element().textContent).toContain('2 Module');
-      expect(element().textContent).toContain('11/30 ECTS');
+      expect(element().querySelector('.semester-summary')!.textContent).toContain('2 Module · 11 ECTS');
+      expect(element().querySelector('.ects-chip')!.textContent).toContain('11 / 30 ECTS');
       expect(component.totalEcts()).toBe(11);
     });
 
     it('zeigt bei einem leeren Semester den Hinweis und 0 ECTS', () => {
       setup(semester2);
       expect(element().textContent).toContain('Noch keine Module geplant.');
-      expect(element().textContent).toContain('0/30 ECTS');
+      expect(element().textContent).toContain('0 / 30 ECTS');
+    });
+
+    it.each<[SemesterStatus, string, string]>([
+      ['PAST', 'Abgeschlossen', 'pi-chip--neutral'],
+      ['CURRENT', 'Aktuell', 'pi-chip--success'],
+      ['FUTURE', 'Geplant', 'pi-chip--info'],
+    ])('zeigt beim Stand %s den Chip "%s"', (status, text, chipClass) => {
+      setup(semester1, { status });
+      const chip = element().querySelector('.semester-info .pi-chip')!;
+      expect(chip.textContent).toContain(text);
+      expect(chip.classList).toContain(chipClass);
+    });
+
+    it('warnt am ECTS-Chip, wenn mehr als 30 ECTS geplant sind', () => {
+      const vieleEcts = { ...belegungen[0], id: 12, ects: 20 };
+      setup({ ...semester1, modules: [...belegungen, vieleEcts] }); // 6 + 5 + 20 = 31
+      expect(element().querySelector('.ects-chip')!.classList).toContain('pi-chip--warning');
     });
 
     it('zeigt die Modulnummer aus dem Modulkatalog und verlinkt mit Slug', () => {
@@ -76,17 +157,73 @@ describe('SemesterPlanCard', () => {
       expect(link.getAttribute('href')).toBe('/module/1/b11-programmierung-1');
     });
 
+    it('zeigt jede Belegung als Kachel in ihrer Modulfarbe mit Kuerzel-Kaestchen', () => {
+      setup();
+      const tiles = Array.from(element().querySelectorAll('.module-tile'));
+      expect(tiles.map((tile) => tile.classList.contains('pi-mod--1'))).toEqual([true, false]); // B11
+      expect(tiles[1].classList).toContain('pi-mod--2'); // B63
+      expect(tiles[0].querySelector('.pi-mod-code')!.textContent).toBe('B11');
+    });
+
     it('verlinkt ohne Slug und ohne Modulnummer, solange der Modulkatalog noch laedt', () => {
       setup(semester1, { moduleById: new Map() });
       const link = element().querySelector('.module-link') as HTMLElement;
       expect(component.getModuleNumber(belegungen[0])).toBe('');
       expect(link.getAttribute('href')).toBe('/module/1');
+      // Ohne Modulnummer kein leeres Kaestchen
+      expect(link.querySelector('.pi-mod-code')).toBeNull();
     });
 
     it('hebt das aktuelle Semester hervor', () => {
-      setup(semester1, { isCurrentSemester: true });
+      setup(semester1, { status: 'CURRENT' });
       expect(element().querySelector('mat-card')!.classList).toContain('current-semester');
-      expect(element().textContent).toContain('Aktuelles Semester');
+    });
+  });
+
+  describe('Speichern (saving)', () => {
+    it('zeigt ohne laufendes Speichern keinen Ladebalken', () => {
+      setup();
+      expect(element().querySelector('mat-progress-bar')).toBeNull();
+      expect(element().querySelector('mat-card')!.getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('zeigt beim Speichern oben einen Ladebalken und meldet aria-busy', () => {
+      setup();
+      fixture.componentRef.setInput('saving', true);
+      fixture.detectChanges();
+
+      const bar = element().querySelector('mat-progress-bar')!;
+      expect(bar.getAttribute('aria-label')).toBe('WiSe 2026/27 wird gespeichert');
+      expect(element().querySelector('mat-card')!.getAttribute('aria-busy')).toBe('true');
+    });
+  });
+
+  describe('Auf- und Zuklappen', () => {
+    const expandButton = () => element().querySelector('.toggle-expanded') as HTMLButtonElement;
+
+    it('zeigt aufgeklappt die Module und sagt das Screenreadern', () => {
+      setup();
+      expect(element().querySelector('.module-link')).not.toBeNull();
+      expect(expandButton().getAttribute('aria-expanded')).toBe('true');
+      expect(expandButton().getAttribute('aria-label')).toBe('Module von Semester 1 einklappen');
+    });
+
+    it('blendet zugeklappt die Module aus, die Semesterzeile bleibt', () => {
+      setup(semester1, { expanded: false });
+      expect(element().querySelector('.module-link')).toBeNull();
+      expect(element().textContent).toContain('2 Module · 11 ECTS');
+      expect(expandButton().getAttribute('aria-expanded')).toBe('false');
+      expect(expandButton().getAttribute('aria-label')).toBe('Module von Semester 1 ausklappen');
+    });
+
+    it('meldet einen Klick auf den Pfeil an den Modulplaner', () => {
+      setup();
+      let toggled = false;
+      component.toggleExpanded.subscribe(() => (toggled = true));
+
+      expandButton().click();
+
+      expect(toggled).toBe(true);
     });
   });
 
@@ -154,9 +291,15 @@ describe('SemesterPlanCard', () => {
       const emitted: Enrollment[] = [];
       component.deleteEnrollment.subscribe((e) => emitted.push(e));
 
-      buttonWithText('Entfernen').click();
+      openEnrollmentMenu();
+      menuItem('Entfernen').click();
 
       expect(emitted).toEqual([belegungen[0]]);
+    });
+
+    it('nennt das Modul im aria-label des Menue-Buttons', () => {
+      setup();
+      expect(enrollmentMenuButton()!.getAttribute('aria-label')).toBe('Aktionen für Programmierung 1');
     });
 
     it('meldet "Verschieben" mit dem gewaehlten Zielsemester an den Modulplaner', () => {
@@ -164,9 +307,7 @@ describe('SemesterPlanCard', () => {
       const emitted: { enrollment: Enrollment; targetPlan: SemesterPlan }[] = [];
       component.moveEnrollment.subscribe((e) => emitted.push(e));
 
-      buttonWithText('Verschieben').click();
-      fixture.detectChanges();
-      const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
+      const menuItems = openMoveMenu();
       // Das eigene Semester steht nicht im Menue
       expect(menuItems.map((b) => b.textContent?.trim())).toEqual(['WiSe 2027/28']);
       menuItems[0].click();
@@ -199,7 +340,8 @@ describe('SemesterPlanCard', () => {
       fixture.detectChanges();
 
       // Programmierung 1 (WiSe) hat kein anderes Wintersemester
-      expect(buttonWithText('Verschieben').disabled).toBe(true);
+      openEnrollmentMenu();
+      expect(menuItem('Verschieben nach').disabled).toBe(true);
     });
 
     it('nimmt bei einer Luecke keine Module per Drag-and-Drop an', () => {
@@ -326,22 +468,16 @@ describe('SemesterPlanCard', () => {
       expect(component.canEnterDropList()).toBe(true);
     });
 
-    it('blendet "Verschieben" bei gesperrtem Quellsemester komplett aus', () => {
+    it('blendet das Menue (Verschieben, Entfernen) bei gesperrtem Semester komplett aus', () => {
       setup(gesperrtesSemester);
-      expect(buttonWithText('Verschieben')).toBeUndefined();
+      expect(enrollmentMenuButton()).toBeNull();
     });
 
-    it('blendet "Entfernen" bei gesperrtem Semester aus', () => {
-      setup(gesperrtesSemester);
-      expect(buttonWithText('Entfernen')).toBeUndefined();
-    });
-
-    it('blendet "Verschieben" und "Entfernen" bei einer Belegung mit Pruefungsversuch aus und sperrt das Ziehen', () => {
+    it('blendet das Menue bei einer Belegung mit Pruefungsversuch aus und sperrt das Ziehen', () => {
       setup({ ...semester1, modules: [{ ...belegungen[0], hasExamAttempt: true }] });
 
-      expect(buttonWithText('Verschieben')).toBeUndefined();
-      expect(buttonWithText('Entfernen')).toBeUndefined();
-      expect(element().querySelector('mat-list-item')!.classList).toContain('cdk-drag-disabled');
+      expect(enrollmentMenuButton()).toBeNull();
+      expect(element().querySelector('.module-tile')!.classList).toContain('cdk-drag-disabled');
     });
 
     it('laesst gesperrte Zielsemester im Verschieben-Menue, zeigt sie aber deaktiviert mit Hinweis', () => {
@@ -349,13 +485,11 @@ describe('SemesterPlanCard', () => {
       fixture.componentRef.setInput('assignableSemesterPlans', [semester1, { ...semester2, locked: true }]);
       fixture.detectChanges();
 
-      buttonWithText('Verschieben').click();
-      fixture.detectChanges();
-      const menuItem = document.querySelector('.mat-mdc-menu-item') as HTMLButtonElement;
+      const [target] = openMoveMenu();
 
       // gesperrtes Ziel bleibt sichtbar (siehe getMoveTargets, unveraendert), ist aber deaktiviert
-      expect(menuItem.textContent).toContain('WiSe 2027/28');
-      expect(menuItem.disabled).toBe(true);
+      expect(target.textContent).toContain('WiSe 2027/28');
+      expect(target.disabled).toBe(true);
     });
 
     it('meldet einen aktiven Drag beim Ziehen eines Moduls am DragState an und wieder ab', () => {
@@ -432,12 +566,10 @@ describe('SemesterPlanCard', () => {
       fixture.componentRef.setInput('assignableSemesterPlans', [semester1, { ...semester2, semesterPlanType: 'URLAUB' }]);
       fixture.detectChanges();
 
-      buttonWithText('Verschieben').click();
-      fixture.detectChanges();
-      const menuItem = document.querySelector('.mat-mdc-menu-item') as HTMLButtonElement;
+      const [target] = openMoveMenu();
 
-      expect(menuItem.textContent).toContain('WiSe 2027/28');
-      expect(menuItem.disabled).toBe(true);
+      expect(target.textContent).toContain('WiSe 2027/28');
+      expect(target.disabled).toBe(true);
     });
   });
 });

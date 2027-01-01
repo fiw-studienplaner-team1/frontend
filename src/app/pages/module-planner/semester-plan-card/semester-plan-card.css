@@ -4,21 +4,6 @@ mat-card {
     border-radius: 1rem;
 }
 
-mat-card-title {
-    font-size: 1.25rem;
-}
-
-/* Kleiner Abstand zwischen Obertitel ("Aktuelles Semester") und Titel darunter */
-mat-card-subtitle + mat-card-title {
-    margin-top: 0.25rem;
-}
-
-/* Listeneintraege buendig mit dem Kartentitel (Material rueckt sonst zusaetzlich 16px ein).
-   Doppelte Klasse noetig, weil Material selbst mit zwei Klassen (.mdc-list-item--with-trailing-meta.mdc-list-item) setzt. */
-.mat-mdc-list-item.mdc-list-item {
-    padding-inline: 0;
-}
-
 /* Modulname als Link: sieht aus wie normaler Text, Unterstreichung erst beim Hovern/Fokus */
 .module-link {
     color: inherit;
@@ -30,52 +15,68 @@ mat-card-subtitle + mat-card-title {
     text-decoration: underline;
 }
 
-/* Mobil: nur die Modulnummer sichtbar, weil der Name neben den Buttons sonst abgeschnitten wird.
-   Der Name ist nur optisch versteckt: Screenreader lesen den Link weiter als "B12 Rechnerarchitektur/...".
-   (display: none wuerde ihn auch fuer Screenreader entfernen.) Ab 600px wieder sichtbar, siehe unten. */
-.module-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .hint {
     margin: 0;
     color: var(--mat-sys-on-surface-variant);
 }
 
-@media (min-width: 600px) {
-    /* Ab 600px ist genug Platz: Modulname wieder neben der Modulnummer anzeigen */
-    .module-name {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        white-space: normal;
-    }
-}
 /* Ende der Kopie */
 
+/* Semesterzeile: Nummer, Titel, Infos und rechts ECTS mit Buttons. Auf dem Handy rutschen Infos und Buttons
+   in die naechste Zeile (flex-wrap), damit nichts aus der Kachel gedrueckt wird. */
 .semester-plan-card-header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 1rem 0.5rem 1rem 1rem;
 }
 
-/* Aktuelles SemesterPlan: Rahmen und Obertitel "Aktuelles Semester" in der Primaerfarbe.
+/* Grosse Fachsemester-Nummer in Gruen, wie im Prototyp */
+.semester-number {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--pi-green-text);
+}
+
+.semester-title h3,
+.semester-label {
+    margin: 0;
+}
+
+.semester-title h3 {
+    font-size: 1.125rem;
+}
+
+.semester-label,
+.semester-summary {
+    font-size: var(--pi-text-sm);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+/* Chip, Semestertyp und "2 Module · 12 ECTS" nebeneinander; nimmt den Platz bis zu den Buttons */
+.semester-info {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+}
+
+/* Icons in den Chips so klein wie der Chip-Text (pi-chip ist fuer 12px-SVGs gebaut) */
+.chip-icon {
+    font-size: 0.875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+/* Aktueller SemesterPlan: Rahmen in der Primaerfarbe, zusaetzlich zum Chip "Aktuell".
    Rahmen ueber die Material-Variablen der Karte, statt border zu ueberschreiben. */
 .current-semester {
     --mat-card-outlined-outline-color: var(--mat-sys-primary);
     --mat-card-outlined-outline-width: 2px;
-}
-
-.current-semester-label {
-    color: var(--mat-sys-primary);
 }
 
 /* Urlaubs- und AuslandssemesterPläne: getoenter Hintergrund und farbiger Typ-Text.
@@ -98,17 +99,6 @@ mat-card-subtitle + mat-card-title {
     white-space: nowrap;
 }
 
-/* Kachelkopf von SemesterPlänen: Titelbereich nimmt den restlichen Platz, ECTS und Buttons behalten ihre Breite
-   (sonst werden auf dem Handy die Buttons aus der Kachel gedrueckt) */
-.semester-plan-card-header > :first-child {
-    flex: 1;
-    min-width: 0;
-}
-
-.semester-plan-ects {
-    flex-shrink: 0;
-}
-
 /* Icon so gross wie der Text und auf einer Linie damit */
 .semester-plan-type-icon {
     font-size: 1rem;
@@ -117,17 +107,102 @@ mat-card-subtitle + mat-card-title {
     vertical-align: -0.15rem;
 }
 
-/* SemesterPlan - ECTS-Angabe: gleicher Innenabstand wie mat-card-header (16px oben/rechts), damit sie nicht am Rand klebt.
-   Daneben das Entfernen-Symbol, vertikal mittig zur ECTS-Angabe. */
+/* ECTS-Chip und Buttons rechts, behalten ihre Breite und bleiben vertikal mittig zueinander */
 .semester-plan-ects {
+    flex-shrink: 0;
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.5rem 0.5rem 0 0;
     white-space: nowrap;
 }
 
-/* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt 
+.ects-chip {
+    margin-right: 0.5rem;
+}
+
+/* Modulkacheln nebeneinander wie im Prototyp: so viele Spalten wie passen, jede mindestens 8rem breit.
+   Auf dem Handy werden es automatisch weniger Spalten, ohne eigene Media-Query. */
+.module-tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.75rem;
+}
+
+/* Eine Modulkachel: hoeher als breit, heller Hintergrund in der Modulfarbe (--pi-mod-color-light aus .pi-mod--N),
+   ohne Farbe neutral. position: relative fuer das Menue oben rechts. */
+.module-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 9rem;
+    padding: 0.75rem;
+    border-radius: var(--pi-radius);
+    background: var(--pi-mod-color-light, var(--pi-surface-sunken));
+}
+
+/* Kuerzel oben, Name darunter; Name in dunkler Schrift (auf den hellen Farben gut lesbar).
+   Lange Namen ("Mensch-Computer-Interaktion") brechen mit Silbentrennung um statt aus der Kachel zu laufen. */
+.module-tile .module-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    color: var(--pi-ink);
+    font-weight: 600;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+/* Rechts Platz fuer das Menue lassen, damit das Kaestchen nicht darunter liegt */
+.module-tile .pi-mod-code {
+    margin-right: 2rem;
+}
+
+.module-tile-details {
+    font-size: var(--pi-text-sm);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+/* Menue (⋮) oben rechts in der Kachel, wie das × im Prototyp */
+.enrollment-menu-button {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+}
+
+/* "Modul hinzufuegen" unter den Modulkacheln; ab 1150px steht der Katalog daneben (module-planner.css) */
+.add-module {
+    margin-top: 0.75rem;
+}
+
+@media (min-width: 1150px) {
+    .add-module {
+        display: none;
+    }
+}
+
+/* Ladebalken beim Speichern: oben in der Kachel, ueber dem Inhalt, in HTW-Gruen auf hellgruener Spur.
+   Die Karte (mat-card) ist schon position: relative, overflow: hidden schneidet ihn an den runden Ecken ab. */
+mat-card {
+    overflow: hidden;
+}
+
+.saving-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    --mat-progress-bar-active-indicator-color: var(--pi-green);
+    --mat-progress-bar-track-color: var(--pi-success-bg);
+}
+
+/* Blendet Hover- und Klick-Reaktionen aus, wenn der Semesterplan gesperrt
 ist und Drag-Drop genutzt wird. Ansonsten bleibt der Plan normal 'bedienbar'
 zusaetzlich auf alle Nachfahren (*) angewendet und mit !important versehen,
 weil Material bei Listeneintraegen intern wieder pointer-events: auto auf den Link setzt,

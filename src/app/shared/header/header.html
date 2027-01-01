@@ -1,6 +1,7 @@
 <header class="app-header">
   <!-- Logo/Name: nur in der mobilen Ansicht sichtbar (Desktop: steht in der Navbar) -->
-  <span class="header-brand">planIT-Logo</span>
+  <!-- Fuehrt wie in der Navbar zur Startseite. aria-label, weil "planIT" allein nicht sagt, wohin der Link geht -->
+  <a class="header-brand" routerLink="/" aria-label="planIT, zur Startseite">plan<span class="header-brand-accent">IT</span></a>
 
   <!-- Aktionen rechts -->
   <div class="header-actions">

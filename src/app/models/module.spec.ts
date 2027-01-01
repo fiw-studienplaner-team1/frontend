@@ -1,4 +1,4 @@
-import { CYCLE_SHORT_LABEL, fitsCycle, getModuleLink, getModuleShortLabel, getModuleSlug, matchesSearch, Module } from './module';
+import { CYCLE_SHORT_LABEL, fitsCycle, getModuleColorNumbers, getModuleLink, getModuleShortLabel, getModuleSlug, matchesSearch, Module } from './module';
 
 const testModul: Module = {
   id: 1,
@@ -88,5 +88,23 @@ describe('fitsCycle', () => {
     expect(fitsCycle('SONST', 'SoSe 2027')).toBe(true);
     expect(fitsCycle(null, 'WiSe 2026/27')).toBe(true);
     expect(fitsCycle(null, 'SoSe 2027')).toBe(true);
+  });
+});
+
+describe('getModuleColorNumbers', () => {
+  const withNumber = (id: number, moduleNumber: string): Module => ({ ...testModul, id, moduleNumber });
+
+  it('vergibt die Farben nach Modulnummer sortiert, B3 vor B11', () => {
+    const colors = getModuleColorNumbers([withNumber(1, 'B11'), withNumber(2, 'B3'), withNumber(3, 'B20')]);
+    expect(colors.get(2)).toBe(1); // B3
+    expect(colors.get(1)).toBe(2); // B11
+    expect(colors.get(3)).toBe(3); // B20
+  });
+
+  it('faengt nach 14 Modulen wieder bei Farbe 1 an', () => {
+    const modules = Array.from({ length: 15 }, (_, i) => withNumber(i + 1, `B${i + 1}`));
+    const colors = getModuleColorNumbers(modules);
+    expect(colors.get(14)).toBe(14);
+    expect(colors.get(15)).toBe(1);
   });
 });

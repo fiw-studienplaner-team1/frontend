@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { Login } from './login';
@@ -68,8 +69,8 @@ describe('Login', () => {
 
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich eingeloggt.',
-      undefined,
-      expect.anything()
+      'OK',
+      SNACK_BAR_CONFIG,
     );
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
@@ -81,6 +82,7 @@ describe('Login', () => {
     component.registerForm.setValue({
       username: 'Test Studentin',
       semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      studyMode: 'VOLLZEIT',
       email: 'neu@studyplanner.de',
       password: 'student123',
       passwordRepeat: 'student123',
@@ -90,8 +92,46 @@ describe('Login', () => {
 
     expect(snackBar).toHaveBeenCalledWith(
       'Du hast dich erfolgreich registriert und bist nun eingeloggt.',
-      undefined,
-      expect.anything()
+      'OK',
+      SNACK_BAR_CONFIG,
     );
+  });
+
+  it('sollte ohne Studienform nicht registrieren und die Fehlermeldung zeigen', () => {
+    const register = vi.fn(() => of({ token: 'token' }));
+    authMock.register = register;
+    component.switchMode('register');
+    component.registerForm.patchValue({
+      username: 'Test Studentin',
+      semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      email: 'neu@studyplanner.de',
+      password: 'student123',
+      passwordRepeat: 'student123',
+    });
+
+    component.onRegister();
+    fixture.detectChanges();
+
+    expect(component.registerForm.invalid).toBe(true);
+    expect(register).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Bitte wähle Vollzeit oder Teilzeit.');
+  });
+
+  it('sollte die gewaehlte Studienform mitschicken', () => {
+    const register = vi.fn(() => of({ token: 'token' }));
+    authMock.register = register;
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.registerForm.setValue({
+      username: 'Test Studentin',
+      semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
+      studyMode: 'TEILZEIT',
+      email: 'neu@studyplanner.de',
+      password: 'student123',
+      passwordRepeat: 'student123',
+    });
+
+    component.onRegister();
+
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ studyMode: 'TEILZEIT' }));
   });
 });

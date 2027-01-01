@@ -3,30 +3,36 @@ import {MatCardModule} from '@angular/material/card';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatTooltipModule} from '@angular/material/tooltip';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
 import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleExamOverview, canAddAttempt } from '../../models/exam-attempt';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, getSemesterLabelByDate } from '../../models/semester-plan';
+import {
+  Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
+  getNextSemesterLabel, getSemesterLabelByDate, getSemesterStatus,
+} from '../../models/semester-plan';
 import { Module } from '../../models/module';
 import { LoadStatus } from '../../models/load-status';
 import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, range, from, map, Observable, of } from 'rxjs';
+import { concatMap, filter, from, map, Observable, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { ModuleEnrollment } from '../../shared/module-enrollment/module-enrollment';
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { DeleteSemesterPlanAction, MovedEnrollment, SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ClearSemesterPlanDialogService } from '../../shared/clear-semester-plan-dialog/clear-semester-plan-dialog';
+import { PageBanner } from '../../shared/page-banner/page-banner';
 
 // Seite Modulplaner: Semesterkacheln (SemesterPlanCard) links, Modulkatalog (ModuleCatalog) rechts.
 // Die Seite haelt alle Daten und ruft das Backend auf; die beiden Komponenten zeigen nur an und melden
 // Aktionen per Output. So laedt nach jeder Aenderung eine Stelle neu, und alle Teile zeigen denselben Stand.
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    CdkDropListGroup, ModuleCatalog, SemesterPlanCard],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule,
+    CdkDropListGroup, ModuleCatalog, SemesterPlanCard, PageBanner],
   selector: 'app-module-planner',
   styleUrl: './module-planner.css',
   templateUrl: './module-planner.html',
@@ -50,6 +56,20 @@ modulesLoadStatus = signal<LoadStatus>('loading');
 // Doppelklick nicht zweimal dasselbe Semester anlegt (Backend antwortet sonst mit 409)
 isCreatingSemesterPlan = signal<boolean>(false);
 
+// Semester, die gerade speichern (IDs der Plaene): Ihre Kachel zeigt oben einen Ladebalken.
+// Eine ID bleibt drin, bis die Plaene neu geladen sind, denn erst dann sieht man die Aenderung.
+private savingPlanIds = signal<ReadonlySet<number>>(new Set());
+// Module, die gerade eingeplant werden: Ihr "Einplanen" im Modulkatalog ist so lange gesperrt
+savingModuleIds = signal<ReadonlySet<number>>(new Set());
+
+// true, sobald die Startplaene einmal angefragt wurden. Wird bewusst nicht zurueckgesetzt:
+// So wird hoechstens einmal pro Seitenbesuch angelegt, auch wenn loadSemesterPlans() oefter laeuft.
+// Loescht die Studentin danach alle Semester, kommen sie nicht sofort wieder.
+private startPlansRequested = false;
+
+// true, solange die Startplaene angelegt werden: Der Ladehinweis nennt dann den Grund fuer die Wartezeit
+isCreatingStartPlans = signal<boolean>(false);
+
 // Stand der Module mit Pruefungsversuchen, fuer Wiederholungen im Modulkatalog
 examOverviews = signal<ModuleExamOverview[]>([]);
 
@@ -63,6 +83,9 @@ plannedModuleIds = computed(() => {
     .filter(e => !e.hasExamAttempt || !retakeModuleNumbers.has(this.moduleById().get(e.moduleId)?.moduleNumber ?? ''))
     .map(e => e.moduleId));
 });
+
+// Noch nicht eingeplante Module, fuer "Modul hinzufuegen" in den Semesterkacheln (gleiche Regel wie im Modulkatalog)
+availableModules = computed(() => this.modules().filter((module) => !this.plannedModuleIds().has(module.id)));
 
 // Ordnet jeder Modul-ID ihr Modul aus dem Modulkatalog zu.
 // Noetig, weil die Belegungen im Semesterplan nur die interne moduleId mitliefern, keine Modulnummer
@@ -79,9 +102,56 @@ assignableSemesterPlans = computed(() => this.semesterPlans().filter(plan => pla
 // Wird einmal beim Oeffnen berechnet.
 readonly currentSemesterLabel = getSemesterLabelByDate(new Date());
 
+// Bedienhilfe als Tooltip am Info-Icon im Banner
+readonly helpText = 'Ziehe Module aus dem Modulkatalog in ein Semester oder nutze „Einplanen“. ' +
+  'Eingeplante Module kannst du zwischen Semestern verschieben.';
+
+// Ueberschrift ueber den Semestern: "Semester 1 bis 6", bei nur einem Semester "Semester 1"
+semesterRangeTitle = computed(() => {
+  const count = this.semesterPlans().length;
+  return count === 1 ? 'Semester 1' : `Semester 1 bis ${count}`;
+});
+
+// Leiste "Bestanden · Semester 1–3 · 16 Module · 108 ECTS" ueber den Semestern (wie im Prototyp).
+// semesterRange: die abgeschlossenen Semester (Stand PAST), sie stehen immer am Anfang der Liste.
+// Module/ECTS: alle Module, deren Pruefung als bestanden eingetragen ist (examOverviews), ECTS aus dem Katalog,
+// weil die Pruefungsuebersicht nur die Modulnummer kennt. null = nichts anzuzeigen, dann fehlt die Leiste.
+// Erst ab einem bestandenen Modul: Sonst stuende "Bestanden · 0 Module" da, wenn noch keine Pruefung
+// eingetragen ist oder die Pruefungsversuche noch laden bzw. nicht geladen werden konnten.
+passedSummary = computed(() => {
+  const passedNumbers = new Set(this.examOverviews()
+    .filter((overview) => overview.moduleExamStatus === 'BESTANDEN')
+    .map((overview) => overview.moduleNumber));
+  const passedModules = this.modules().filter((module) => passedNumbers.has(module.moduleNumber));
+  if (passedModules.length === 0) return null;
+
+  const pastCount = this.semesterPlans().filter((plan) => this.getSemesterStatus(plan) === 'PAST').length;
+  return {
+    semesterRange: pastCount === 0 ? null : pastCount === 1 ? 'Semester 1' : `Semester 1–${pastCount}`,
+    moduleCount: passedModules.length,
+    ects: passedModules.reduce((sum, module) => sum + module.ects, 0),
+  };
+});
+
+// Fuer die Kachel "Semester 7 hinzufuegen": das Semester nach dem letzten Plan (nur Anzeige, anlegen tut das Backend)
+nextSemesterLabel = computed(() => {
+  const plans = this.semesterPlans();
+  return plans.length > 0 ? getNextSemesterLabel(plans[plans.length - 1].semesterLabel) : '';
+});
+
+// Auf-/Zuklappen: gemerkt wird nur, was die Studentin selbst umgeschaltet hat (semesterId -> offen ja/nein).
+// Ohne eigene Wahl gilt: abgeschlossene Semester zu, die anderen offen. semesterId statt id, weil Luecken id null haben.
+// Bleibt beim Neuladen nach jeder Aktion erhalten, weil es nicht an den geladenen Plaenen haengt.
+private expandedOverrides = signal<ReadonlyMap<number, boolean>>(new Map());
+
+allCollapsed = computed(() => this.semesterPlans().every((plan) => !this.isExpanded(plan)));
+
 // "Plaene leeren" (globaler Button im Header) ist nur aktiv, wenn es ueberhaupt etwas zu leeren gibt -
 // mindestens ein ungesperrter Plan mit mindestens einer Belegung ohne Pruefungsversuch (siehe
 // clearEnrollments in SemesterPlanService im Backend, das genau diese Belegungen entfernt).
+// true, solange "Alle Semesterplaene leeren" laeuft: Der Banner-Button ist gesperrt und zeigt "Wird geleert …"
+isClearingAll = signal(false);
+
 canClearEnrollments = computed(() =>
   this.semesterPlans().some(plan =>
     !plan.locked && plan.modules.some(enrollment => !enrollment.hasExamAttempt)
@@ -113,8 +183,37 @@ drop(event: CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>, plan: 
 // Normalerweise kommt es gar nicht dazu, weil das Template Luecken als Ziel ausblendet (assignableSemesterPlans).
 // Einplanen und Meldung uebernimmt ModuleEnrollment (gleiche Meldung wie beim "Einplanen" im EnrollButton),
 // danach laedt der Planer die Semesterplaene neu.
+// Das Modul merkt sich der Planer auch (savingModuleIds): Sein "Einplanen" im Katalog bleibt bis nach dem Neuladen gesperrt.
 createEnrollment(module: Module, plan: SemesterPlan): void {
-  this.moduleEnrollment.createEnrollment(module, plan).subscribe(() => this.loadSemesterPlans());
+  if (plan.id === null) return;
+  const stopSavingPlan = this.startSaving(plan.id);
+  this.savingModuleIds.update((ids) => new Set([...ids, module.id]));
+  const stopSaving = () => {
+    stopSavingPlan();
+    this.savingModuleIds.update((ids) => new Set([...ids].filter((id) => id !== module.id)));
+  };
+  let enrolled = false;
+  this.moduleEnrollment.createEnrollment(module, plan).subscribe({
+    next: () => {
+      enrolled = true;
+      this.loadSemesterPlans(stopSaving);
+    },
+    // Ohne Wert beendet = Fehler (Meldung zeigt ModuleEnrollment) oder Voraussetzungs-Dialog abgebrochen
+    complete: () => {
+      if (!enrolled) stopSaving();
+    },
+  });
+}
+
+// Ladebalken fuer diese Semester einschalten. Gibt eine Funktion zurueck, die ihn wieder ausschaltet:
+// bei Erfolg nach dem Neuladen (loadSemesterPlans(stopSaving)), bei einem Fehler sofort.
+private startSaving(...planIds: number[]): () => void {
+  this.savingPlanIds.update((ids) => new Set([...ids, ...planIds])); // neue Menge, damit das Signal es bemerkt
+  return () => this.savingPlanIds.update((ids) => new Set([...ids].filter((id) => !planIds.includes(id))));
+}
+
+isSaving(plan: SemesterPlan): boolean {
+  return plan.id !== null && this.savingPlanIds().has(plan.id);
 }
 
 // Verschiebt eine bestehende Belegung in einen anderen SemesterPlan,
@@ -123,14 +222,16 @@ moveEnrollment(enrollment: Enrollment, sourcePlanId: number | null, targetPlan: 
   if (sourcePlanId === null || targetPlan.id === null) return; // Luecke, siehe createEnrollment
   if (sourcePlanId === targetPlan.id) return; // Quelle = Ziel, nichts zu tun
  
+  const stopSaving = this.startSaving(sourcePlanId, targetPlan.id); // Quelle und Ziel aendern sich
   this.semesterPlanApi.moveEnrollment(sourcePlanId, enrollment.id, targetPlan.id).subscribe({
     next: () => {
-      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', {
-        duration: 3000,
-      });
-      this.loadSemesterPlans();
+      this.snackBar.open(`${enrollment.moduleName} wurde nach ${targetPlan.semesterLabel} verschoben.`, 'OK', SNACK_BAR_CONFIG);
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Modul konnte nicht verschoben werden.');
+    },
   });
 }
  
@@ -147,14 +248,16 @@ confirmDeleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
  
 private deleteEnrollment(enrollment: Enrollment, plan: SemesterPlan): void {
   if (plan.id === null) return; // Luecke, siehe createEnrollment
+  const stopSaving = this.startSaving(plan.id);
   this.semesterPlanApi.deleteEnrollmentById(plan.id, enrollment.id).subscribe({
     next: () => {
-      this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', {
-        duration: 3000,
-      });
-      this.loadSemesterPlans();
+      this.snackBar.open(`${enrollment.moduleName} wurde entfernt.`, 'OK', SNACK_BAR_CONFIG);
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Modul konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Modul konnte nicht entfernt werden.');
+    },
   });
 }
 
@@ -164,9 +267,7 @@ createSemesterPlan(): void {
   this.isCreatingSemesterPlan.set(true);
   this.semesterPlanApi.createSemesterPlan().subscribe({
     next: (newPlan) => {
-      this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', {
-        duration: 3000,
-      });
+      this.snackBar.open(`${newPlan.semesterLabel} wurde hinzugefügt.`, 'OK', SNACK_BAR_CONFIG);
       this.isCreatingSemesterPlan.set(false);
       this.loadSemesterPlans();
     },
@@ -175,33 +276,6 @@ createSemesterPlan(): void {
       this.errorSnackbar.showError(err, 'Semester konnte nicht hinzugefügt werden.');
     },
   });
-}
-
-// TODO: Entfernen, sobald das Backend mehrere Semester auf einmal anlegen kann (dann ein Aufruf statt 6).
-// TODO: Anzahl spaeter aus der Regelstudienzeit ableiten statt fest 6.
-private readonly semesterPlanCount = 6;
-
-// Legt im leeren Modulplan mehrere Semester ab dem aktuellen Semester an.
-// Nacheinander statt parallel, sonst(409).
-createSemesterPlans(): void {
-  this.isCreatingSemesterPlan.set(true);
-  range(0, this.semesterPlanCount)
-    .pipe(concatMap(() => this.semesterPlanApi.createSemesterPlan()))
-    .subscribe({
-      complete: () => {
-        this.snackBar.open(`${this.semesterPlanCount} Semester wurden hinzugefügt.`, 'OK', {
-          duration: 3000,
-        });
-        this.isCreatingSemesterPlan.set(false);
-        this.loadSemesterPlans();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.isCreatingSemesterPlan.set(false);
-        this.errorSnackbar.showError(err, 'Nicht alle Semester konnten hinzugefügt werden.');
-        // Bereits angelegte Semester trotzdem anzeigen
-        this.loadSemesterPlans();
-      },
-    });
 }
 
 // Muelleimer-Symbol pro Semesterkachel entfernt entweder alle Module eines Semesters,
@@ -247,16 +321,20 @@ toggleLocked(plan: SemesterPlan): void {
   const planId = plan.id;
   const nextLocked = !plan.locked;
  
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.setLocked(planId, nextLocked).subscribe({
     next: () => {
       this.snackBar.open(
         nextLocked ? `Der Semesterplan für ${plan.semesterLabel} wurde gesperrt.` : `Der Semesterplan für ${plan.semesterLabel} wurde entsperrt.`,
         'OK',
-        { duration: 3000 },
+        SNACK_BAR_CONFIG,
       );
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Der Semesterplan konnte nicht gesperrt/entsperrt werden.');
+    },
   });
 }
 
@@ -268,16 +346,20 @@ setSemesterPlanType(plan: SemesterPlan, type: SemesterPlanType): void {
   if (plan.id === null) return; // Luecke, siehe createEnrollment
   const planId = plan.id;
 
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.setSemesterPlanType(planId, type).subscribe({
     next: () => {
       this.snackBar.open(
         `${plan.semesterLabel} wurde als ${SEMESTER_PLAN_TYPE_LABEL[type]} gekennzeichnet.`,
         'OK',
-        { duration: 3000 },
+        SNACK_BAR_CONFIG,
       );
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
     },
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Der Semestertyp konnte nicht geändert werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Der Semestertyp konnte nicht geändert werden.');
+    },
   });
 }
  
@@ -315,11 +397,16 @@ confirmClearAndOrDeleteSemesterPlan(plan: SemesterPlan): void {
       // result === 'enrollmentsAndSemesterPlan': Semester wird nur geloescht, wenn das Leeren
       // vollstaendig geklappt hat - deleteSemesterPlan() zeigt bei Erfolg bereits seine eigene
       // Snackbar ("{semesterLabel} wurde entfernt.") und laedt neu.
+      const stopSaving = this.startSaving(plan.id!); // id ist hier nie null (getTrashAction oben)
       this.clearEnrollments(plan).subscribe({
-        complete: () => this.deleteSemesterPlan(plan),
+        // deleteSemesterPlan schaltet den Ladebalken selbst wieder ein, bis das Semester weg ist
+        complete: () => {
+          stopSaving();
+          this.deleteSemesterPlan(plan);
+        },
         error: (err: HttpErrorResponse) => {
           // Teilweise geleert: Ansicht zeigt den echten Stand, Plan wird NICHT geloescht.
-          this.loadSemesterPlans();
+          this.loadSemesterPlans(stopSaving);
           this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
         },
       });
@@ -345,17 +432,17 @@ private clearEnrollments(plan: SemesterPlan): Observable<void> {
  
 // Ohne anschliessendes Loeschen des Semesterplans) zeigt die Snackbar, wie viele Module entfernt wurden, und laedt die Semesterplaene neu. 
 private runClearEnrollments(plan: SemesterPlan): void {
+  if (plan.id === null) return; // Luecke, siehe createEnrollment
   const count = plan.modules.length;
- 
+  const stopSaving = this.startSaving(plan.id);
+
   this.clearEnrollments(plan).subscribe({
     complete: () => {
-      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', {
-      duration: 3000,
-      });
-      this.loadSemesterPlans();
+      this.snackBar.open(`${count} ${count === 1 ? 'Modul' : 'Module'} aus dem Semesterplan für das ${plan.semesterLabel} entfernt.`, 'OK', SNACK_BAR_CONFIG);
+      this.loadSemesterPlans(stopSaving);
     },
     error: (err: HttpErrorResponse) => {
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(stopSaving);
       this.errorSnackbar.showError(err, 'Nicht alle Module konnten entfernt werden.');
     },
   });
@@ -364,8 +451,8 @@ private runClearEnrollments(plan: SemesterPlan): void {
 // Bestaetigungsdialog fuer den globalen "Semesterplaene leeren"-Button im Header.
 // Anders als confirmClearSemesterPlan (ein Semester) betrifft dies alle ungesperrten Semester auf einmal.
 confirmClearEnrollments(): void {
-  if (!this.canClearEnrollments()) return;
- 
+  if (!this.canClearEnrollments() || this.isClearingAll()) return;
+
   this.confirmService
     .confirm({
       title: 'Alle Semesterpläne leeren',
@@ -379,14 +466,26 @@ confirmClearEnrollments(): void {
  
 // Ruft den Bulk-Endpunkt im Backend auf (ein Request statt pro Plan/Belegung einzeln,
 // anders als runClearEnrollments oben - das Backend entscheidet selbst, was gesperrt/geschuetzt ist).
+// Ladebalken an allen ungesperrten Semestern (nur die werden geleert) und Banner-Button gesperrt,
+// beides bis nach dem Neuladen, wie bei den anderen Aktionen
 private runClearAllEnrollments(): void {
+  const planIds = this.semesterPlans()
+    .filter((plan) => plan.id !== null && !plan.locked)
+    .map((plan) => plan.id as number);
+  const stopSaving = this.startSaving(...planIds);
+  this.isClearingAll.set(true);
+  const done = () => {
+    stopSaving();
+    this.isClearingAll.set(false);
+  };
+
   this.semesterPlanApi.clearEnrollments().subscribe({
     next: () => {
-      this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK', { duration: 3000 });
-      this.loadSemesterPlans();
+      this.snackBar.open('Deine Semesterpläne wurden geleert.', 'OK', SNACK_BAR_CONFIG);
+      this.loadSemesterPlans(done);
     },
     error: (err: HttpErrorResponse) => {
-      this.loadSemesterPlans();
+      this.loadSemesterPlans(done);
       this.errorSnackbar.showError(err, 'Semesterpläne konnten nicht geleert werden.');
     },
   });
@@ -408,15 +507,17 @@ confirmDeleteSemesterPlan(plan: SemesterPlan): void {
 private deleteSemesterPlan(plan: SemesterPlan): void {
   const planId = plan.id;
   if (planId === null) return; // Luecke, siehe createEnrollment
+  const stopSaving = this.startSaving(planId);
   this.semesterPlanApi.deleteSemesterPlanById(planId).subscribe({
     next: () => {
-      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', {
-        duration: 3000,
-      });
-      this.loadSemesterPlans();
+      this.snackBar.open(`Der Semesterplan für das ${plan.semesterLabel} wurde entfernt.`, 'OK', SNACK_BAR_CONFIG);
+      this.loadSemesterPlans(stopSaving);
     },
     // z. B. 409, wenn inzwischen doch Module im Semester liegen: Anzeige bleibt unveraendert
-    error: (err: HttpErrorResponse) => this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.'),
+    error: (err: HttpErrorResponse) => {
+      stopSaving();
+      this.errorSnackbar.showError(err, 'Semesterplan konnte nicht entfernt werden.');
+    },
   });
 }
 
@@ -430,14 +531,60 @@ loadModules(): void {
   });
 }
 
-loadSemesterPlans(): void {
+// Laedt die Semesterplaene. Hat die Studentin noch keinen, werden einmalig die Startplaene angelegt.
+// onLoaded (optional): laeuft, sobald die neuen Plaene angezeigt werden oder das Laden fehlschlug,
+// z. B. stopSaving nach einer Aenderung, damit der Ladebalken genau dann verschwindet.
+loadSemesterPlans(onLoaded?: () => void): void {
   this.semesterPlanApi.getAllSemesterPlans().subscribe ({
       next: (data) => {
+        if (data.length === 0 && !this.startPlansRequested) {
+          onLoaded?.();
+          this.createStartPlans();
+          return; // Status bleibt 'loading', bis die Startplaene da sind
+        }
         this.semesterPlans.set(data);
         this.semesterPlansLoadStatus.set('ok');
+        onLoaded?.();
       },
-      error: ()=> this.semesterPlansLoadStatus.set('error')
+      error: () => {
+        onLoaded?.();
+        this.semesterPlansLoadStatus.set('error');
+      },
     });
+}
+
+// Legt die Plaene ab dem Startsemester an. Die Antwort enthaelt schon alle Plaene, deshalb kein Neuladen.
+private createStartPlans(): void {
+  this.startPlansRequested = true; // vor dem Aufruf setzen, damit ein zweiter Aufruf gar nicht erst startet
+  this.isCreatingStartPlans.set(true);
+  this.semesterPlanApi.createStartPlans().subscribe({
+    next: (plans) => {
+      this.isCreatingStartPlans.set(false);
+      this.semesterPlans.set(plans);
+      this.semesterPlansLoadStatus.set('ok');
+      if (plans.length > 0) {
+        this.snackBar.open(`Deine Semesterpläne ab ${plans[0].semesterLabel} wurden angelegt.`, 'OK', SNACK_BAR_CONFIG);
+      }
+    },
+    error: (err: HttpErrorResponse) => {
+      this.isCreatingStartPlans.set(false);
+      // 404: Konto ohne Studierendenprofil (Lehrende, Admins). Kein Fehler: leere Liste zeigen,
+      // damit sie ueber "Semester hinzufuegen" trotzdem Plaene anlegen koennen
+      if (err.status === 404) {
+        this.semesterPlans.set([]);
+        this.semesterPlansLoadStatus.set('ok');
+        return;
+      }
+      // 409: Ein zweiter Tab hat die Startplaene gerade angelegt -> einfach neu laden.
+      // Keine Schleife: startPlansRequested ist schon true, die Startplaene werden nicht noch einmal angelegt
+      if (err.status === 409) {
+        this.loadSemesterPlans();
+        return;
+      }
+      this.semesterPlansLoadStatus.set('error');
+      this.errorSnackbar.showError(err, 'Deine Semesterpläne konnten nicht angelegt werden.');
+    },
+  });
 }
 
 // Versuche aendern sich im Planer nicht, deshalb nur einmal laden.
@@ -449,8 +596,24 @@ loadExamOverviews(): void {
   });
 }
 
-isCurrentSemester(plan: SemesterPlan): boolean {
-  return plan.semesterLabel === this.currentSemesterLabel;
+getSemesterStatus(plan: SemesterPlan): SemesterStatus {
+  return getSemesterStatus(plan.semesterLabel, this.currentSemesterLabel);
+}
+
+isExpanded(plan: SemesterPlan): boolean {
+  return this.expandedOverrides().get(plan.semesterId) ?? this.getSemesterStatus(plan) !== 'PAST';
+}
+
+toggleExpanded(plan: SemesterPlan): void {
+  const next = new Map(this.expandedOverrides()); // neue Map, damit das Signal die Aenderung bemerkt
+  next.set(plan.semesterId, !this.isExpanded(plan));
+  this.expandedOverrides.set(next);
+}
+
+// "Alle einklappen" bzw. "Alle ausklappen" (wenn schon alle zu sind)
+toggleAllExpanded(): void {
+  const expand = this.allCollapsed();
+  this.expandedOverrides.set(new Map(this.semesterPlans().map((plan) => [plan.semesterId, expand])));
 }
 
   ngOnInit(): void {

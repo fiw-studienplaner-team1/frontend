@@ -10,6 +10,7 @@ import { Observable, of } from 'rxjs';
 import { EnrollButton } from '../../../shared/enroll-button/enroll-button';
 import { SemesterPlanApi } from '../../../services/semester-plan-api';
 import { DragState } from '../../../shared/drag-state/drag-state';
+import { ModuleApi } from '../../../services/module-api';
 import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
 import { AllPrerequisitesOfModule } from '../../../models/prerequisite';
 
@@ -55,6 +56,8 @@ describe('ModuleCatalog', () => {
         provideRouter([]),
         { provide: SemesterPlanApi, useValue: api },
         { provide: ModulePrerequisitesApi, useValue: new FakeModulePrerequisitesApi() },
+        // ModuleColors laedt den Katalog fuer die Farben: B11 Farbe 1, B63 Farbe 2, B99 Farbe 3
+        { provide: ModuleApi, useValue: { getAllModules: () => of(katalog) } },
       ],
     });
     fixture = TestBed.createComponent(ModuleCatalog);
@@ -67,7 +70,7 @@ describe('ModuleCatalog', () => {
   }
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
-  const items = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('mat-list-item'));
+  const items = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('.catalog-item'));
 
   describe('Laden', () => {
     it('zeigt einen Ladehinweis', () => {
@@ -92,6 +95,30 @@ describe('ModuleCatalog', () => {
       setup();
       const link: HTMLElement = items()[0].querySelector('.module-link')!;
       expect(link.getAttribute('href')).toBe('/module/2/b63-datenbanken');
+    });
+
+    it('zaehlt im Titel die noch freien Module, unabhaengig von der Suche', () => {
+      setup();
+      const title = () => (fixture.nativeElement as HTMLElement).querySelector('.catalog-title')!.textContent;
+      // 3 Module, davon 1 eingeplant
+      expect(title()).toContain('Verfügbare Module (2 frei)');
+
+      component.search.set('Datenbanken');
+      fixture.detectChanges();
+      expect(title()).toContain('(2 frei)');
+    });
+
+    it('zeigt die Modulnummer im Kaestchen in der Modulfarbe', () => {
+      setup();
+      // Datenbanken (B63) ist im ganzen Katalog das zweite Modul -> Farbe 2
+      expect(items()[0].classList).toContain('pi-mod--2');
+      expect(items()[0].querySelector('.pi-mod-code')!.textContent).toBe('B63');
+    });
+
+    it('bricht lange Namen um, statt sie abzuschneiden (keine Material-Liste mit fester Zeilenhoehe)', () => {
+      setup();
+      expect((fixture.nativeElement as HTMLElement).querySelector('mat-list-item')).toBeNull();
+      expect(items()[0].querySelector('.module-link')!.textContent).toBe('Datenbanken');
     });
 
     it('blendet eingeplante Module aus', () => {
@@ -159,10 +186,10 @@ describe('ModuleCatalog', () => {
       expect((enrollButtons()[0].componentInstance as EnrollButton).semesterPlans()).toEqual(plaene);
     });
 
-    it('meldet dem Modulplaner, wenn ueber den EnrollButton eingeplant wurde', () => {
+    it('meldet Modul und Semester an den Modulplaner, statt selbst einzuplanen', () => {
       setup();
-      let emitted = 0;
-      component.enrolled.subscribe(() => emitted++);
+      const emitted: { module: Module; plan: SemesterPlan }[] = [];
+      component.enroll.subscribe((event) => emitted.push(event));
 
       // "Einplanen" bei Datenbanken oeffnen und SoSe 2027 waehlen
       (items()[0].querySelector('button') as HTMLButtonElement).click();
@@ -170,8 +197,18 @@ describe('ModuleCatalog', () => {
       const menuItems: HTMLButtonElement[] = Array.from(document.querySelectorAll('.mat-mdc-menu-item'));
       menuItems.find((b) => b.textContent?.includes('SoSe 2027'))!.click();
 
-      expect(api.enrollCalls).toEqual([[200, 2]]);
-      expect(emitted).toBe(1);
+      expect(api.enrollCalls).toEqual([]); // einplanen tut der Modulplaner (createEnrollment)
+      expect(emitted.map((e) => [e.module.id, e.plan.id])).toEqual([[2, 200]]);
+    });
+
+    it('sperrt "Einplanen" bei einem Modul, das der Modulplaner gerade einplant', () => {
+      setup();
+      fixture.componentRef.setInput('savingModuleIds', new Set([2]));
+      fixture.detectChanges();
+
+      const button = items()[0].querySelector('app-enroll-button button') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.textContent).toContain('Wird eingeplant');
     });
   });
 

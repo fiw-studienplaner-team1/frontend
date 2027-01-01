@@ -15,34 +15,39 @@
 
   <!-- Container 2: Module -->
   <mat-card appearance="outlined" class="modules" role="region" aria-label="Module">
-    <div class="modules-header">
-      <button mat-button type="button" class="reset" [disabled]="!hasActiveFilter()" disabledInteractive
-        (click)="resetFilters()">Alle Filter zurücksetzen</button>
-    </div>
-
     @if (status() === 'loading') {
       <p class="hint">Module werden geladen …</p>
     } @else if (status() === 'error') {
       <p class="hint">Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
     } @else {
-      <div class="filters">
-        <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
-          <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
-          <input matInput type="search" placeholder="Name, Nummer oder Kürzel"
-            aria-label="Modul suchen nach Name, Nummer oder Kürzel"
-            [value]="search()" (input)="onSearch($event)" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-          <mat-select id="show-filter" aria-label="Anzeigen" panelClass="filter-panel" panelWidth=""
-            [(value)]="showFilter">
-            @for (option of showOptions; track option.value) {
-              <mat-option [value]="option.value">{{ option.label }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+      <!-- Kopf der Liste: auf dem Handy beim Runterscrollen ausgeblendet (siehe onListScroll).
+           Mit der Tastatur bleibt er erreichbar: Bekommt etwas darin den Fokus, erscheint er wieder. -->
+      <div #head class="list-head" [class.list-head--hidden]="headHidden()" (focusin)="headHidden.set(false)">
+        <div class="list-head-content">
+          <div class="modules-header">
+            <button mat-button type="button" class="reset" [disabled]="!hasActiveFilter()" disabledInteractive
+              (click)="resetFilters()">Alle Filter zurücksetzen</button>
+          </div>
+          <div class="filters">
+            <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+              <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
+              <input matInput type="search" placeholder="Name, Nummer oder Kürzel"
+                aria-label="Modul suchen nach Name, Nummer oder Kürzel"
+                [value]="search()" (input)="onSearch($event)" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
+              <mat-select id="show-filter" aria-label="Anzeigen" panelClass="filter-panel" panelWidth=""
+                [(value)]="showFilter">
+                @for (option of showOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </div>
       </div>
 
-      <div class="module-list">
+      <div #list class="module-list" (scroll)="onListScroll(list, head)">
         <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
         <ul class="pi-list">
           @for (tile of filteredTiles(); track tile.module.id) {

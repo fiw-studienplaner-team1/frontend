@@ -29,7 +29,12 @@
 }
 
 @media (max-width: 700px) {
+  /* Mobil untereinander statt nebeneinander: Text oben, Buttons (ng-content) darunter.
+     Sonst teilen sich beide die schmale Breite, die Ueberschrift bricht um und der Button wird abgeschnitten. */
   .pi-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--pi-space-4);
     padding: var(--pi-space-5) var(--pi-space-4);
   }
 

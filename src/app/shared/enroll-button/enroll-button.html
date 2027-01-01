@@ -5,10 +5,16 @@
     Eingeplant in {{ plan.semesterLabel }}
 </button>
 } @else {
+<!-- Waehrend des Einplanens: kleiner Lade-Kreis und gesperrt, damit man nicht doppelt einplant -->
 <button mat-button
         [matMenuTriggerFor]="semesterMenu"
-        [disabled]="assignableSemesterPlans().length === 0">
-    Einplanen
+        [disabled]="assignableSemesterPlans().length === 0 || isBusy()">
+    @if (isBusy()) {
+        <mat-progress-spinner mode="indeterminate" diameter="16" class="saving-spinner" aria-hidden="true" />
+        Wird eingeplant …
+    } @else {
+        Einplanen
+    }
 </button>
 <mat-menu #semesterMenu="matMenu">
     @for (plan of assignableSemesterPlans(); track plan.id) {

@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import {
   ExamAttempt,
@@ -116,6 +117,11 @@ export class ExamAttempts implements OnInit {
   search = signal('');
   showFilter = signal<ShowFilter>('ALL');
 
+  // Handy: Kopf der Liste (Suche und Filter) beim Runterscrollen ausblenden, beim Hochscrollen wieder zeigen.
+  // Wirkt nur dort, wo .list-head--hidden im CSS etwas aendert (schmale Bildschirme).
+  headHidden = signal(false);
+  private lastScrollTop = 0;
+
   readonly showOptions: { value: ShowFilter; label: string }[] = [
     { value: 'ALL', label: 'Alle Module' },
     { value: 'RETRY', label: 'Wiederholung offen' },
@@ -147,6 +153,27 @@ export class ExamAttempts implements OnInit {
 
   ngOnInit(): void {
     this.loadModules();
+  }
+
+  onListScroll(list: HTMLElement, head: HTMLElement): void {
+    const top = list.scrollTop;
+    const maxTop = list.scrollHeight - list.clientHeight;
+    if (top <= 0) {
+      this.lastScrollTop = 0;
+      this.headHidden.set(false);
+      return;
+    }
+    const distance = top - this.lastScrollTop;
+    if (Math.abs(distance) < 10) return; // kleines Zittern des Fingers ignorieren
+    this.lastScrollTop = top;
+
+    if (distance > 0) {
+      // Ohne Kopf wird die Liste hoeher. Bei kurzen Listen gaebe es dann nichts mehr zu scrollen: Kopf bleibt da.
+      if (maxTop > head.offsetHeight) this.headHidden.set(true);
+    } else if (top < maxTop - 1) {
+      // Ganz unten rutscht die Liste beim Ausblenden von selbst zurueck, das ist kein Hochscrollen
+      this.headHidden.set(false);
+    }
   }
 
   onSearch(event: Event): void {
@@ -332,7 +359,7 @@ export class ExamAttempts implements OnInit {
   }
 
   private showMessageAndReload(message: string): void {
-    this.snackBar.open(message, 'OK', { duration: 5000 });
+    this.snackBar.open(message, 'OK', SNACK_BAR_CONFIG);
     this.loadModules();
   }
 

@@ -2,14 +2,17 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { Module, fitsCycle, getModuleLink } from '../../../models/module';
-import { Enrollment, SEMESTER_PLAN_TYPE_LABEL, SemesterPlan, SemesterPlanType } from '../../../models/semester-plan';
-import { DragState } from '../../../shared/drag-state/drag-state';
+import {
+  Enrollment, SEMESTER_PLAN_TYPE_LABEL, SEMESTER_STATUS_LABEL, SemesterPlan, SemesterPlanType, SemesterStatus,
+} from '../../../models/semester-plan';
+import { DRAG_START_DELAY, DragState } from '../../../shared/drag-state/drag-state';
+import { ModuleColors } from '../../../shared/module-colors/module-colors';
 import { semesterPlanSelectionHint } from '../../../models/semester-plan';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
@@ -25,12 +28,13 @@ export interface MovedEnrollment {
 export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'deleteSemesterPlan' | 'clearAndOrDeleteSemesterPlan';
 
 
-// Eine Semesterkachel im Modulplaner: Semester mit ECTS, Semestertyp, Entfernen-Button und den eingeplanten Modulen.
-// Zeigt nur an: Einplanen, Verschieben und Entfernen (Backend-Aufruf, Neuladen) macht der Modulplaner (Outputs).
+// Eine Semesterkachel im Modulplaner: Zeile mit Fachsemester-Nummer, Stand, ECTS und Buttons, darunter (aufklappbar)
+// die eingeplanten Module.
+// Zeigt nur an: Einplanen, Verschieben, Entfernen und Auf-/Zuklappen merkt bzw. macht der Modulplaner (Outputs).
 // Nur der Semestertyp wird hier gespeichert, weil er vorerst nur im Browser liegt (siehe SemesterPlanTypeStorage).
 @Component({
   selector: 'app-semester-plan-card',
-  imports: [MatCardModule, MatButtonModule, MatListModule, MatMenuModule, MatIconModule, MatTooltipModule, RouterLink,
+  imports: [MatCardModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule, MatProgressBarModule, RouterLink,
     CdkDrag, CdkDropList],
   templateUrl: './semester-plan-card.html',
   styleUrl: './semester-plan-card.css',
@@ -38,16 +42,29 @@ export type DeleteSemesterPlanAction = 'disabled' | 'clearSemesterPlan' | 'delet
 export class SemesterPlanCard {
   // Hover/Klicks auf Module in einem gesperrten Semesterplan sollen ignoriert werden.
   readonly dragState = inject(DragState);
+  readonly dragStartDelay = DRAG_START_DELAY;
+  private readonly moduleColors = inject(ModuleColors);
 
   plan = input.required<SemesterPlan>();
   // Ziele fuer "Verschieben" (ohne Luecken)
   assignableSemesterPlans = input.required<SemesterPlan[]>();
   // Module aus dem Modulkatalog nach ID, fuer Modulnummer und Slug der Belegungen; leer, solange der Katalog laedt
   moduleById = input.required<ReadonlyMap<number, Module>>();
-  isCurrentSemester = input(false);
+  // Noch nicht eingeplante Module, fuer das Menue "Modul hinzufuegen"
+  availableModules = input<Module[]>([]);
+  // Fachsemester = Position in der Liste (1, 2, 3 ...), Urlaubssemester zaehlen mit
+  semesterNumber = input.required<number>();
+  // Abgeschlossen, aktuell oder geplant (berechnet der Modulplaner aus dem aktuellen Semester)
+  status = input<SemesterStatus>('FUTURE');
+  // Zugeklappt sind die Module ausgeblendet; Ziehen auf die Zeile geht trotzdem
+  expanded = input(true);
+  // true, solange eine Aenderung an diesem Semester gespeichert wird: Ladebalken oben in der Kachel
+  saving = input(false);
   // Nur das letzte, leere Semester darf entfernt werden (Regel siehe canDeleteSemesterPlan im Modulplaner)
   deleteSemesterPlanAction = input<DeleteSemesterPlanAction>('disabled');
 
+  toggleExpanded = output<void>();
+  addModule = output<Module>();
   dropped = output<CdkDragDrop<SemesterPlan, unknown, Module | MovedEnrollment>>();
   moveEnrollment = output<{ enrollment: Enrollment; targetPlan: SemesterPlan }>();
   deleteEnrollment = output<Enrollment>();
@@ -65,6 +82,25 @@ export class SemesterPlanCard {
     URLAUB: 'event_busy',
     AUSLAND: 'flight',
   };
+
+  // Chip zum Stand: Text, Icon und Farbe (pi-chip-Klassen aus planit.css). Farbe nie allein, Text steht immer dabei.
+  readonly statusLabel = SEMESTER_STATUS_LABEL;
+  readonly statusIcon: Record<SemesterStatus, string> = { PAST: 'check', CURRENT: 'schedule', FUTURE: 'event' };
+  readonly statusChipClass: Record<SemesterStatus, string> = {
+    PAST: 'pi-chip--neutral',
+    CURRENT: 'pi-chip--success',
+    FUTURE: 'pi-chip--info',
+  };
+
+  // Mehr als 30 ECTS in einem Semester: ECTS-Chip als Warnung (siehe pi-chip--warning in planit.css)
+  readonly maxRecommendedEcts = 30;
+
+  // Fachsemester zweistellig, wie im Prototyp: 1 -> "01"
+  paddedSemesterNumber = computed(() => String(this.semesterNumber()).padStart(2, '0'));
+
+  // Auswahl fuer "Modul hinzufuegen": nur Module, die zum Turnus dieses Semesters passen (wie bei "Einplanen")
+  addableModules = computed(() =>
+    this.availableModules().filter((module) => fitsCycle(module.cycle, this.plan().semesterLabel)));
 
   totalEcts = computed(() => this.plan().modules.reduce((sum, enrollment) => sum + enrollment.ects, 0));
 
@@ -98,6 +134,11 @@ export class SemesterPlanCard {
   // (das Backend lehnt beides mit 409 ab). Dann sind die Buttons ausgeblendet.
   isEditable(enrollment: Enrollment): boolean {
     return !this.plan().locked && !enrollment.hasExamAttempt;
+  }
+
+  // Farbklasse der Modulkachel, z. B. "pi-mod--3"; leer (neutral), solange die Farben laden
+  getModuleColorClass(enrollment: Enrollment): string {
+    return this.moduleColors.classFor(enrollment.moduleId);
   }
 
   // Modulnummer zu einer Belegung; leer, solange der Modulkatalog noch nicht geladen ist
@@ -138,6 +179,9 @@ export class SemesterPlanCard {
         return `${semesterLabel}: Entfernen nicht möglich`;
     }
   });
+
+  expandAriaLabel = computed<string>(() =>
+    `Module von Semester ${this.semesterNumber()} ${this.expanded() ? 'einklappen' : 'ausklappen'}`);
 
   lockIcon = computed<string>(() => this.plan().locked ? 'lock' : 'lock_open');
  

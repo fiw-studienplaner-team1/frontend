@@ -1,14 +1,20 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Role, User } from '../../models/user';
+import { NEVER } from 'rxjs';
 import { CurrentUser } from '../../services/auth/current-user';
+import { StudentApi } from '../../services/student-api';
 import { Profile } from './profile';
 
 describe('Profile', () => {
   // Oeffnet die Profilseite mit diesem Konto
   function openProfile(user: User | null): HTMLElement {
     TestBed.configureTestingModule({
-      providers: [{ provide: CurrentUser, useValue: { user: signal(user) } }],
+      providers: [
+        { provide: CurrentUser, useValue: { user: signal(user) } },
+        // Das Fachsemester im Studentinnen-Abschnitt laedt selbst. NEVER: Hier geht es nur um die Abschnitte
+        { provide: StudentApi, useValue: { getSemesterOfStudy: () => NEVER } },
+      ],
     });
     const fixture = TestBed.createComponent(Profile);
     fixture.detectChanges();

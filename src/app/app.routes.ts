@@ -1,13 +1,12 @@
 import { Routes } from '@angular/router';
-import { Home } from './pages/home/home';
 import { AppLayout } from './pages/app-layout/app-layout';
 import { authGuard, guestGuard } from './services/auth/auth-guard';
 import { roleGuard } from './services/auth/role-guard';
 import { startPageGuard } from './services/auth/start-page-guard';
 
-// Die Startseite (Home, /home) wird sofort geladen. Die anderen Seiten laedt der Browser erst,
-// wenn sie geoeffnet werden (Lazy Loading, loadComponent): Sie brauchen viel Angular Material/CDK
-// (Drag-and-Drop, Menues, Dialoge, Chips), das sonst schon beim Start geladen wuerde.
+// Alle Seiten laedt der Browser erst, wenn sie geoeffnet werden (Lazy Loading, loadComponent):
+// Sie brauchen viel Angular Material/CDK (Drag-and-Drop, Menues, Dialoge, Chips), das sonst schon
+// beim Start geladen wuerde. Auch die Startseite (Home), sonst liegt das Start-Bundle ueber dem Budget (500 kB).
 export const routes: Routes = [
   // Login-Seite: ohne Navbar; Eingeloggte werden zur Startseite weitergeleitet
   {
@@ -23,7 +22,11 @@ export const routes: Routes = [
     component: AppLayout,
     canActivate: [authGuard],
     children: [
-      { path: 'home', component: Home, canActivate: [roleGuard('STUDENT')] },
+      {
+        path: 'home',
+        canActivate: [roleGuard('STUDENT')],
+        loadComponent: () => import('./pages/home/home').then((m) => m.Home),
+      },
       {
         path: 'module',
         loadComponent: () => import('./pages/module-list/module-list').then((m) => m.ModuleList),

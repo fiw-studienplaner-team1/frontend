@@ -24,13 +24,13 @@ describe('ErrorSnackbar', () => {
   it('zeigt bei 4xx die Meldung des Backends', () => {
     errorSnackbar.showError(new HttpErrorResponse({ status: 409, error: { message: 'Schon eingeplant' } }), 'Ersatztext');
 
-    expect(snackBar.opened).toEqual([['Schon eingeplant', 'Schließen', { duration: 5000 }]]);
+    expect(snackBar.opened).toEqual([['Schon eingeplant', 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' }]]);
   });
 
   it('zeigt bei 4xx ohne Backend-Meldung den eigenen Text', () => {
     errorSnackbar.showError(new HttpErrorResponse({ status: 404 }), 'Ersatztext');
 
-    expect(snackBar.opened).toEqual([['Ersatztext', 'Schließen', { duration: 5000 }]]);
+    expect(snackBar.opened).toEqual([['Ersatztext', 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' }]]);
   });
 
   it('zeigt bei 5xx den eigenen Text statt der technischen Backend-Meldung', () => {
@@ -39,12 +39,12 @@ describe('ErrorSnackbar', () => {
       'Ersatztext',
     );
 
-    expect(snackBar.opened).toEqual([['Ersatztext', 'Schließen', { duration: 5000 }]]);
+    expect(snackBar.opened).toEqual([['Ersatztext', 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' }]]);
   });
 
   it('zeigt den eigenen Text, wenn das Backend nicht erreichbar ist (Status 0)', () => {
     errorSnackbar.showError(new HttpErrorResponse({ status: 0 }), 'Ersatztext');
 
-    expect(snackBar.opened).toEqual([['Ersatztext', 'Schließen', { duration: 5000 }]]);
+    expect(snackBar.opened).toEqual([['Ersatztext', 'OK', { duration: 6000, panelClass: 'pi-snackbar--error' }]]);
   });
 });

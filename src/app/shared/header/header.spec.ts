@@ -24,6 +24,14 @@ describe('Header', () => {
     expect(component).toBeTruthy();
   });
 
+  it('sollte ueber das Logo zur Startseite fuehren', () => {
+    const logo = (fixture.nativeElement as HTMLElement).querySelector('.header-brand')!;
+
+    expect(logo.getAttribute('href')).toBe('/'); // '/' leitet jede Rolle auf ihre eigene Startseite (startPageGuard)
+    expect(logo.getAttribute('aria-label')).toBe('planIT, zur Startseite');
+    expect(logo.textContent).toBe('planIT');
+  });
+
   it('sollte ueber das Personen-Symbol zu Mein Profil fuehren', () => {
     const link = (fixture.nativeElement as HTMLElement).querySelector('a[aria-label="Mein Profil"]')!;
 

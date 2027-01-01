@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ModulePlanner } from './module-planner';
 import { SemesterPlanApi, ClearEnrollmentsResponse } from '../../services/semester-plan-api';
 import { ModuleApi } from '../../services/module-api';
@@ -131,14 +131,17 @@ class FakeApi {
   deleteSemesterPlan$: Observable<void> = of(undefined);
   deleteSemesterPlanCalls: number[] = []; // [planId]
 
-    createSemesterPlanFailsAtCall?: number; // der n-te Aufruf von createSemesterPlan schlaegt fehl (fuer createSemesterPlans)
-
   createSemesterPlan() {
     this.createSemesterPlanCalls++;
-    if (this.createSemesterPlanCalls === this.createSemesterPlanFailsAtCall) {
-      return throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Semester gibt es schon' } }));
-    }
     return this.createSemesterPlan$;
+  }
+
+  // Startplaene: liefert wie das Backend danach alle Plaene
+  createStartPlans$: Observable<SemesterPlan[]> = of(plaene);
+  createStartPlansCalls = 0;
+  createStartPlans() {
+    this.createStartPlansCalls++;
+    return this.createStartPlans$;
   }
   deleteSemesterPlanById(planId: number) {
     this.deleteSemesterPlanCalls.push(planId);
@@ -280,18 +283,16 @@ describe('ModulePlanner', () => {
       expect(eingeplant).toContain('B11 Programmierung 1');
     });
 
-    it('legt den Modulnamen in Semester und Katalog in .module-name, damit er mobil nur optisch versteckt wird', () => {
+    it('zeigt Modulnummer und Namen in Semester und Katalog', () => {
       const { fixture } = setup();
       const semesterLink: HTMLElement = fixture.nativeElement.querySelector('.semester-plan-range .module-link');
-      const catalogLink: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .module-link');
+      const catalogItem: HTMLElement = fixture.nativeElement.querySelector('.module-list-range .catalog-item');
 
       expect(semesterLink.querySelector('.module-name')?.textContent).toBe('Programmierung 1');
-      expect(catalogLink.querySelector('.module-name')?.textContent).toBe('Datenbanken');
       // Im Katalog steht Datenbanken zuerst, weil Programmierung 1 eingeplant und dort ausgeblendet ist.
-      // toBe oben stellt sicher, dass die Nummer nicht im versteckten Teil steckt;
-      // der ganze Link enthaelt weiterhin beides (fuer Screenreader)
-      expect(catalogLink.textContent).toContain('B63');
-      expect(catalogLink.textContent).toContain('Datenbanken');
+      // Die Nummer steht im Kaestchen vor dem Link, der Link enthaelt den Namen.
+      expect(catalogItem.querySelector('.pi-mod-code')?.textContent).toBe('B63');
+      expect(catalogItem.querySelector('.module-link')?.textContent).toBe('Datenbanken');
     });
 
     it('verlinkt Module in Semester und Katalog mit Slug, damit "Zurueck" zum Modulplaner fuehrt', () => {
@@ -314,8 +315,8 @@ describe('ModulePlanner', () => {
       const { fixture } = setup();
       const text = fixture.nativeElement.textContent;
       expect(text).toContain('Semester 1');
-      expect(text).toContain('6/30 ECTS');
-      expect(text).toContain('0/30 ECTS');
+      expect(text).toContain('6 / 30 ECTS');
+      expect(text).toContain('0 / 30 ECTS');
     });
 
     it('zeigt Drop-Hinweis bei leerem Semester', () => {
@@ -325,7 +326,7 @@ describe('ModulePlanner', () => {
 
     it('blendet eingeplante Module im Katalog aus', () => {
       const { fixture } = setup();
-      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range mat-list-item'));
+      const items: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.module-list-range .catalog-item'));
 
       expect(items.length).toBeGreaterThan(0);
       expect(items.some(item => item.textContent?.includes('Programmierung 1'))).toBe(false);
@@ -370,14 +371,26 @@ describe('ModulePlanner', () => {
       expect(component.plannedModuleIds().has(1)).toBe(true);
     });
 
-    it('laedt die Semesterplaene neu, wenn der Modulkatalog "eingeplant" meldet', () => {
-      const { fixture } = setup();
+    it('plant ueber "Einplanen" im Katalog selbst ein, mit Ladebalken und gesperrtem Button bis nach dem Neuladen', () => {
+      const enroll$ = new Subject<unknown>();
+      const { component, fixture } = setup((a) => { a.enroll$ = enroll$; });
       const catalog: ModuleCatalog = fixture.debugElement.query(By.directive(ModuleCatalog)).componentInstance;
       const vorher = api.semesterPlanLoads;
 
-      catalog.enrolled.emit();
+      catalog.enroll.emit({ module: katalog[1], plan: plaene[1] });
+      fixture.detectChanges();
+
+      expect(api.enrollCalls).toEqual([[200, 2]]);
+      expect(component.isSaving(plaene[1])).toBe(true);
+      expect(catalog.savingModuleIds().has(2)).toBe(true);
+
+      enroll$.next({});
+      enroll$.complete();
+      fixture.detectChanges();
 
       expect(api.semesterPlanLoads).toBe(vorher + 1);
+      expect(component.isSaving(plaene[1])).toBe(false);
+      expect(catalog.savingModuleIds().has(2)).toBe(false);
     });
 
     // Drag-and-Drop vom Katalog in die Semester klappt nur, wenn alle Ablageflaechen in derselben
@@ -418,12 +431,13 @@ describe('ModulePlanner', () => {
     });
 
     // vier moegliche Zustaende (siehe getTrashAction)
-    it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, und ob sie das aktuelle Semester ist', () => {
+    it('gibt jeder Kachel mit, welche Muelleimer-Aktion gilt, ihre Fachsemester-Nummer und ihren Stand', () => {
       const { fixture } = setup();
       // Semester 1 hat ein Modul und ist nicht das letzte -> clearSemesterPlan
       // Semester 2 ist leer und das letzte -> deleteSemesterPlan
       expect(cards(fixture).map((card) => card.deleteSemesterPlanAction())).toEqual(['clearSemesterPlan', 'deleteSemesterPlan']);
-      expect(cards(fixture).map((card) => card.isCurrentSemester())).toEqual([false, false]);
+      expect(cards(fixture).map((card) => card.semesterNumber())).toEqual([1, 2]);
+      expect(cards(fixture).map((card) => card.status())).toEqual(['FUTURE', 'FUTURE']);
     });
 
     // deleteSemesterPlan meldet jetzt generisch nur noch "geklickt", statt direkt zu loeschen
@@ -520,6 +534,58 @@ describe('ModulePlanner', () => {
 
       expect(api.moveCalls).toEqual([[plaene[0].id, enrollment.id, plaene[1].id]]);
       expect(api.enrollCalls.length).toBe(0); // createEnrollment wurde NICHT aufgerufen
+    });
+  });
+
+  // Ladebalken in der Semesterkachel, solange gespeichert und danach neu geladen wird
+  describe('Ladebalken beim Speichern', () => {
+    const savingOfCards = (fixture: ReturnType<typeof setup>['fixture']): boolean[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => (el.componentInstance as SemesterPlanCard).saving());
+
+    it('zeigt beim Verschieben den Balken an Quell- und Zielsemester, bis neu geladen ist', () => {
+      const update$ = new Subject<unknown>();
+      const reload$ = new Subject<SemesterPlan[]>();
+      const { component, fixture } = setup((a) => (a.update$ = update$));
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([true, true]);
+
+      // Backend hat gespeichert, die Plaene laden aber noch: Balken bleibt
+      api.plans$ = reload$;
+      update$.next({});
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([true, true]);
+
+      reload$.next(plaene);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, false]);
+    });
+
+    it('nimmt den Balken bei einem Fehler sofort weg', () => {
+      const { component, fixture } = setup((a) => {
+        a.update$ = throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Bereits geplant' } }));
+      });
+      const enrollment = plaene[0].modules[0] as unknown as Enrollment;
+
+      component.moveEnrollment(enrollment, plaene[0].id, plaene[1]);
+      fixture.detectChanges();
+
+      expect(savingOfCards(fixture)).toEqual([false, false]);
+    });
+
+    it('zeigt beim Einplanen per Drag-and-Drop den Balken nur am Zielsemester', () => {
+      const enroll$ = new Subject<unknown>();
+      const { component, fixture } = setup((a) => (a.enroll$ = enroll$));
+
+      component.createEnrollment(katalog[1], plaene[1]);
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, true]);
+
+      enroll$.next({});
+      fixture.detectChanges();
+      expect(savingOfCards(fixture)).toEqual([false, false]);
     });
   });
 
@@ -641,66 +707,108 @@ describe('ModulePlanner', () => {
       expect(component.isCreatingSemesterPlan()).toBe(false);
     });
 
-    it('zeigt ohne Plaene die Kachel "Dein Modulplan ist noch leer"', () => {
-      const { fixture } = setup((a) => { a.plans$ = of([]); });
+    it('zeigt die Kachel "Dein Modulplan ist noch leer", wenn auch die Startplaene leer sind', () => {
+      const { fixture } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = of([]); });
+      fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
     });
 
-        it('createSemesterPlans legt 6 Semester an, zeigt Snackbar und laedt Plaene einmal neu', () => {
-      const { component } = setup();
-      const vorher = api.semesterPlanLoads;
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(6);
-      expect(snack.messages).toEqual(['6 Semester wurden hinzugefügt.']);
-      expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isCreatingSemesterPlan()).toBe(false);
-    });
-
-    it('createSemesterPlans startet das naechste Semester erst nach der Antwort auf das vorherige', () => {
-      // NEVER antwortet nie: bei parallelen Aufrufen waeren es trotzdem 6
-      const { component } = setup((a) => { a.createSemesterPlan$ = NEVER; });
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(1);
-      expect(component.isCreatingSemesterPlan()).toBe(true);
-    });
-
-    it('createSemesterPlans bricht bei einem Fehler ab, zeigt die Meldung und laedt die angelegten Semester', () => {
-      const { component } = setup((a) => { a.createSemesterPlanFailsAtCall = 4; });
-      const vorher = api.semesterPlanLoads;
-
-      component.createSemesterPlans();
-
-      expect(api.createSemesterPlanCalls).toBe(4);
-      expect(snack.messages).toEqual(['Semester gibt es schon']);
-      expect(api.semesterPlanLoads).toBe(vorher + 1);
-      expect(component.isCreatingSemesterPlan()).toBe(false);
-    });
-
-    it('zeigt in der leeren Kachel den Button "6 Semester anlegen" und legt per Klick 6 Semester an', () => {
-      const { fixture } = setup((a) => { a.plans$ = of([]); });
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
-      const button = buttons.find((b) => b.textContent?.includes('6 Semester anlegen'));
-
-      button!.click();
-
-      expect(api.createSemesterPlanCalls).toBe(6);
-    });
-
-    it('sperrt die Buttons in der leeren Kachel, solange Semester angelegt werden', () => {
+    it('sperrt den Button in der leeren Kachel, solange ein Semester angelegt wird', () => {
       const { fixture, component } = setup((a) => {
         a.plans$ = of([]);
+        a.createStartPlans$ = of([]);
         a.createSemesterPlan$ = NEVER;
       });
 
-      component.createSemesterPlans();
+      component.createSemesterPlan();
       fixture.detectChanges();
 
-      const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.semester-plan-placeholder button'));
-      expect(buttons.every((b) => b.disabled)).toBe(true);
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector('.semester-plan-placeholder button');
+      expect(button.disabled).toBe(true);
+    });
+  });
+
+  it('plant ein in der Semesterkachel gewaehltes Modul in dieses Semester ein; eingeplante stehen nicht zur Wahl', () => {
+    const { fixture } = setup();
+    const card: SemesterPlanCard = fixture.debugElement.queryAll(By.directive(SemesterPlanCard))[1].componentInstance;
+    expect(card.availableModules().map((module) => module.id)).toEqual([2, 3]);
+
+    card.addModule.emit(katalog[1]);
+    expect(api.enrollCalls).toEqual([[200, 2]]);
+  });
+
+  describe('Startplaene', () => {
+    it('legt ohne Plaene einmal die Startplaene an und zeigt sie', () => {
+      const { component, fixture } = setup((a) => { a.plans$ = of([]); });
+      fixture.detectChanges();
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual(plaene);
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual(['Deine Semesterpläne ab Semester 1 wurden angelegt.']);
+      expect(fixture.nativeElement.textContent).toContain('Semester 2');
+    });
+
+    it('legt keine Startplaene an, wenn es schon Plaene gibt', () => {
+      setup();
+
+      expect(api.createStartPlansCalls).toBe(0);
+    });
+
+    it('zeigt den Fehlerzustand und die Meldung, wenn das Anlegen scheitert', () => {
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([]);
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+      fixture.detectChanges();
+
+      expect(component.semesterPlansLoadStatus()).toBe('error');
+      expect(snack.messages).toEqual(['Deine Semesterpläne konnten nicht angelegt werden.']);
+      expect(fixture.nativeElement.textContent).toContain('konnten nicht geladen werden');
+    });
+
+    it('zeigt ohne Studierendenprofil (404) keinen Fehler, sondern die leere Kachel', () => {
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([]);
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Kein Studierendenprofil' } }));
+      });
+      fixture.detectChanges();
+
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual([]);
+      expect(fixture.nativeElement.textContent).toContain('Dein Modulplan ist noch leer');
+    });
+
+    it('laedt bei 409 (zweiter Tab war schneller) die Plaene neu statt einen Fehler zu zeigen', () => {
+      let loads = 0;
+      const { component } = setup((a) => {
+        // erster Aufruf: noch leer, zweiter Aufruf: die Plaene aus dem anderen Tab
+        a.plans$ = new Observable<SemesterPlan[]>((sub) => { sub.next(loads++ === 0 ? [] : plaene); sub.complete(); });
+        a.createStartPlans$ = throwError(() => new HttpErrorResponse({ status: 409 }));
+      });
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual(plaene);
+      expect(component.semesterPlansLoadStatus()).toBe('ok');
+      expect(snack.messages).toEqual([]);
+    });
+
+    it('bleibt beim Laden, solange die Startplaene angelegt werden', () => {
+      const { component, fixture } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = NEVER; });
+
+      expect(component.semesterPlansLoadStatus()).toBe('loading');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.plans-loading mat-progress-spinner')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.plans-loading').textContent).toContain('werden angelegt');
+    });
+
+    it('legt hoechstens einmal pro Seitenbesuch an, auch wenn spaeter alle Semester geloescht sind', () => {
+      const { component } = setup((a) => { a.plans$ = of([]); a.createStartPlans$ = of([]); });
+
+      component.loadSemesterPlans(); // z. B. nach dem Loeschen des letzten Semesters
+
+      expect(api.createStartPlansCalls).toBe(1);
+      expect(component.semesterPlans()).toEqual([]);
     });
   });
 
@@ -736,8 +844,8 @@ describe('ModulePlanner', () => {
   });
 
   describe('Aktuelles Semester', () => {
-    // Die Berechnung selbst testet models/semester-plan.spec.ts (getSemesterLabelByDate)
-    it('hebt nur das aktuelle Semester hervor und kennzeichnet es', () => {
+    // Die Berechnung selbst testet models/semester-plan.spec.ts (getSemesterLabelByDate, getSemesterStatus)
+    it('hebt nur das aktuelle Semester hervor und kennzeichnet es mit "Aktuell"', () => {
       const { fixture, component } = setup();
       component.semesterPlans.set([
         { ...plaene[0], semesterLabel: 'SoSe 2000' }, // liegt in der Vergangenheit
@@ -748,8 +856,108 @@ describe('ModulePlanner', () => {
       const currentCards: HTMLElement[] = Array.from(
         fixture.nativeElement.querySelectorAll('.semester-plan-range mat-card.current-semester'));
       expect(currentCards.length).toBe(1);
-      expect(currentCards[0].textContent).toContain('Aktuelles Semester');
+      expect(currentCards[0].textContent).toContain('Aktuell');
       expect(currentCards[0].textContent).toContain(component.currentSemesterLabel);
+    });
+  });
+
+  describe('Semesterzeilen', () => {
+    const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
+      fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
+
+    // Semester mit echten Bezeichnungen: eins vorbei, eins aktuell, eins geplant
+    function setupWithStatus() {
+      const result = setup();
+      result.component.semesterPlans.set([
+        { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+        { ...plaene[1], semesterId: 2, semesterLabel: result.component.currentSemesterLabel },
+        { ...plaene[1], id: 300, semesterId: 3, semesterLabel: 'WiSe 2999/00' },
+      ]);
+      result.fixture.detectChanges();
+      return result;
+    }
+
+    describe('Leiste "Bestanden"', () => {
+      const summary = (fixture: ReturnType<typeof setup>['fixture']): HTMLElement | null =>
+        fixture.nativeElement.querySelector('.passed-summary');
+
+      it('zeigt die abgeschlossenen Semester und nur die bestandenen Module mit ihren ECTS', () => {
+        const { component, fixture } = setupWithStatus();
+        component.examOverviews.set([
+          { moduleNumber: 'B11', moduleExamStatus: 'BESTANDEN' } as ModuleExamOverview,
+          { moduleNumber: 'B63', moduleExamStatus: 'NOCH_NICHT_BESTANDEN' } as ModuleExamOverview,
+        ]);
+        fixture.detectChanges();
+
+        const text = summary(fixture)!.textContent!.replace(/\s+/g, ' ');
+        expect(text).toContain('Bestanden');
+        expect(text).toContain('Semester 1 · 1 Modul · 6 ECTS'); // nur B11 (6 ECTS), B63 ist noch offen
+      });
+
+      it('nennt bei mehreren abgeschlossenen Semestern den Bereich', () => {
+        const { component, fixture } = setupWithStatus();
+        component.examOverviews.set([{ moduleNumber: 'B11', moduleExamStatus: 'BESTANDEN' } as ModuleExamOverview]);
+        component.semesterPlans.set([
+          { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+          { ...plaene[1], semesterId: 2, semesterLabel: 'WiSe 2000/01' },
+        ]);
+        fixture.detectChanges();
+
+        expect(component.passedSummary()?.semesterRange).toBe('Semester 1–2');
+      });
+
+      it('fehlt ganz, solange kein Modul bestanden ist, auch bei abgeschlossenen Semestern', () => {
+        const { component, fixture } = setupWithStatus();
+        component.semesterPlans.set([
+          { ...plaene[0], semesterId: 1, semesterLabel: 'SoSe 2000' },
+          { ...plaene[1], semesterId: 2, semesterLabel: 'WiSe 2000/01' },
+        ]);
+        fixture.detectChanges();
+
+        expect(component.passedSummary()).toBeNull();
+        expect(summary(fixture)).toBeNull();
+      });
+    });
+
+    it('zeigt "Semester 1 bis 3" ueber den Semestern', () => {
+      const { fixture } = setupWithStatus();
+      expect(fixture.nativeElement.querySelector('.semester-plan-range-header h2').textContent).toContain('Semester 1 bis 3');
+    });
+
+    it('klappt anfangs nur die abgeschlossenen Semester zu', () => {
+      const { fixture } = setupWithStatus();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([false, true, true]);
+    });
+
+    it('klappt ein einzelnes Semester per Klick auf und zu', () => {
+      const { fixture, component } = setupWithStatus();
+
+      cards(fixture)[1].toggleExpanded.emit();
+      fixture.detectChanges();
+
+      expect(component.isExpanded(component.semesterPlans()[1])).toBe(false);
+    });
+
+    it('klappt mit "Alle einklappen" alles zu und danach mit "Alle ausklappen" alles auf', () => {
+      const { fixture } = setupWithStatus();
+      const button = () => fixture.nativeElement.querySelector('.semester-plan-range-header button') as HTMLButtonElement;
+
+      button().click();
+      fixture.detectChanges();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([false, false, false]);
+      expect(button().textContent).toContain('Alle ausklappen');
+
+      button().click();
+      fixture.detectChanges();
+      expect(cards(fixture).map((card) => card.expanded())).toEqual([true, true, true]);
+      expect(button().textContent).toContain('Alle einklappen');
+    });
+
+    it('zeigt in der Kachel zum Hinzufuegen die naechste Nummer und das naechste Semester', () => {
+      const { fixture } = setupWithStatus();
+      const text = fixture.nativeElement.querySelector('.add-semester-plan').textContent;
+      expect(text).toContain('Semester 4 hinzufügen');
+      expect(text).toContain('SoSe 3000');
     });
   });
 
@@ -1164,6 +1372,45 @@ describe('ModulePlanner', () => {
       expect(api.clearEnrollmentsCalls).toBe(1);
       expect(snack.messages).toEqual(['Deine Semesterpläne wurden geleert.']);
       expect(api.semesterPlanLoads).toBe(vorher + 1);
+    });
+
+    it('zeigt beim Leeren Ladebalken an den ungesperrten Semestern und sperrt den Button bis nach dem Neuladen', () => {
+      const clear$ = new Subject<ClearEnrollmentsResponse>();
+      const { component, fixture } = setup((a) => {
+        a.plans$ = of([planUngesperrtMitEntfernbaremModul, planGesperrtMitModulen]);
+        a.clearEnrollments$ = clear$;
+      });
+      const bannerButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.module-planner-header-actions button');
+
+      component.confirmClearEnrollments();
+      fixture.detectChanges();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(true);
+      expect(component.isSaving(planGesperrtMitModulen)).toBe(false); // gesperrte werden nicht geleert
+      expect(bannerButton().disabled).toBe(true);
+      expect(bannerButton().textContent).toContain('Wird geleert');
+
+      component.confirmClearEnrollments(); // zweiter Klick waehrend des Leerens
+      expect(api.clearEnrollmentsCalls).toBe(1);
+
+      clear$.next({ removedCount: 1 });
+      fixture.detectChanges();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(false);
+      expect(component.isClearingAll()).toBe(false);
+      expect(bannerButton().textContent).toContain('Alle Semesterpläne leeren');
+    });
+
+    it('nimmt Ladebalken und Sperre auch nach einem Fehler wieder weg', () => {
+      const { component } = setup((a) => {
+        a.plans$ = of([planUngesperrtMitEntfernbaremModul]);
+        a.clearEnrollments$ = throwError(() => new HttpErrorResponse({ status: 500 }));
+      });
+
+      component.confirmClearEnrollments();
+
+      expect(component.isSaving(planUngesperrtMitEntfernbaremModul)).toBe(false);
+      expect(component.isClearingAll()).toBe(false);
     });
 
     it('tut nichts, wenn es nichts zu leeren gibt', () => {
