@@ -23,3 +23,13 @@ form {
 button[type='submit'] {
   margin-top: 1rem;
 }
+
+/* "E-Mail erneut senden" unter der Fehlermeldung */
+.resend {
+  margin-top: 1rem;
+}
+
+/* Lange Adressen umbrechen, sonst ragen sie am Handy aus der Seite */
+.address {
+  overflow-wrap: anywhere;
+}

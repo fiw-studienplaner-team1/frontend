@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../api.config';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -19,21 +20,21 @@ describe('AuthService', () => {
   let service: AuthService;
   let nextToken: string;
   const navigate = vi.fn();
+  // liefert das Token, das der jeweilige Test vorher in nextToken gesetzt hat
+  const post = vi.fn((_url: string, _body: unknown) => of({ token: nextToken }));
 
   beforeEach(() => {
     localStorage.clear();
     nextToken = 'test-token';
     navigate.mockReset();
+    post.mockClear();
     navigate.mockResolvedValue(true);
     TestBed.configureTestingModule({
       providers: [
         AuthService,
         {
           provide: HttpClient,
-          useValue: {
-            // liefert das Token, das der jeweilige Test vorher in nextToken gesetzt hat
-            post: (_url: string, _body: unknown) => of({ token: nextToken }),
-          },
+          useValue: { post },
         },
         { provide: Router, useValue: { navigate } },
       ],
@@ -56,6 +57,34 @@ describe('AuthService', () => {
     expect(service.getToken()).toBe('test-token');
     expect(service.isAuthenticated()).toBe(true);
     expect(localStorage.getItem('token')).toBe('test-token');
+  });
+
+  it('sollte nach der Registrierung keine Sitzung speichern', () => {
+    service.logoutReason.set('manual');
+
+    service
+      .register({
+        username: 'Test Studentin',
+        matriculationCycle: 'WISE',
+        matriculationYear: 2025,
+        studyMode: 'VOLLZEIT',
+        email: 'neu@studyplanner.de',
+        password: 'student123',
+        passwordRepeat: 'student123',
+      })
+      .subscribe();
+
+    expect(service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(service.logoutReason()).toBeNull();
+  });
+
+  it('sollte Token und Adresse an die Endpunkte zur E-Mail-Bestaetigung schicken', () => {
+    service.verifyEmail('abc').subscribe();
+    service.resendVerification('neu@studyplanner.de').subscribe();
+
+    expect(post).toHaveBeenCalledWith(`${API_URL}/auth/verify-email`, { token: 'abc' });
+    expect(post).toHaveBeenCalledWith(`${API_URL}/auth/resend-verification`, { email: 'neu@studyplanner.de' });
   });
 
   it('sollte beim manuellen Logout Token und Aktivitaet loeschen', () => {

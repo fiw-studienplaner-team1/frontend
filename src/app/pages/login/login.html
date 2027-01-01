@@ -38,11 +38,31 @@
         <mat-error>{{ error() }}</mat-error>
       }
 
+      <!-- E-Mail-Adresse noch nicht bestaetigt: neue Bestaetigungs-Mail anbieten -->
+      @if (unverifiedEmail(); as email) {
+        <app-resend-verification class="resend" [email]="email" />
+      }
+
       <button mat-flat-button type="submit" [disabled]="loading()">Anmelden</button>
     </form>
     <p class="switch">
       Noch kein Konto?
       <button mat-button type="button" (click)="switchMode('register')">Zur Registrierung</button>
+    </p>
+  } @else if (mode() === 'check-email') {
+    <!-- Nach der Registrierung: erst die E-Mail-Adresse bestaetigen, dann anmelden -->
+    <div role="status">
+      <h2>Prüfe dein Postfach</h2>
+      <p>
+        Wir haben eine E-Mail an <strong class="address">{{ unverifiedEmail() }}</strong> geschickt. Klicke auf den Link
+        darin, um deine E-Mail-Adresse zu bestätigen. Danach kannst du dich anmelden.
+      </p>
+      <p>Nichts angekommen? Schau auch im Spam-Ordner nach.</p>
+    </div>
+    <app-resend-verification [email]="unverifiedEmail()!" [justSent]="true" />
+    <p class="switch">
+      Schon bestätigt?
+      <button mat-button type="button" (click)="switchMode('login')">Zum Login</button>
     </p>
   } @else {
     <!-- Formular 2: Registrieren -->
