@@ -3,10 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { By } from '@angular/platform-browser';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Account } from '../../models/account';
 import { AccountApi } from '../../services/account-api';
+import { FilterList } from '../../shared/filter-list/filter-list';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
 import { LecturerDialogService } from './lecturer-dialog/lecturer-dialog';
 import { ManageUsers } from './manage-users';
@@ -32,7 +34,9 @@ describe('ManageUsers', () => {
   const rows = () => Array.from(el().querySelectorAll<HTMLElement>('li.account'));
   const names = () => rows().map((row) => row.querySelector('h3')!.textContent);
   const resendButton = () => el().querySelector<HTMLButtonElement>('.resend')!;
-  const statusFilter = () => TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+  const select = (id: string) =>
+    TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: `#${id}` }));
+  const choose = async (id: string, text: string) => (await select(id)).clickOptions({ text });
 
   beforeEach(() => {
     [getAllAccounts, resendInvitation, openDialog, snackBar.open, errorSnackbar.showError].forEach((mock) => mock.mockReset());
@@ -52,6 +56,13 @@ describe('ManageUsers', () => {
     fixture.detectChanges();
   }
 
+  function search(text: string): void {
+    const input = el().querySelector<HTMLInputElement>('input[type=search]')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
   function clickAdd(): void {
     el().querySelector<HTMLButtonElement>('.add')!.click();
     fixture.detectChanges();
@@ -62,29 +73,80 @@ describe('ManageUsers', () => {
 
     expect(names()).toEqual(['Prof. Dr. Anna Muster', 'Berta Beispiel', 'Clara Neu', 'Dora Alt']);
     expect(rows()[0].textContent).toContain('anna@htw-berlin.de');
-    expect(rows()[0].textContent).toContain('Lehrende, Admin');
+    expect(Array.from(rows()[0].querySelectorAll('.name .role')).map((role) => role.textContent)).toEqual(['Lehrende', 'Admin']);
+    expect(rows()[0].querySelector('.avatar')!.textContent).toBe('AM');
     ['Eingeladen', 'Aktiv', 'Nicht bestätigt', 'Archiviert'].forEach((label, index) =>
-      expect(rows()[index].querySelector('.pi-chip')!.textContent).toContain(label),
+      expect(rows()[index].querySelector('.status')!.textContent).toContain(label),
     );
   });
 
-  it('sollte nach Eingeladen und Aktiv filtern', async () => {
+  it('sollte beim Scrollen nur die Kennzahlen einklappen, nicht das Banner', () => {
     open();
+    const statsArea = el().querySelector<HTMLElement>('.stats-area')!;
+    const list = fixture.debugElement.query(By.directive(FilterList)).componentInstance as FilterList;
+    expect(statsArea.classList).not.toContain('stats-area--hidden');
 
-    await (await statusFilter()).clickOptions({ text: 'Eingeladen' });
+    list.scrolled.set(true);
+    fixture.detectChanges();
+    expect(statsArea.classList).toContain('stats-area--hidden');
+    expect(statsArea.querySelector('app-page-banner')).toBeNull();
+    expect(el().querySelector('app-page-banner')).not.toBeNull();
+  });
+
+  it.each([
+    ['Eingeladen', 'Prof. Dr. Anna Muster'],
+    ['Aktiv', 'Berta Beispiel'],
+    ['Nicht bestätigt', 'Clara Neu'],
+    ['Archiviert', 'Dora Alt'],
+  ])('sollte nach Status %s filtern', async (label, name) => {
+    open();
+    await choose('status-filter', label);
+
+    expect(names()).toEqual([name]);
+    expect(el().textContent).toContain('1 von 4 Konten');
+  });
+
+  it('sollte nach Rolle filtern', async () => {
+    open();
+    await choose('role-filter', 'Admin');
+
+    expect(names()).toEqual(['Prof. Dr. Anna Muster']);
+  });
+
+  it('sollte nach Name mit Titel und nach E-Mail suchen und alles zuruecksetzen', async () => {
+    open();
+    search('prof. dr. ANNA');
+    expect(names()).toEqual(['Prof. Dr. Anna Muster']);
+    search('anna@htw');
     expect(names()).toEqual(['Prof. Dr. Anna Muster']);
 
-    await (await statusFilter()).clickOptions({ text: 'Aktiv' });
-    expect(names()).toEqual(['Berta Beispiel']);
+    await choose('status-filter', 'Aktiv');
+    expect(names()).toEqual([]);
 
-    await (await statusFilter()).clickOptions({ text: 'Alle Konten' });
+    el().querySelector<HTMLButtonElement>('.reset')!.click();
+    fixture.detectChanges();
     expect(names()).toHaveLength(4);
+  });
+
+  it('sollte nach Name sortieren', async () => {
+    open();
+    await choose('sort-order', 'Name Z–A');
+
+    expect(names()).toEqual(['Dora Alt', 'Clara Neu', 'Berta Beispiel', 'Prof. Dr. Anna Muster']);
+  });
+
+  it('sollte die Kennzahlen zeigen und nur aktive Admins zaehlen', () => {
+    const admin: Account = { ...active, id: 5, username: 'Eva Chefin', roles: ['ADMIN'] };
+    getAllAccounts.mockReturnValue(of([invited, active, unverified, archived, admin]));
+    open();
+
+    expect(Array.from(el().querySelectorAll('.pi-stat__value')).map((value) => value.textContent)).toEqual(['2', '1', '1']);
   });
 
   it('sollte einen leeren Filter erklaeren', async () => {
     getAllAccounts.mockReturnValue(of([active]));
     open();
-    await (await statusFilter()).clickOptions({ text: 'Eingeladen' });
+    await choose('status-filter', 'Eingeladen');
 
     expect(el().textContent).toContain('Keine Konten gefunden.');
   });
@@ -100,11 +162,12 @@ describe('ManageUsers', () => {
     expect(el().textContent).toContain('Die Konten konnten nicht geladen werden.');
   });
 
-  it('sollte nach dem Anlegen bestaetigen und das neue Konto zeigen, auch wenn nach Aktiv gefiltert war', async () => {
+  it('sollte nach dem Anlegen bestaetigen und das neue Konto zeigen, auch wenn gefiltert war', async () => {
     getAllAccounts.mockReturnValueOnce(of([active]));
     openDialog.mockReturnValue(of(invited));
     open();
-    await (await statusFilter()).clickOptions({ text: 'Aktiv' });
+    await choose('status-filter', 'Aktiv');
+    search('berta');
     clickAdd();
 
     expect(snackBar.open.mock.calls[0][0]).toContain('Die Einladung geht an anna@htw-berlin.de');
