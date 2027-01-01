@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,7 +18,7 @@ import { ModuleColors } from '../../../shared/module-colors/module-colors';
 // den Ladebalken am Semester und laedt danach neu. "Einplanen" kommt per Output enroll.
 @Component({
   selector: 'app-module-catalog',
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatInputModule, MatFormFieldModule, RouterLink,
+  imports: [MatCardModule, MatIconModule, MatInputModule, MatFormFieldModule, RouterLink,
     CdkDrag, CdkDropList, EnrollButton],
   templateUrl: './module-catalog.html',
   styleUrl: './module-catalog.css',
