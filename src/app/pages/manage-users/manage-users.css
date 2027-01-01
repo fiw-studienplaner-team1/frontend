@@ -1,0 +1,103 @@
+/* Farben, Abstaende und pi-Klassen kommen aus planit.css */
+.hint,
+.email {
+  margin: 0;
+}
+
+.accounts {
+  --mat-card-outlined-container-color: var(--pi-surface);
+  --mat-card-outlined-outline-color: var(--pi-border);
+  gap: 14px;
+  padding: var(--pi-space-6);
+}
+
+/* Gruen gefuellt wie der Filter bei den Pruefungsversuchen. Die Auswahl (.filter-panel) steht in styles.css */
+.filter {
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-outlined-outline-color: transparent;
+  --mat-form-field-outlined-hover-outline-color: transparent;
+  --mat-select-trigger-text-size: var(--pi-text-md);
+  --mat-select-trigger-text-tracking: normal;
+  --mat-select-trigger-text-weight: 700;
+  --mat-select-enabled-trigger-text-color: var(--pi-green-ink);
+  --mat-select-enabled-arrow-color: var(--pi-green-ink);
+  --mat-select-focused-arrow-color: var(--pi-green-ink);
+  width: 168px;
+  border-radius: var(--pi-radius);
+  background: var(--pi-green);
+}
+
+/* Gleiche Spalten fuer die Ueberschriften und jedes Konto */
+.account {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+  align-items: center;
+  gap: var(--pi-space-3);
+}
+
+.column-titles {
+  padding-bottom: var(--pi-space-2);
+  font-size: var(--pi-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-muted);
+}
+
+/* Lange Namen und Adressen umbrechen, sonst ragen sie am Handy aus der Kachel */
+.person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.email,
+.roles {
+  font-size: var(--pi-text-sm);
+  color: var(--pi-muted);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pi-space-2);
+}
+
+.pi-chip mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+.resend {
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-horizontal-padding: 14px;
+  --mat-button-outlined-label-text-size: var(--pi-text-sm);
+}
+
+@media (max-width: 700px) {
+  .pi-content {
+    padding: var(--pi-space-2);
+    gap: var(--pi-space-2);
+  }
+
+  .accounts {
+    padding: var(--pi-space-3);
+  }
+
+  .account {
+    grid-template-columns: 1fr;
+    gap: var(--pi-space-2);
+  }
+
+  .column-titles {
+    display: none;
+  }
+
+  /* Auf dem Handy groesser, damit man den Button gut trifft */
+  .resend {
+    --mat-button-outlined-container-height: 44px;
+  }
+}

@@ -35,6 +35,11 @@ export const MENU_SECTIONS: MenuSection[] = [
   {
     role: 'ADMIN',
     title: 'Verwaltung',
-    items: [{ label: 'Module verwalten', route: '/manage-modules', icon: 'edit_note' }, MODULE_PLANNER, ALL_MODULES],
+    items: [
+      { label: 'Module verwalten', route: '/manage-modules', icon: 'edit_note' },
+      { label: 'Benutzer & Rollen', route: '/manage-users', icon: 'group' },
+      MODULE_PLANNER,
+      ALL_MODULES,
+    ],
   },
 ];

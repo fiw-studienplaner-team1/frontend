@@ -1,0 +1,59 @@
+<div class="pi-content">
+  <app-page-banner eyebrow="Verwaltung" heading="Benutzer &amp; Rollen"
+    subtitle="Alle Konten und ihre Rollen im Überblick">
+    <button mat-flat-button type="button" class="add" (click)="addLecturer()">
+      <mat-icon fontSet="material-symbols-outlined">person_add</mat-icon>
+      Lehrendenkonto anlegen
+    </button>
+  </app-page-banner>
+
+  <mat-card appearance="outlined" class="accounts" role="region" aria-label="Konten">
+    @if (status() === 'loading') {
+      <p class="hint">Konten werden geladen …</p>
+    } @else if (status() === 'error') {
+      <p class="hint">Die Konten konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+    } @else {
+      <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
+        <mat-select id="status-filter" aria-label="Nach Status filtern" panelClass="filter-panel" panelWidth=""
+          [(value)]="statusFilter">
+          @for (option of statusOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <div>
+        <div class="account column-titles" aria-hidden="true">
+          <span>Name</span><span>Rollen</span><span>Status</span>
+        </div>
+        <ul class="pi-list">
+          @for (account of filteredAccounts(); track account.id) {
+            <li class="account">
+              <div class="person">
+                <h3>{{ getDisplayName(account) }}</h3>
+                <p class="email">{{ account.email }}</p>
+              </div>
+              <span class="roles">{{ getRoleNames(account) }}</span>
+              <div class="state">
+                <!-- Status immer mit Icon und Text, nie nur ueber die Farbe -->
+                <span class="pi-chip" [class]="'pi-chip--' + statusChip[account.status].style">
+                  <mat-icon fontSet="material-symbols-outlined">{{ statusChip[account.status].icon }}</mat-icon>
+                  {{ statusLabel[account.status] }}
+                </span>
+                @if (account.status === 'INVITED') {
+                  <button mat-stroked-button type="button" class="resend" [disabled]="resendingIds().has(account.id)"
+                    [attr.aria-label]="'Einladung erneut senden an ' + getDisplayName(account)"
+                    (click)="resendInvitation(account)">
+                    Einladung erneut senden
+                  </button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="hint">Keine Konten gefunden.</li>
+          }
+        </ul>
+      </div>
+    }
+  </mat-card>
+</div>

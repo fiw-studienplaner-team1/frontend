@@ -59,14 +59,15 @@ describe('Navbar', () => {
   });
 
   it('sollte fuer Admins den Abschnitt Verwaltung zeigen', async () => {
-    expect(await menuFor('ADMIN')).toEqual({ Verwaltung: ['/manage-modules', '/module-planner', '/module'] });
+    expect(await menuFor('ADMIN')).toEqual({ Verwaltung: ['/manage-modules', '/manage-users', '/module-planner', '/module'] });
     expect(fixture.nativeElement.textContent).toContain('Module verwalten');
+    expect(fixture.nativeElement.textContent).toContain('Benutzer & Rollen');
   });
 
   it('sollte bei zwei Rollen beide Abschnitte und gemeinsame Menuepunkte nur einmal zeigen', async () => {
     expect(await menuFor('LECTURER', 'ADMIN')).toEqual({
       Lehre: ['/statistics', '/module-planner', '/module'],
-      Verwaltung: ['/manage-modules'],
+      Verwaltung: ['/manage-modules', '/manage-users'],
     });
   });
 
