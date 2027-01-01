@@ -15,8 +15,10 @@ import { AuthLayout } from '../../shared/auth-layout/auth-layout';
 import {
   EMAIL_PATTERN,
   NOT_BLANK_PATTERN,
+  PASSWORD_VALIDATORS,
   passwordsMatch,
 } from '../../shared/form-validators/form-validators';
+import { PasswordFields } from '../../shared/password-fields/password-fields';
 import { ResendVerification } from '../../shared/resend-verification/resend-verification';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
@@ -31,6 +33,7 @@ import { SemesterSelect, SemesterOption } from '../../shared/semester-select/sem
     MatButtonModule,
     MatRadioModule,
     AuthLayout,
+    PasswordFields,
     ResendVerification,
     SemesterSelect,
   ],
@@ -67,7 +70,7 @@ export class Login {
       // Bewusst nichts vorausgewaehlt, damit man die Studienform nicht uebersieht
       studyMode: [null as StudyMode | null, Validators.required],
       email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN)]],
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
+      password: ['', PASSWORD_VALIDATORS],
       passwordRepeat: ['', Validators.required],
     },
     { validators: passwordsMatch }

@@ -55,10 +55,10 @@ describe('AcceptInvitation', () => {
   });
 
   it.each([
-    ['', '', 'Bitte wählen Sie ein Passwort.'],
+    ['', '', 'Bitte ein Passwort eingeben.'],
     ['kurz', 'kurz', 'Mindestens 8 Zeichen.'],
     ['a'.repeat(65), 'a'.repeat(65), 'Höchstens 64 Zeichen.'],
-    ['geheim123', '', 'Bitte wiederholen Sie Ihr Passwort.'],
+    ['geheim123', '', 'Bitte das Passwort wiederholen.'],
     ['geheim123', 'geheim124', 'Die Passwörter stimmen nicht überein.'],
   ])('sollte ungueltige Eingaben (%#) nicht senden und den Fehler zeigen', (password, repeat, message) => {
     open();

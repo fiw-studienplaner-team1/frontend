@@ -3,11 +3,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth/auth-service';
 import { AuthLayout } from '../../shared/auth-layout/auth-layout';
-import { passwordsMatch } from '../../shared/form-validators/form-validators';
+import { PASSWORD_VALIDATORS, passwordsMatch } from '../../shared/form-validators/form-validators';
+import { PasswordFields } from '../../shared/password-fields/password-fields';
 
 // form = Passwort eingeben, alles andere ist ein Ergebnis ohne Formular
 type InvitationStatus = 'form' | 'success' | 'expired' | 'used' | 'invalid';
@@ -22,8 +22,8 @@ type InvitationStatus = 'form' | 'success' | 'expired' | 'used' | 'invalid';
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     AuthLayout,
+    PasswordFields,
   ],
   templateUrl: './accept-invitation.html',
   styleUrl: './accept-invitation.css',
@@ -39,7 +39,7 @@ export class AcceptInvitation {
 
   form = this.fb.group(
     {
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(64)]],
+      password: ['', PASSWORD_VALIDATORS],
       passwordRepeat: ['', Validators.required],
     },
     { validators: passwordsMatch },

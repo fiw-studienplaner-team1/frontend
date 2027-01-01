@@ -102,33 +102,10 @@
         }
       </mat-form-field>
 
-      <mat-form-field>
-        <mat-label>Passwort</mat-label>
-        <input matInput type="password" formControlName="password" autocomplete="new-password" />
-        @if (registerForm.controls.password.hasError('required')) {
-          <mat-error>Bitte wähle ein Passwort.</mat-error>
-        } @else if (registerForm.controls.password.hasError('minlength')) {
-          <mat-error>Mindestens 8 Zeichen.</mat-error>
-        } @else if (registerForm.controls.password.hasError('maxlength')) {
-          <mat-error>Höchstens 64 Zeichen.</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Passwort wiederholen</mat-label>
-        <input
-          matInput
-          type="password"
-          formControlName="passwordRepeat"
-          autocomplete="new-password"
-        />
-        <mat-error>Bitte wiederhole dein Passwort.</mat-error>
-      </mat-form-field>
-
-      <!-- Gilt fuer das ganze Formular (nicht fuer ein einzelnes Feld) -->
-      @if (registerForm.hasError('mismatch') && registerForm.controls.passwordRepeat.touched) {
-        <mat-error>Die Passwörter stimmen nicht überein.</mat-error>
-      }
+      <app-password-fields
+        [password]="registerForm.controls.password"
+        [passwordRepeat]="registerForm.controls.passwordRepeat"
+      />
 
       <!-- Fehlermeldung vom Backend, z. B. E-Mail schon registriert -->
       @if (error()) {

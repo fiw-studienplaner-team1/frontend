@@ -6,29 +6,11 @@
       <p>Willkommen bei planIT FIW! Legen Sie ein Passwort fest, um Ihr Konto zu aktivieren.</p>
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <mat-form-field>
-          <mat-label>Passwort</mat-label>
-          <input matInput type="password" formControlName="password" autocomplete="new-password" />
-          <mat-hint>8 bis 64 Zeichen</mat-hint>
-          @if (form.controls.password.hasError('required')) {
-            <mat-error>Bitte wählen Sie ein Passwort.</mat-error>
-          } @else if (form.controls.password.hasError('minlength')) {
-            <mat-error>Mindestens 8 Zeichen.</mat-error>
-          } @else if (form.controls.password.hasError('maxlength')) {
-            <mat-error>Höchstens 64 Zeichen.</mat-error>
-          }
-        </mat-form-field>
+        <app-password-fields
+          [password]="form.controls.password"
+          [passwordRepeat]="form.controls.passwordRepeat"
+        />
 
-        <mat-form-field>
-          <mat-label>Passwort wiederholen</mat-label>
-          <input matInput type="password" formControlName="passwordRepeat" autocomplete="new-password" />
-          <mat-error>Bitte wiederholen Sie Ihr Passwort.</mat-error>
-        </mat-form-field>
-
-        <!-- Gilt fuer das ganze Formular (nicht fuer ein einzelnes Feld) -->
-        @if (form.hasError('mismatch') && form.controls.passwordRepeat.touched) {
-          <mat-error role="alert">Die Passwörter stimmen nicht überein.</mat-error>
-        }
         @if (error()) {
           <mat-error role="alert">{{ error() }}</mat-error>
         }
