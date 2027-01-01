@@ -1,4 +1,4 @@
-<div class="pi-content">
+<div class="pi-content list-page">
   <!-- Container 1: Banner -->
   <app-page-banner eyebrow="Deine Prüfungen" heading="Prüfungsversuche"
     subtitle="Deine Prüfungsversuche im Überblick" [info]="attemptsInfo()" />
@@ -14,90 +14,59 @@
   }
 
   <!-- Container 2: Module -->
-  <mat-card appearance="outlined" class="modules" role="region" aria-label="Module">
-    @if (status() === 'loading') {
-      <p class="hint">Module werden geladen …</p>
-    } @else if (status() === 'error') {
-      <p class="hint">Die Module konnten nicht geladen werden. Bitte versuche es später erneut.</p>
-    } @else {
-      <!-- Kopf der Liste: auf dem Handy beim Runterscrollen ausgeblendet (siehe onListScroll).
-           Mit der Tastatur bleibt er erreichbar: Bekommt etwas darin den Fokus, erscheint er wieder. -->
-      <div #head class="list-head" [class.list-head--hidden]="headHidden()" (focusin)="headHidden.set(false)">
-        <div class="list-head-content">
-          <div class="modules-header">
-            <button mat-button type="button" class="reset" [disabled]="!hasActiveFilter()" disabledInteractive
-              (click)="resetFilters()">Alle Filter zurücksetzen</button>
-          </div>
-          <div class="filters">
-            <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
-              <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
-              <input matInput type="search" placeholder="Name, Nummer oder Kürzel"
-                aria-label="Modul suchen nach Name, Nummer oder Kürzel"
-                [value]="search()" (input)="onSearch($event)" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
-              <mat-select id="show-filter" aria-label="Anzeigen" panelClass="filter-panel" panelWidth=""
-                [(value)]="showFilter">
-                @for (option of showOptions; track option.value) {
-                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-        </div>
-      </div>
+  <app-filter-list label="Module" [status]="status()" [(search)]="search" searchPlaceholder="Name, Nummer oder Kürzel"
+    searchLabel="Modul suchen nach Name, Nummer oder Kürzel" [hasActiveFilter]="hasActiveFilter()"
+    (resetFilters)="resetFilters()">
+    <app-filter-select filter selectId="show-filter" label="Anzeigen" [options]="showOptions" [(value)]="showFilter" />
 
-      <div #list class="module-list" (scroll)="onListScroll(list, head)">
-        <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
-        <ul class="pi-list">
-          @for (tile of filteredTiles(); track tile.module.id) {
-            <li class="tile">
-              <div class="module">
-                <span class="pi-mod-code">{{ tile.module.moduleNumber }}</span>
-                <div>
-                  <h3>{{ tile.displayName }}</h3>
-                </div>
-              </div>
-              <div class="state">
-                <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
-                <div class="status">
-                  <!-- Ein Punkt pro Versuch, darunter die Note oder ✓ / ✗. Screenreader lesen stattdessen den Text -->
-                  <span class="dots" role="img" [attr.aria-label]="tile.usageText">
-                    @for (dot of tile.dots; track $index) {
-                      <span class="attempt">
-                        <span class="dot" [class]="'dot-' + dot.style"></span>
-                        @if (dot.label) {
-                          <span class="label">{{ dot.label }}</span>
-                        }
-                      </span>
+    <div class="tile column-titles" aria-hidden="true"><span>Modul</span><span>Status</span></div>
+    <ul class="pi-list">
+      @for (tile of filteredTiles(); track tile.module.id) {
+        <li class="tile">
+          <div class="module">
+            <span class="pi-mod-code">{{ tile.module.moduleNumber }}</span>
+            <div>
+              <h3>{{ tile.displayName }}</h3>
+            </div>
+          </div>
+          <div class="state">
+            <!-- Stand immer mit Icon und Text, nie nur ueber die Farbe -->
+            <div class="status">
+              <!-- Ein Punkt pro Versuch, darunter die Note oder ✓ / ✗. Screenreader lesen stattdessen den Text -->
+              <span class="dots" role="img" [attr.aria-label]="tile.usageText">
+                @for (dot of tile.dots; track $index) {
+                  <span class="attempt">
+                    <span class="dot" [class]="'dot-' + dot.style"></span>
+                    @if (dot.label) {
+                      <span class="label">{{ dot.label }}</span>
                     }
                   </span>
-                  <mat-chip disableRipple [class]="'chip-' + tile.chip.style">
-                    <mat-icon matChipAvatar fontSet="material-symbols-outlined">{{ tile.chip.icon }}</mat-icon>
-                    {{ tile.chip.text }}
-                  </mat-chip>
-                </div>
-                <!-- Ein Button: ohne Versuche "Eintragen", nach einem Fehlversuch "Noch einen Versuch eintragen",
-                     sonst "Bearbeiten". Die letzten beiden oeffnen denselben Dialog. -->
-                @if (tile.attempts.length > 0) {
-                  <button mat-stroked-button type="button" (click)="editAttempts(tile)"
-                    [attr.aria-label]="(tile.canAddAttempt ? 'Noch einen Versuch eintragen für ' : 'Versuche bearbeiten von ') + tile.module.name">
-                    {{ tile.canAddAttempt ? 'Noch einen Versuch eintragen' : 'Bearbeiten' }}
-                  </button>
-                } @else {
-                  <button mat-flat-button type="button" (click)="addAttempt(tile.module)"
-                    [attr.aria-label]="'Versuch eintragen für ' + tile.module.name">
-                    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
-                    Eintragen
-                  </button>
                 }
-              </div>
-            </li>
-          } @empty {
-            <li class="hint">Keine Module gefunden.</li>
-          }
-        </ul>
-      </div>
-    }
-  </mat-card>
+              </span>
+              <mat-chip disableRipple [class]="'chip-' + tile.chip.style">
+                <mat-icon matChipAvatar fontSet="material-symbols-outlined">{{ tile.chip.icon }}</mat-icon>
+                {{ tile.chip.text }}
+              </mat-chip>
+            </div>
+            <!-- Ein Button: ohne Versuche "Eintragen", nach einem Fehlversuch "Noch einen Versuch eintragen",
+                 sonst "Bearbeiten". Die letzten beiden oeffnen denselben Dialog. -->
+            @if (tile.attempts.length > 0) {
+              <button mat-stroked-button type="button" (click)="editAttempts(tile)"
+                [attr.aria-label]="(tile.canAddAttempt ? 'Noch einen Versuch eintragen für ' : 'Versuche bearbeiten von ') + tile.module.name">
+                {{ tile.canAddAttempt ? 'Noch einen Versuch eintragen' : 'Bearbeiten' }}
+              </button>
+            } @else {
+              <button mat-flat-button type="button" (click)="addAttempt(tile.module)"
+                [attr.aria-label]="'Versuch eintragen für ' + tile.module.name">
+                <mat-icon fontSet="material-symbols-outlined">add</mat-icon>
+                Eintragen
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="hint">Keine Module gefunden.</li>
+      }
+    </ul>
+  </app-filter-list>
 </div>

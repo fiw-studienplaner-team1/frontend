@@ -1,0 +1,47 @@
+<mat-card appearance="outlined" class="card" role="region" [attr.aria-label]="label()">
+  @if (status() === 'loading') {
+    <p class="hint">{{ label() }} werden geladen …</p>
+  } @else if (status() === 'error') {
+    <p class="hint">Die {{ label() }} konnten nicht geladen werden. Bitte versuche es später erneut.</p>
+  } @else {
+    <!-- Kopf der Liste: auf dem Handy beim Runterscrollen ausgeblendet (siehe onListScroll).
+         Mit der Tastatur bleibt er erreichbar: Bekommt etwas darin den Fokus, erscheint er wieder. -->
+    <div #head class="list-head" [class.list-head--hidden]="headHidden()" (focusin)="headHidden.set(false)">
+      <div class="list-head-content">
+        @if (!showLabels()) {
+          <ng-container [ngTemplateOutlet]="toolbar" />
+        }
+        <div class="filters">
+          <div class="search">
+            @if (showLabels()) {
+              <span class="search-label" aria-hidden="true">Suchen</span>
+            }
+            <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+              <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
+              <input matInput type="search" [placeholder]="searchPlaceholder()" [attr.aria-label]="searchLabel()"
+                [value]="search()" (input)="onSearch($event)" />
+            </mat-form-field>
+          </div>
+          <ng-content select="[filter]" />
+        </div>
+        @if (showLabels()) {
+          <ng-container [ngTemplateOutlet]="toolbar" />
+        }
+      </div>
+    </div>
+
+    <div #list class="list" (scroll)="onListScroll(list, head)">
+      <ng-content />
+    </div>
+  }
+</mat-card>
+
+<ng-template #toolbar>
+  <div class="toolbar">
+    @if (countText(); as text) {
+      <p class="hint" role="status">{{ text }}</p>
+    }
+    <button mat-button type="button" class="reset" [class.reset--flush]="!countText()" [disabled]="!hasActiveFilter()"
+      disabledInteractive (click)="resetFilters.emit()">Alle Filter zurücksetzen</button>
+  </div>
+</ng-template>

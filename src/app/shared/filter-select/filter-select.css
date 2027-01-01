@@ -1,0 +1,66 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  width: 168px;
+}
+
+.label {
+  margin-bottom: 6px;
+  font-size: var(--pi-text-sm);
+  font-weight: 600;
+}
+
+.field {
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-container-text-size: var(--pi-text-md);
+  --mat-form-field-container-text-tracking: normal;
+  --mat-select-trigger-text-size: var(--pi-text-md);
+  --mat-select-trigger-text-tracking: normal;
+  --mat-select-trigger-text-weight: 600;
+  width: 100%;
+  border-radius: var(--pi-radius);
+  background: var(--pi-surface-muted);
+}
+
+/* Gruen gefuellt. Die aufgeklappte Auswahl (.filter-panel) steht in styles.css */
+.field--green {
+  --mat-form-field-outlined-outline-color: transparent;
+  --mat-form-field-outlined-hover-outline-color: transparent;
+  --mat-select-trigger-text-weight: 700;
+  --mat-select-enabled-trigger-text-color: var(--pi-green-ink);
+  --mat-select-enabled-arrow-color: var(--pi-green-ink);
+  --mat-select-focused-arrow-color: var(--pi-green-ink);
+  background: var(--pi-green);
+}
+
+/* Unter der Suche teilen sich die Filter die Zeile. Mindestens 140px, sonst wird der Text abgeschnitten */
+@media (max-width: 1200px) {
+  :host {
+    flex: 1 1 140px;
+    width: auto;
+  }
+}
+
+/* Handy: Felder mit Beschriftung passen zu dritt nebeneinander in eine Zeile */
+@media (max-width: 700px) {
+  :host(.labeled) {
+    flex-basis: 0;
+    min-width: 0;
+  }
+
+  :host(.labeled) .field {
+    --mat-select-trigger-text-size: var(--pi-text-sm);
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+/* Darunter scrollt die ganze Seite, dann lieber umbrechen als Text abschneiden */
+@media (max-width: 359px) {
+  :host(.labeled) {
+    flex-basis: 120px;
+  }
+}

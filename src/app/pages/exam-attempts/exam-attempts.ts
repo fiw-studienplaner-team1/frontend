@@ -1,12 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
@@ -27,6 +23,8 @@ import { ModuleApi } from '../../services/module-api';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
+import { FilterList } from '../../shared/filter-list/filter-list';
+import { FilterOption, FilterSelect } from '../../shared/filter-select/filter-select';
 import { PageBanner } from '../../shared/page-banner/page-banner';
 import {
   ExamAttemptDialogData,
@@ -83,12 +81,10 @@ interface ModuleTile {
   selector: 'app-exam-attempts',
   imports: [
     MatButtonModule,
-    MatCardModule,
     MatChipsModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatSelectModule,
+    FilterList,
+    FilterSelect,
     PageBanner,
   ],
   templateUrl: './exam-attempts.html',
@@ -117,12 +113,7 @@ export class ExamAttempts implements OnInit {
   search = signal('');
   showFilter = signal<ShowFilter>('ALL');
 
-  // Handy: Kopf der Liste (Suche und Filter) beim Runterscrollen ausblenden, beim Hochscrollen wieder zeigen.
-  // Wirkt nur dort, wo .list-head--hidden im CSS etwas aendert (schmale Bildschirme).
-  headHidden = signal(false);
-  private lastScrollTop = 0;
-
-  readonly showOptions: { value: ShowFilter; label: string }[] = [
+  readonly showOptions: FilterOption<ShowFilter>[] = [
     { value: 'ALL', label: 'Alle Module' },
     { value: 'RETRY', label: 'Wiederholung offen' },
     { value: 'CRITICAL', label: 'Letzter Versuch' },
@@ -153,31 +144,6 @@ export class ExamAttempts implements OnInit {
 
   ngOnInit(): void {
     this.loadModules();
-  }
-
-  onListScroll(list: HTMLElement, head: HTMLElement): void {
-    const top = list.scrollTop;
-    const maxTop = list.scrollHeight - list.clientHeight;
-    if (top <= 0) {
-      this.lastScrollTop = 0;
-      this.headHidden.set(false);
-      return;
-    }
-    const distance = top - this.lastScrollTop;
-    if (Math.abs(distance) < 10) return; // kleines Zittern des Fingers ignorieren
-    this.lastScrollTop = top;
-
-    if (distance > 0) {
-      // Ohne Kopf wird die Liste hoeher. Bei kurzen Listen gaebe es dann nichts mehr zu scrollen: Kopf bleibt da.
-      if (maxTop > head.offsetHeight) this.headHidden.set(true);
-    } else if (top < maxTop - 1) {
-      // Ganz unten rutscht die Liste beim Ausblenden von selbst zurueck, das ist kein Hochscrollen
-      this.headHidden.set(false);
-    }
-  }
-
-  onSearch(event: Event): void {
-    this.search.set((event.target as HTMLInputElement).value);
   }
 
   resetFilters(): void {

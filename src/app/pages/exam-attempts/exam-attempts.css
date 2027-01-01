@@ -3,65 +3,6 @@
   margin: 0;
 }
 
-.modules {
-  --mat-card-outlined-container-color: var(--pi-surface);
-  --mat-card-outlined-outline-color: var(--pi-border);
-  gap: 14px;
-  padding: var(--pi-space-6);
-}
-
-.list-head-content {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.modules-header {
-  display: flex;
-  align-items: center;
-  gap: var(--pi-space-3);
-}
-
-/* Text des Buttons buendig mit dem Suchfeld, der Button hat links eigenen Innenabstand */
-.reset {
-  margin-inline-start: calc(-1 * var(--mat-button-text-horizontal-padding, 12px));
-}
-
-/* Suche nimmt den Platz, den die Filter uebrig lassen */
-.filters {
-  display: flex;
-  gap: var(--pi-space-3);
-}
-
-/* Suche und Filter sind 44px hoch */
-.search,
-.filter {
-  --mat-form-field-container-height: 44px;
-  --mat-form-field-container-vertical-padding: 10px;
-  --mat-form-field-container-text-size: var(--pi-text-md);
-  --mat-form-field-container-text-tracking: normal;
-  border-radius: var(--pi-radius);
-}
-
-.search {
-  flex: 1;
-  background: var(--pi-surface-muted);
-}
-
-/* Filter sind gruen gefuellt. Die aufgeklappte Auswahl (.filter-panel) steht in styles.css */
-.filter {
-  --mat-form-field-outlined-outline-color: transparent;
-  --mat-form-field-outlined-hover-outline-color: transparent;
-  --mat-select-trigger-text-size: var(--pi-text-md);
-  --mat-select-trigger-text-tracking: normal;
-  --mat-select-trigger-text-weight: 700;
-  --mat-select-enabled-trigger-text-color: var(--pi-green-ink);
-  --mat-select-enabled-arrow-color: var(--pi-green-ink);
-  --mat-select-focused-arrow-color: var(--pi-green-ink);
-  width: 168px;
-  background: var(--pi-green);
-}
-
 /* Gleiche Spalten fuer die Ueberschriften und jede Kachel. Rechts mehr Platz fuer Punkte, Status und Button */
 .tile {
   display: grid;
@@ -191,34 +132,7 @@ mat-chip mat-icon {
   min-width: 112px;
 }
 
-/* Wird es neben der Navigation zu eng: Suche in der ersten Zeile, darunter die Filter */
-@media (max-width: 1200px) {
-  .filters {
-    flex-wrap: wrap;
-    gap: var(--pi-space-2);
-  }
-
-  .search {
-    flex-basis: 100%;
-  }
-
-  /* Mindestens 140px, sonst wird der Text abgeschnitten */
-  .filter {
-    flex: 1 1 140px;
-  }
-}
-
 @media (max-width: 700px) {
-  /* Schmalere Raender, damit mehr Platz fuer die Module bleibt */
-  .pi-content {
-    padding: var(--pi-space-2);
-    gap: var(--pi-space-2);
-  }
-
-  .modules {
-    padding: var(--pi-space-3);
-  }
-
   /* Auf dem Handy groessere Buttons, damit man sie gut trifft */
   .state button {
     --mat-button-filled-container-height: 44px;
@@ -241,45 +155,9 @@ mat-chip mat-icon {
   }
 }
 
-/* Sehr schmale Handys: ohne Einrueckung und doppelten Rand, sonst ragen Titel, Badge und Button heraus */
+/* Sehr schmale Handys: ohne Einrueckung, sonst ragen Titel, Badge und Button heraus */
 @media (max-width: 359px) {
-  .pi-content {
-    padding: 0;
-  }
-
   .state {
     padding-left: 0;
-  }
-}
-
-/* Nur die Liste der Module scrollt, Navigation und Banner bleiben stehen.
-   Auf sehr niedrigen (z. B. Handy quer) oder sehr schmalen Bildschirmen scrollt die ganze Seite,
-   sonst bliebe kaum Platz fuer die Liste. */
-@media (min-height: 501px) and (min-width: 360px) {
-  /* Fuellt genau den Platz unter dem Header (main in app-layout.css) */
-  .pi-content {
-    position: absolute;
-    inset: 0;
-  }
-
-  app-page-banner,
-  .pi-alert {
-    flex: none;
-  }
-
-  .modules {
-    min-height: 0;
-  }
-
-  .module-list {
-    overflow-y: auto;
-    padding-right: var(--pi-space-2);
-  }
-}
-
-/* Platz fuer die Navigation unten, gleicher Breakpoint wie in app-layout.css */
-@media (min-height: 501px) and (min-width: 360px) and (max-width: 599px) {
-  .pi-content {
-    bottom: var(--pi-bottom-nav-h);
   }
 }

@@ -1,0 +1,11 @@
+@if (showLabel()) {
+  <span class="label" aria-hidden="true">{{ label() }}</span>
+}
+<mat-form-field appearance="outline" class="field" [class.field--green]="!showLabel()" subscriptSizing="dynamic">
+  <mat-select [id]="selectId()" [aria-label]="label()" [panelClass]="showLabel() ? '' : 'filter-panel'" panelWidth=""
+    [(value)]="value">
+    @for (option of options(); track option.value) {
+      <mat-option [value]="option.value">{{ option.label }}</mat-option>
+    }
+  </mat-select>
+</mat-form-field>
