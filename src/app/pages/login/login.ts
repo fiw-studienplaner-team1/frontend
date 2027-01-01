@@ -17,6 +17,7 @@ import { MatRadioModule } from '@angular/material/radio';
 import { Observable } from 'rxjs';
 import { STUDY_MODE_LABELS, StudyMode } from '../../models/user';
 import { AuthService } from '../../services/auth/auth-service';
+import { AuthPage } from '../../shared/auth-page/auth-page';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
 // gleiche Pruefung wie im Backend TODO: ergaenzen wenn email-verifizierung implementiert wird
@@ -32,7 +33,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 // Login- und Registrierungsseite: zwei Formulare auf einer Seite, per Button umschaltbar
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatRadioModule, SemesterSelect],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatRadioModule, AuthPage, SemesterSelect],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

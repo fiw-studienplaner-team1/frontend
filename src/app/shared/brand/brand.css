@@ -1,0 +1,15 @@
+:host {
+  display: inline-block;
+  line-height: 1;
+}
+
+.accent {
+  color: var(--pi-green-text);
+}
+
+/* Steht kleiner unter "planIT" */
+.fiw {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.6em;
+}

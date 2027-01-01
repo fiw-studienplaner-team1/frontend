@@ -28,8 +28,8 @@ describe('Header', () => {
     const logo = (fixture.nativeElement as HTMLElement).querySelector('.header-brand')!;
 
     expect(logo.getAttribute('href')).toBe('/'); // '/' leitet jede Rolle auf ihre eigene Startseite (startPageGuard)
-    expect(logo.getAttribute('aria-label')).toBe('planIT, zur Startseite');
-    expect(logo.textContent).toBe('planIT');
+    expect(logo.getAttribute('aria-label')).toBe('planIT FIW, zur Startseite');
+    expect(logo.textContent!.trim()).toBe('planIT FIW');
   });
 
   it('sollte ueber das Personen-Symbol zu Mein Profil fuehren', () => {
