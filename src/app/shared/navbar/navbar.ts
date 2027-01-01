@@ -14,7 +14,7 @@ import { MENU_SECTIONS } from './menu-sections';
 export class Navbar {
   private readonly currentUser = inject(CurrentUser);
 
-  // Abschnitte der eigenen Rollen. Gemeinsame Menuepunkte stehen nur im ersten Abschnitt.
+  // Abschnitte der eigenen Rollen. Gemeinsame Menuepunkte stehen nur im ersten Abschnitt, leere Abschnitte fallen weg.
   protected readonly sections = computed(() => {
     const roles = this.currentUser.user()?.roles ?? [];
     const shownRoutes = new Set<string>();
@@ -23,6 +23,6 @@ export class Navbar {
       const items = section.items.filter((item) => !shownRoutes.has(item.route));
       items.forEach((item) => shownRoutes.add(item.route));
       return { ...section, items };
-    });
+    }).filter((section) => section.items.length > 0);
   });
 }

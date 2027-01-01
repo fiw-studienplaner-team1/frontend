@@ -32,14 +32,18 @@ export const MENU_SECTIONS: MenuSection[] = [
     title: 'Lehre',
     items: [{ label: 'Statistiken', route: '/statistics', icon: 'bar_chart' }, MODULE_PLANNER, ALL_MODULES],
   },
+  // Admins ohne die Rolle Lehrende: gleiche Aufteilung, aber ohne Statistiken (die Seite ist nur fuer Lehrende)
+  {
+    role: 'ADMIN',
+    title: 'Lehre',
+    items: [MODULE_PLANNER, ALL_MODULES],
+  },
   {
     role: 'ADMIN',
     title: 'Verwaltung',
     items: [
       { label: 'Module verwalten', route: '/manage-modules', icon: 'edit_note' },
       { label: 'Benutzer & Rollen', route: '/manage-users', icon: 'group' },
-      MODULE_PLANNER,
-      ALL_MODULES,
     ],
   },
 ];

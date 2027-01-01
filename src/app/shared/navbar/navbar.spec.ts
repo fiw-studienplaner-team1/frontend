@@ -58,8 +58,11 @@ describe('Navbar', () => {
     expect(fixture.nativeElement.textContent).toContain('Statistiken');
   });
 
-  it('sollte fuer Admins den Abschnitt Verwaltung zeigen', async () => {
-    expect(await menuFor('ADMIN')).toEqual({ Verwaltung: ['/manage-modules', '/manage-users', '/module-planner', '/module'] });
+  it('sollte fuer Admins die Abschnitte Lehre und Verwaltung zeigen', async () => {
+    expect(await menuFor('ADMIN')).toEqual({
+      Lehre: ['/module-planner', '/module'],
+      Verwaltung: ['/manage-modules', '/manage-users'],
+    });
     expect(fixture.nativeElement.textContent).toContain('Module verwalten');
     expect(fixture.nativeElement.textContent).toContain('Benutzer & Rollen');
   });
@@ -67,6 +70,13 @@ describe('Navbar', () => {
   it('sollte bei zwei Rollen beide Abschnitte und gemeinsame Menuepunkte nur einmal zeigen', async () => {
     expect(await menuFor('LECTURER', 'ADMIN')).toEqual({
       Lehre: ['/statistics', '/module-planner', '/module'],
+      Verwaltung: ['/manage-modules', '/manage-users'],
+    });
+  });
+
+  it('sollte leere Abschnitte weglassen', async () => {
+    expect(await menuFor('STUDENT', 'ADMIN')).toEqual({
+      Studium: ['/home', '/module-planner', '/module', '/exam-attempts'],
       Verwaltung: ['/manage-modules', '/manage-users'],
     });
   });
