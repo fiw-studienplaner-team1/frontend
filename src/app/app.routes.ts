@@ -15,6 +15,12 @@ export const routes: Routes = [
     canActivate: [guestGuard],
   },
 
+  // Ziel des Links aus der Bestaetigungs-Mail: ohne Navbar und ohne Guard, weil man noch nicht eingeloggt sein kann
+  {
+    path: 'verify-email',
+    loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmail),
+  },
+
   // Alle anderen Seiten liegen im Layout (Navbar bleibt stehen, nur der Inhalt wechselt)
   // und sind nur mit gueltiger Sitzung erreichbar
   {

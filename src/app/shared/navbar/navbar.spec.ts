@@ -42,7 +42,7 @@ describe('Navbar', () => {
     const logo = (fixture.nativeElement as HTMLElement).querySelector('.menu-brand')!;
 
     expect(logo.getAttribute('href')).toBe('/'); // '/' leitet jede Rolle auf ihre eigene Startseite (startPageGuard)
-    expect(logo.getAttribute('aria-label')).toBe('planIT, zur Startseite');
+    expect(logo.getAttribute('aria-label')).toBe('planIT FIW, zur Startseite');
   });
 
   it('sollte fuer Studentinnen den Abschnitt Studium zeigen', async () => {

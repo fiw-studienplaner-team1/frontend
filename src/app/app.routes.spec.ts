@@ -4,6 +4,7 @@ import { ManageModules } from './pages/manage-modules/manage-modules';
 import { NoAccess } from './pages/no-access/no-access';
 import { Profile } from './pages/profile/profile';
 import { Statistics } from './pages/statistics/statistics';
+import { VerifyEmail } from './pages/verify-email/verify-email';
 import { startPageGuard } from './services/auth/start-page-guard';
 
 describe('App routes', () => {
@@ -13,6 +14,13 @@ describe('App routes', () => {
     expect(login).toBeTruthy();
     expect(login?.loadComponent).toBeTruthy();
     expect(login?.canActivate).toBeTruthy(); // guestGuard
+  });
+
+  it('sollte die Bestaetigungsseite ohne Login erreichbar machen', async () => {
+    const verifyEmail = routes.find((route) => route.path === 'verify-email');
+
+    expect(await verifyEmail?.loadComponent?.()).toBe(VerifyEmail);
+    expect(verifyEmail?.canActivate).toBeUndefined();
   });
 
   it('sollte geschuetzte Seiten unter dem Layout buendeln', () => {

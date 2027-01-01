@@ -13,14 +13,13 @@ import { ExamAttemptApi } from '../../services/exam-attempt-api';
 import { ModuleExamOverview } from '../../models/exam-attempt';
 import { EnrollButton } from '../../shared/enroll-button/enroll-button';
 import { BackButton } from '../../shared/back-button/back-button';
-import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 
 @Component({
   selector: 'app-module-detail',
   templateUrl: './module-detail.html',
   styleUrl: './module-detail.css',
-  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, BackButton, RouterLink, MatButtonModule, MatChipsModule]
+  imports: [ModulePrerequisites, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle, EnrollButton, BackButton, RouterLink, MatChipsModule]
 })
 export class ModuleDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);

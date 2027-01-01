@@ -1,0 +1,16 @@
+/* Seite füllt den Bildschirm und zentriert den Inhalt */
+.auth-layout {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 1.5rem;
+}

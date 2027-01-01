@@ -7,7 +7,7 @@
   border-bottom: 1px solid #ccc; /* Platzhalterfarbe */
 }
 
-/* Logo wie in der Navbar ("plan" dunkel, "IT" gruen), als Link zur Startseite */
+/* Logo (shared/brand) wie in der Navbar, als Link zur Startseite */
 .header-brand {
   display: none; /* Desktop: ausgeblendet */
   font-size: 22px;
@@ -18,10 +18,6 @@
 
 .header-brand:hover {
   color: var(--pi-ink);
-}
-
-.header-brand-accent {
-  color: var(--pi-green-text);
 }
 
 .header-actions {

@@ -17,9 +17,11 @@ import { MatRadioModule } from '@angular/material/radio';
 import { Observable } from 'rxjs';
 import { STUDY_MODE_LABELS, StudyMode } from '../../models/user';
 import { AuthService } from '../../services/auth/auth-service';
+import { AuthLayout } from '../../shared/auth-layout/auth-layout';
+import { ResendVerification } from '../../shared/resend-verification/resend-verification';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
  
-// gleiche Pruefung wie im Backend TODO: ergaenzen wenn email-verifizierung implementiert wird
+// gleiche Pruefung wie im Backend
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  
 // Formular-weite Pruefung: beide Passwoerter muessen gleich sein
@@ -29,10 +31,20 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
     : { mismatch: true };
 }
  
-// Login- und Registrierungsseite: zwei Formulare auf einer Seite, per Button umschaltbar
+// Login- und Registrierungsseite: zwei Formulare auf einer Seite, per Button umschaltbar.
+// Nach der Registrierung steht dort stattdessen der Hinweis, das Postfach zu pruefen.
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatRadioModule, SemesterSelect],
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatRadioModule,
+    AuthLayout,
+    ResendVerification,
+    SemesterSelect,
+  ],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -42,12 +54,14 @@ export class Login {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly snackBar = inject(MatSnackBar);
  
-  // Welches Formular gerade sichtbar ist
-  mode = signal<'login' | 'register'>('login');
+  // Was gerade sichtbar ist: eines der Formulare oder nach der Registrierung "Prüfe dein Postfach"
+  mode = signal<'login' | 'register' | 'check-email'>('login');
   // true, solange eine Anfrage ans Backend laeuft (sperrt den Button)
   loading = signal(false);
   // Fehlermeldung unter dem Formular (z. B. "Ungueltige Zugangsdaten.")
   error = signal<string | null>(null);
+  // Adresse, die noch bestaetigt werden muss (nach der Registrierung oder einem abgelehnten Login)
+  unverifiedEmail = signal<string | null>(null);
 
   // Beschriftungen der Studienformen, damit das Template sie anzeigen kann
   readonly studyModeLabels = STUDY_MODE_LABELS;
@@ -70,10 +84,11 @@ export class Login {
     { validators: passwordsMatch }
   );
  
-  // Wechselt zwischen Login und Registrierung und blendet alte Fehler aus
-  switchMode(mode: 'login' | 'register'): void {
+  // Wechselt die Ansicht und blendet alte Meldungen aus
+  switchMode(mode: 'login' | 'register' | 'check-email'): void {
     this.mode.set(mode);
     this.error.set(null);
+    this.unverifiedEmail.set(null);
   }
  
   // Klick auf "Anmelden": erst Eingaben pruefen, dann ans Backend senden
@@ -82,7 +97,11 @@ export class Login {
       this.loginForm.markAllAsTouched();
       return;
     }
-    this.send(this.auth.login(this.loginForm.getRawValue()), 'login');
+    const value = this.loginForm.getRawValue();
+    this.send(this.auth.login(value), 'login', value.email, () => {
+      this.snackBar.open('Du hast dich erfolgreich eingeloggt.', 'OK', SNACK_BAR_CONFIG);
+      this.router.navigate(['/']); // die Startseite haengt von der Rolle ab
+    });
   }
  
   // Klick auf "Registrieren": erst Eingaben pruefen, dann ans Backend senden
@@ -102,33 +121,46 @@ export class Login {
         password: value.password,
         passwordRepeat: value.passwordRepeat,
       }),
-      'register'
+      'register',
+      value.email,
+      () => this.showCheckEmail(value.email)
     );
   }
  
-  // Schickt die Anfrage ab: bei Erfolg Meldung zeigen und zur Startseite, bei Fehler eine Meldung anzeigen
-  private send(request: Observable<unknown>, mode: 'login' | 'register'): void {
+  // Schickt die Anfrage ab: bei Erfolg geht es mit onSuccess weiter, bei Fehler eine Meldung anzeigen
+  private send(
+    request: Observable<unknown>,
+    mode: 'login' | 'register',
+    email: string,
+    onSuccess: () => void
+  ): void {
     this.loading.set(true);
     this.error.set(null);
+    this.unverifiedEmail.set(null);
     request.subscribe({
       next: () => {
-        this.showSuccess(mode);
-        this.router.navigate(['/']); // die Startseite haengt von der Rolle ab
+        this.loading.set(false);
+        onSuccess();
       },
       error: (error: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(this.toMessage(error, mode));
+        // 403 beim Login: Passwort stimmt, aber die E-Mail-Adresse ist noch nicht bestaetigt
+        if (mode === 'login' && error.status === 403) {
+          this.unverifiedEmail.set(email);
+        }
       },
     });
   }
 
-  // Zeigt kurz (3 Sekunden) eine Erfolgsmeldung als Pop-up am oberen Rand
-  private showSuccess(mode: 'login' | 'register'): void {
-    const message =
-      mode === 'register'
-        ? 'Du hast dich erfolgreich registriert und bist nun eingeloggt.'
-        : 'Du hast dich erfolgreich eingeloggt.';
-    this.snackBar.open(message, 'OK', SNACK_BAR_CONFIG);
+  // Nach der Registrierung: Hinweis zeigen, Passwoerter aus dem Formular loeschen, Adresse fuer den Login uebernehmen
+  private showCheckEmail(email: string): void {
+    this.registerForm.reset();
+    this.loginForm.reset({ email });
+    this.switchMode('check-email');
+    // Reihenfolge wichtig: switchMode() setzt unverifiedEmail auf null zurueck. Andersherum fehlt die Adresse
+    // im Hinweis, und "E-Mail erneut senden" schickt null ans Backend.
+    this.unverifiedEmail.set(email);
   }
   
   // Uebersetzt den Statuscode des Backends in eine lesbare Meldung
@@ -138,6 +170,9 @@ export class Login {
     }
     if (error.status === 401) {
       return 'Ungültige Zugangsdaten.';
+    }
+    if (mode === 'login' && error.status === 403) {
+      return 'Deine E-Mail-Adresse ist noch nicht bestätigt. Bitte klicke auf den Link in der E-Mail, die wir dir geschickt haben.';
     }
     if (error.status === 409) {
       return 'Mit dieser E-Mail existiert bereits ein Konto. Bitte melde dich an.';

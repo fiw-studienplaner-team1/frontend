@@ -28,10 +28,6 @@
   color: var(--pi-ink);
 }
 
-.menu-brand-accent {
-  color: var(--pi-green-text);
-}
-
 /* Abschnittstitel ueber den Links */
 .menu-section {
   margin: 1.5rem 0 0.5rem 0.75rem;

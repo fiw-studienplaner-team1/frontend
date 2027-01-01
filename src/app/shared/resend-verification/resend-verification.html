@@ -1,0 +1,13 @@
+<!-- Bewusst "Falls": Das Backend verraet nicht, ob es zu einer Adresse ein Konto gibt -->
+@if (sent()) {
+  <p role="status">
+    Falls dein Konto noch nicht bestätigt ist, bekommst du gleich eine neue E-Mail. Der alte Link gilt dann nicht mehr.
+  </p>
+}
+<!-- type="button", damit der Klick nicht das Login-Formular abschickt -->
+<button mat-stroked-button type="button" [disabled]="sending() || secondsLeft() > 0" (click)="resend()">
+  E-Mail erneut senden
+  @if (secondsLeft() > 0) {
+    (in {{ secondsLeft() }} s)
+  }
+</button>

@@ -1,16 +1,3 @@
-/* Seite füllt den Bildschirm und zentriert den Inhalt */
-.auth-page {
-  box-sizing: border-box;
-  min-height: 100dvh;
-  max-width: 24rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-}
-
 /* Felder untereinander, Text linksbündig */
 form {
   display: flex;
@@ -35,4 +22,14 @@ form {
 
 button[type='submit'] {
   margin-top: 1rem;
+}
+
+/* "E-Mail erneut senden" unter der Fehlermeldung */
+.resend {
+  margin-top: 1rem;
+}
+
+/* Lange Adressen umbrechen, sonst ragen sie am Handy aus der Seite */
+.address {
+  overflow-wrap: anywhere;
 }

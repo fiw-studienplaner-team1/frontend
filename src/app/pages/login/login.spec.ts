@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
-import { Observable, of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Login } from './login';
 import { AuthService } from '../../services/auth/auth-service';
@@ -17,7 +18,7 @@ describe('Login', () => {
   } = {
     logoutReason: () => null,
     login: () => of({ token: 'token' }),
-    register: () => of({ token: 'token' }),
+    register: () => of(undefined),
   };
 
   beforeEach(async () => {
@@ -75,10 +76,10 @@ describe('Login', () => {
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('sollte nach erfolgreicher Registrierung die passende Meldung zeigen', () => {
-    authMock.register = () => of({ token: 'token' });
-    const snackBar = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  it('sollte nach der Registrierung auf das Postfach hinweisen statt einzuloggen', () => {
+    authMock.register = () => of(undefined);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.switchMode('register');
     component.registerForm.setValue({
       username: 'Test Studentin',
       semester: { label: 'WiSe 2025/26', cycle: 'WISE', year: 2025 },
@@ -90,15 +91,37 @@ describe('Login', () => {
 
     component.onRegister();
 
-    expect(snackBar).toHaveBeenCalledWith(
-      'Du hast dich erfolgreich registriert und bist nun eingeloggt.',
-      'OK',
-      SNACK_BAR_CONFIG,
-    );
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Prüfe dein Postfach');
+    expect(page.textContent).toContain('neu@studyplanner.de');
+    expect(page.querySelector<HTMLButtonElement>('app-resend-verification button')!.disabled).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.registerForm.value.password).toBe('');
+
+    // Zurueck zum Login: Adresse ist schon eingetragen
+    component.switchMode('login');
+    expect(component.loginForm.value.email).toBe('neu@studyplanner.de');
+  });
+
+  it.each([
+    [403, 'noch nicht bestätigt', true],
+    [401, 'Ungültige Zugangsdaten.', false],
+  ])('sollte bei Status %i den Grund zeigen und erneutes Senden nur bei 403 anbieten', (status, text, canResend) => {
+    authMock.login = () => throwError(() => new HttpErrorResponse({ status }));
+    component.loginForm.setValue({ email: 'neu@studyplanner.de', password: 'student123' });
+
+    component.onLogin();
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain(text);
+    expect(page.querySelector('app-resend-verification') !== null).toBe(canResend);
   });
 
   it('sollte ohne Studienform nicht registrieren und die Fehlermeldung zeigen', () => {
-    const register = vi.fn(() => of({ token: 'token' }));
+    const register = vi.fn(() => of(undefined));
     authMock.register = register;
     component.switchMode('register');
     component.registerForm.patchValue({
@@ -118,7 +141,7 @@ describe('Login', () => {
   });
 
   it('sollte die gewaehlte Studienform mitschicken', () => {
-    const register = vi.fn(() => of({ token: 'token' }));
+    const register = vi.fn(() => of(undefined));
     authMock.register = register;
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     component.registerForm.setValue({

@@ -1,0 +1,33 @@
+<app-auth-layout>
+  <h2>E-Mail-Adresse bestätigen</h2>
+
+  @switch (status()) {
+    @case ('loading') {
+      <div role="status">
+        <p>Dein Link wird geprüft …</p>
+        <mat-progress-spinner mode="indeterminate" diameter="40" style="margin: 0 auto" aria-hidden="true" />
+      </div>
+    }
+    @case ('success') {
+      <p role="status">Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.</p>
+    }
+    @case ('used') {
+      <p role="status">Dieser Link wurde schon benutzt. Deine E-Mail-Adresse ist bereits bestätigt, du kannst dich anmelden.</p>
+    }
+    @case ('expired') {
+      <p role="alert">Dieser Link ist abgelaufen. Melde dich an, dann kannst du dir eine neue E-Mail schicken lassen.</p>
+    }
+    @case ('invalid') {
+      <p role="alert">
+        Dieser Link ist ungültig. Falls du mehrere E-Mails bekommen hast, nimm den Link aus der neuesten.
+        Sonst melde dich an, dann kannst du dir eine neue schicken lassen.
+      </p>
+    }
+    @case ('error') {
+      <p role="alert">Deine E-Mail-Adresse konnte gerade nicht bestätigt werden. Bitte versuche es später noch einmal.</p>
+      <p><button mat-flat-button type="button" (click)="verify()">Erneut versuchen</button></p>
+    }
+  }
+
+  <p><a mat-stroked-button routerLink="/login">Zum Login</a></p>
+</app-auth-layout>

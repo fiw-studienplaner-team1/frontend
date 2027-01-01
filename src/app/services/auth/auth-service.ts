@@ -68,10 +68,21 @@ export class AuthService {
       .pipe(tap((response) => this.saveSession(response.token)));
   }
 
-  register(request: RegisterRequest): Observable<AuthResponse> {
+  // Legt nur das Konto an. Eingeloggt ist man erst nach der Bestaetigung der E-Mail-Adresse und dem Login.
+  register(request: RegisterRequest): Observable<void> {
     return this.http
-      .post<AuthResponse>(`${API_URL}/auth/register`, request)
-      .pipe(tap((response) => this.saveSession(response.token)));
+      .post<void>(`${API_URL}/auth/register`, request)
+      .pipe(tap(() => this.logoutReason.set(null))); // sonst stuende "Du wurdest abgemeldet" ueber dem Hinweis
+  }
+
+  // Schickt das Token aus dem Link der Bestaetigungs-Mail ans Backend
+  verifyEmail(token: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/verify-email`, { token });
+  }
+
+  // Fordert eine neue Bestaetigungs-Mail an, der alte Link gilt danach nicht mehr
+  resendVerification(email: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/resend-verification`, { email });
   }
 
   // Logout: Token loeschen, Timer stoppen, LogoutReason setzen, Login-Seite aufrufen
@@ -108,7 +119,7 @@ export class AuthService {
     return true;
   }
 
-  private saveSession(token: string): void { // Token speichern, Timer starten, LogoutReason zuruecksetzen (Login, Register)
+  private saveSession(token: string): void { // Token speichern, Timer starten, LogoutReason zuruecksetzen
     this.token.set(token);
     this.logoutReason.set(null);
     localStorage.setItem('token', token);

@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../services/auth/auth-service';
+import { Brand } from '../brand/brand';
 
 // Kopfzeile ueber dem Seiteninhalt: Logo (nur mobil), Profil und Abmelden
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, Brand],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
