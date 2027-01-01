@@ -158,6 +158,8 @@ export class Login {
     this.registerForm.reset();
     this.loginForm.reset({ email });
     this.switchMode('check-email');
+    // Reihenfolge wichtig: switchMode() setzt unverifiedEmail auf null zurueck. Andersherum fehlt die Adresse
+    // im Hinweis, und "E-Mail erneut senden" schickt null ans Backend.
     this.unverifiedEmail.set(email);
   }
   
