@@ -2,13 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
-import {
-  AbstractControl,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-  FormBuilder,
-} from '@angular/forms';
+import { ReactiveFormsModule, Validators, FormBuilder } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,18 +12,13 @@ import { Observable } from 'rxjs';
 import { STUDY_MODE_LABELS, StudyMode } from '../../models/user';
 import { AuthService } from '../../services/auth/auth-service';
 import { AuthLayout } from '../../shared/auth-layout/auth-layout';
+import {
+  EMAIL_PATTERN,
+  NOT_BLANK_PATTERN,
+  passwordsMatch,
+} from '../../shared/form-validators/form-validators';
 import { ResendVerification } from '../../shared/resend-verification/resend-verification';
 import { SemesterSelect, SemesterOption } from '../../shared/semester-select/semester-select';
- 
-// gleiche Pruefung wie im Backend
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
- 
-// Formular-weite Pruefung: beide Passwoerter muessen gleich sein
-function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  return group.get('password')?.value === group.get('passwordRepeat')?.value
-    ? null
-    : { mismatch: true };
-}
  
 // Login- und Registrierungsseite: zwei Formulare auf einer Seite, per Button umschaltbar.
 // Nach der Registrierung steht dort stattdessen der Hinweis, das Postfach zu pruefen.
@@ -73,7 +62,7 @@ export class Login {
  
   registerForm = this.fb.group(
     {
-      username: ['', [Validators.required, Validators.pattern(/\S/)]],
+      username: ['', [Validators.required, Validators.pattern(NOT_BLANK_PATTERN)]],
       semester: [null as SemesterOption | null, Validators.required],
       // Bewusst nichts vorausgewaehlt, damit man die Studienform nicht uebersieht
       studyMode: [null as StudyMode | null, Validators.required],
