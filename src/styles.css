@@ -120,6 +120,9 @@ html {
 /* Tooltip mit Zeilenumbruechen (\n im Text), z. B. Voraussetzungen in der Semesterkachel.
    Tooltips liegen ausserhalb der Komponente, deshalb hier. */
 .multiline-tooltip .mdc-tooltip__surface {
+  /* Breiter als der Standard (200px), damit lange Zeilen seltener umbrechen; auf dem Handy nie breiter als der Bildschirm */
+  max-width: min(400px, calc(100vw - 32px));
+  max-height: 80vh; /* Standard sind 40vh, laengere Texte werden sonst abgeschnitten */
   white-space: pre-line;
   text-align: left;
 }

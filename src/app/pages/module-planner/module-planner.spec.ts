@@ -1510,7 +1510,7 @@ describe('ModulePlanner', () => {
 
       expect(prerequisitesApi.checkCalls).toEqual([[]]);
       expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'required', undefined]);
-      expect(cards(fixture)[1].prerequisiteStatus()?.tooltip).toBe('Datenbanken – notwendig: Programmierung 1');
+      expect(cards(fixture)[1].prerequisiteStatus()?.tooltip).toBe('Datenbanken\n• notwendig: Programmierung 1');
     });
 
     it('prueft nach dem Neuladen der Plaene erneut', async () => {

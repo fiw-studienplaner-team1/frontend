@@ -45,20 +45,24 @@ export type PrerequisiteStatus = 'ok' | 'recommended' | 'required';
 
 export interface PlanPrerequisiteStatus {
   status: PrerequisiteStatus;
-  tooltip: string; // je Modul mit offenen Voraussetzungen eine Zeile
+  tooltip: string; // je Modul mit offenen Voraussetzungen ein Absatz
 }
 
 // Fasst die Pruefergebnisse aller geprueften Belegungen eines Plans zusammen.
 // Offen ist dieselbe Auswahl wie im Warn-Dialog (getOpenPrerequisites), damit Icon und Dialog gleich urteilen.
 export function buildPlanPrerequisiteStatus(checks: (CheckedPrerequisites & { moduleName: string })[]): PlanPrerequisiteStatus {
-  const open = checks.map((check) => ({ moduleName: check.moduleName, ...getOpenPrerequisites(check) }));
-  const lines = open.flatMap(({ moduleName, required, recommended }) => [
-    ...(required.length > 0 ? [`${moduleName} – notwendig: ${itemTexts(required)}`] : []),
-    ...(recommended.length > 0 ? [`${moduleName} – empfohlen: ${itemTexts(recommended)}`] : []),
-  ]);
-  if (open.some((o) => o.required.length > 0)) return { status: 'required', tooltip: lines.join('\n') };
-  if (lines.length > 0) return { status: 'recommended', tooltip: lines.join('\n') };
-  return { status: 'ok', tooltip: 'Alle Voraussetzungen erfüllt' };
+  const open = checks
+    .map((check) => ({ moduleName: check.moduleName, ...getOpenPrerequisites(check) }))
+    .filter(({ required, recommended }) => required.length > 0 || recommended.length > 0);
+  if (open.length === 0) return { status: 'ok', tooltip: 'Alle Voraussetzungen erfüllt' };
+
+  const paragraphs = open.map(({ moduleName, required, recommended }) => [
+    moduleName,
+    ...(required.length > 0 ? [`• notwendig: ${itemTexts(required)}`] : []),
+    ...(recommended.length > 0 ? [`• empfohlen: ${itemTexts(recommended)}`] : []),
+  ].join('\n'));
+  const status = open.some(({ required }) => required.length > 0) ? 'required' : 'recommended';
+  return { status, tooltip: paragraphs.join('\n\n') };
 }
 
 // Module, die durch eine geplante Aenderung eine notwendige Voraussetzung verlieren (newlyBroken, entscheidet das Backend).

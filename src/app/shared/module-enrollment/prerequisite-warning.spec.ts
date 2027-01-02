@@ -189,17 +189,17 @@ describe('buildPlanPrerequisiteStatus', () => {
 
   it('ist "recommended", wenn nur empfohlene Voraussetzungen offen sind', () => {
     const checks = [{ moduleName: 'Mathe 3', ...ergebnis([modul('Mathe 1', 'EMPFOHLEN')]) }];
-    expect(buildPlanPrerequisiteStatus(checks)).toEqual({ status: 'recommended', tooltip: 'Mathe 3 – empfohlen: Mathe 1' });
+    expect(buildPlanPrerequisiteStatus(checks)).toEqual({ status: 'recommended', tooltip: 'Mathe 3\n• empfohlen: Mathe 1' });
   });
 
-  it('ist "required", sobald bei einem Modul eine notwendige Voraussetzung offen ist, mit einer Zeile je Modul und Art', () => {
+  it('ist "required", sobald bei einem Modul eine notwendige Voraussetzung offen ist, mit einem Absatz je Modul', () => {
     const checks = [
       { moduleName: 'Mathe 3', ...ergebnis([modul('Mathe 2', 'NOTWENDIG'), modul('Mathe 1', 'EMPFOHLEN')]) },
       { moduleName: 'Prog 2', ...ergebnis([modul('Prog 1', 'EMPFOHLEN')]) },
     ];
     expect(buildPlanPrerequisiteStatus(checks)).toEqual({
       status: 'required',
-      tooltip: 'Mathe 3 – notwendig: Mathe 2\nMathe 3 – empfohlen: Mathe 1\nProg 2 – empfohlen: Prog 1',
+      tooltip: 'Mathe 3\n• notwendig: Mathe 2\n• empfohlen: Mathe 1\n\nProg 2\n• empfohlen: Prog 1',
     });
   });
 });
