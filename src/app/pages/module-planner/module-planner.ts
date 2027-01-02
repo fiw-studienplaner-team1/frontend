@@ -21,7 +21,7 @@ import {CdkDragDrop, CdkDropListGroup} from '@angular/cdk/drag-drop';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SNACK_BAR_CONFIG } from '../../shared/snack-bar-config/snack-bar-config';
 import { HttpErrorResponse } from '@angular/common/http';
-import { concatMap, filter, forkJoin, from, map, Observable, of } from 'rxjs';
+import { catchError, concatMap, filter, forkJoin, from, map, Observable, of } from 'rxjs';
 import { ConfirmDialogItem, ConfirmDialogSection, ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { EnrollmentChanges, findBrokenPrerequisites } from './broken-prerequisites';
 import { ErrorSnackbar } from '../../shared/error-snackbar/error-snackbar';
@@ -96,7 +96,11 @@ prerequisiteChecks = rxResource({
       return plan.modules
         .filter((enrollment) => !enrollment.hasExamAttempt)
         .map((enrollment) => this.modulePrerequisitesApi.getCheckedPrerequisitesOfModule(enrollment.moduleId, planId)
-          .pipe(map((result): EnrollmentPrerequisiteCheck => ({ enrollment, result }))));
+          .pipe(
+            map((result): CheckOrFailure => ({ enrollment, result })),
+            // Fehler nur fuer diese Belegung merken, sonst bricht forkJoin alle Pruefungen ab
+            catchError(() => of<CheckOrFailure>({ enrollment, result: null })),
+          ));
     });
     // forkJoin([]) liefert keinen Wert, deshalb ohne Anfragen direkt eine leere Liste
     return checks.length > 0 ? forkJoin(checks) : of([]);
@@ -112,13 +116,13 @@ private readonly passedModuleIds = computed(() => {
 // Module, die durch eine geplante Aenderung eine notwendige Voraussetzung verlieren (Warnhinweis im Dialog davor).
 // Leer, wenn nichts betroffen ist.
 private brokenPrerequisites(changes: EnrollmentChanges): ConfirmDialogItem[] {
-  // Pruefergebnisse fuer die ECTS; fehlen sie (Pruefung laeuft noch), werden nur die Modul-Voraussetzungen geprueft
-  const checks = this.prerequisiteChecks.hasValue() ? this.prerequisiteChecks.value() : [];
+  // Pruefergebnisse fuer die ECTS; fehlen sie (Pruefung laeuft noch oder ist fehlgeschlagen), werden nur die Modul-Voraussetzungen geprueft
+  const checks = this.prerequisiteChecks.hasValue() ? this.prerequisiteChecks.value().filter(isSuccessful) : [];
   return findBrokenPrerequisites(this.semesterPlans(), this.prerequisiteEdges(), checks, changes, this.passedModuleIds());
 }
 
 // Stand der Voraussetzungen je Semesterplan (Icon in der Kachel).
-// Leer, solange geprueft wird oder wenn eine Pruefung fehlschlaegt: Dann zeigen die Kacheln kein Icon.
+// Leer, solange geprueft wird: Dann zeigen die Kacheln kein Icon.
 // Luecken (id null) bekommen keinen Eintrag; null als Schluessel nur, damit das Template plan.id direkt nachschlagen kann.
 prerequisiteStatusByPlanId = computed(() => {
   const byPlanId = new Map<number | null, PlanPrerequisiteStatus>();
@@ -126,7 +130,11 @@ prerequisiteStatusByPlanId = computed(() => {
   const checks = this.prerequisiteChecks.value();
   for (const plan of this.semesterPlans()) {
     if (plan.id === null) continue;
-    byPlanId.set(plan.id, buildPlanPrerequisiteStatus(checks.filter((c) => c.enrollment.semesterPlanId === plan.id)));
+    const planChecks = checks.filter((c) => c.enrollment.semesterPlanId === plan.id);
+    // Kein Icon, wenn nichts geprueft wurde (leer, Urlaub, nur Module mit Versuch)
+    // oder eine Pruefung in diesem Semester fehlgeschlagen ist (sonst evtl. falscher gruener Haken)
+    if (planChecks.length === 0 || !planChecks.every(isSuccessful)) continue;
+    byPlanId.set(plan.id, buildPlanPrerequisiteStatus(planChecks));
   }
   return byPlanId;
 });
@@ -719,4 +727,11 @@ function removeAll(plan: SemesterPlan): EnrollmentChanges {
 // Warnhinweis als Abschnitt im Bestaetigungsdialog, leer ohne betroffene Module
 function brokenPrerequisitesSections(broken: ConfirmDialogItem[]): ConfirmDialogSection[] {
   return broken.length > 0 ? [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: broken }] : [];
+}
+
+// Pruefergebnis einer Belegung; result ist null, wenn die Anfrage fehlgeschlagen ist
+type CheckOrFailure = EnrollmentPrerequisiteCheck | { enrollment: Enrollment; result: null };
+
+function isSuccessful(check: CheckOrFailure): check is EnrollmentPrerequisiteCheck {
+  return check.result !== null;
 }

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Module, fitsCycle } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
+import { ModuleExamStatus } from '../../models/exam-attempt';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
@@ -30,8 +31,9 @@ export class EnrollButton {
   assignableSemesterPlans = computed(() =>
     this.semesterPlans().filter((plan) => plan.id !== null && fitsCycle(this.module().cycle, plan.semesterLabel)));
 
-  // true: zeigt "Bestanden" statt "Einplanen". Ob bestanden, weiss nur die Seite (aus den Pruefungsversuchen).
-  passed = input(false);
+  // Bestanden und endgueltig nicht bestanden: Der Button zeigt den Stand statt "Einplanen".
+  // Den Stand kennt nur die Seite (aus den Pruefungsversuchen); undefined = noch kein Versuch.
+  examStatus = input<ModuleExamStatus>();
 
   // Semester einer Belegung ohne Pruefungsversuch. Eine Belegung mit Versuch zaehlt nicht:
   // Nach dem Nichtbestehen soll man das Modul wieder einplanen koennen.

@@ -111,10 +111,18 @@ describe('EnrollButton', () => {
   });
 
   it('zeigt "Bestanden" und ist deaktiviert, wenn das Modul bestanden ist', () => {
-    fixture.componentRef.setInput('passed', true);
+    fixture.componentRef.setInput('examStatus', 'BESTANDEN');
     fixture.detectChanges();
 
     expect(button().textContent).toContain('Bestanden');
+    expect(button().disabled).toBe(true);
+  });
+
+  it('zeigt "Endgültig nicht bestanden" und ist deaktiviert, wenn kein Versuch mehr uebrig ist', () => {
+    fixture.componentRef.setInput('examStatus', 'ENDGUELTIG_NICHT_BESTANDEN');
+    fixture.detectChanges();
+
+    expect(button().textContent).toContain('Endgültig nicht bestanden');
     expect(button().disabled).toBe(true);
   });
 

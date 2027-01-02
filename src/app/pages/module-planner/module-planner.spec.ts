@@ -1511,7 +1511,7 @@ describe('ModulePlanner', () => {
       fixture.detectChanges();
 
       expect(prerequisitesApi.checkedCalls).toEqual([[1, 100], [2, 200]]);
-      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'required', 'ok']);
+      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'required', undefined]);
       expect(cards(fixture)[1].prerequisiteStatus()?.tooltip).toBe('Datenbanken – notwendig: Programmierung 1');
     });
 
@@ -1522,7 +1522,7 @@ describe('ModulePlanner', () => {
       fixture.detectChanges();
 
       expect(prerequisitesApi.checkedCalls).toEqual([]);
-      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'ok', 'ok']);
+      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual([undefined, undefined, undefined]);
     });
 
     it('zeigt kein Icon, wenn eine Pruefung fehlschlaegt', async () => {
@@ -1532,6 +1532,18 @@ describe('ModulePlanner', () => {
       fixture.detectChanges();
 
       expect(cards(fixture).map((card) => card.prerequisiteStatus())).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('laesst nur im betroffenen Semester das Icon weg, wenn eine einzelne Pruefung fehlschlaegt', async () => {
+      const { fixture } = setupMitVoraussetzung(undefined, (p) => {
+        const original = p.getCheckedPrerequisitesOfModule.bind(p);
+        p.getCheckedPrerequisitesOfModule = (moduleId, planId) =>
+          moduleId === 2 ? throwError(() => new HttpErrorResponse({ status: 500 })) : original(moduleId, planId);
+      });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', undefined, undefined]);
     });
 
     it('verschiebt ohne Dialog, wenn keine notwendige Voraussetzung verloren geht', () => {

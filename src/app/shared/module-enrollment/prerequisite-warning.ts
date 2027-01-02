@@ -123,7 +123,7 @@ function toSections(...sections: [heading: string, items: ConfirmDialogItem[]][]
 
 // Stand im Tooltip. Nicht bestanden zaehlt wie nicht eingeplant: Das Modul ist dann einfach wieder offen.
 function moduleLine(module: PredecessorModule): ConfirmDialogItem {
-  const status = module.enrollmentStatus === 'BELEGT' ? 'Erst nach diesem Semester eingeplant.' : 'Noch nicht eingeplant.';
+  const status = module.enrollmentStatus === 'BELEGT' ? 'Nicht vor diesem Semester eingeplant.' : 'Noch nicht eingeplant.';
   const sameSemester = isSameSemesterAllowed(module.prerequisiteMode) ? ' Darf auch im selben Semester liegen.' : '';
   return { text: module.moduleName, info: status + sameSemester };
 }

@@ -112,7 +112,7 @@ describe('buildPrerequisiteWarning', () => {
   it.each<[EnrollmentStatus, string]>([
     ['OFFEN', 'Noch nicht eingeplant.'],
     ['NICHT_BESTANDEN', 'Noch nicht eingeplant.'],
-    ['BELEGT', 'Erst nach diesem Semester eingeplant.'],
+    ['BELEGT', 'Nicht vor diesem Semester eingeplant.'],
   ])('zeigt bei Stand %s im Tooltip "%s"', (status, info) => {
     const warning = buildPrerequisiteWarning('Mathe 3', ergebnis([modul('Mathe 2', 'NOTWENDIG', false, status)]));
 
