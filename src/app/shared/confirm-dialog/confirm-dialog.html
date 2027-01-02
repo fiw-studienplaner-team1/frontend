@@ -9,12 +9,13 @@
     <p>{{ section.heading }}</p>
     <ul>
       @for (item of section.items; track item.text) {
-        <li>
-          {{ item.text }}
+        <!-- Zeile mit info: Info-Icon mit Tooltip statt Aufzaehlungspunkt (siehe .with-info in der CSS) -->
+        <li [class.with-info]="!!item.info">
           @if (item.info; as text) {
             <mat-icon fontSet="material-symbols-outlined" class="info-icon" role="img" aria-hidden="false" tabindex="0"
               [attr.aria-label]="text" [matTooltip]="text">info</mat-icon>
           }
+          <span class="item-text">{{ item.text }}</span>
         </li>
       }
     </ul>

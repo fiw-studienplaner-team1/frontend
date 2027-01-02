@@ -52,8 +52,9 @@ export class ConfirmService {
   private readonly dialog = inject(MatDialog);
 
   confirm(data: ConfirmDialogData): Observable<boolean> {
+    // autoFocus: Sonst bekommt das erste Info-Icon den Fokus und sein Tooltip oeffnet sich von selbst
     return this.dialog
-      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '480px' })
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data, width: '480px', autoFocus: 'dialog' })
       .afterClosed()
       .pipe(map((result) => result === true));
   }

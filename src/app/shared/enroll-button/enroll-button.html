@@ -1,5 +1,7 @@
-@if (passed()) {
+@if (examStatus() === 'BESTANDEN') {
 <button mat-button disabled>Bestanden</button>
+} @else if (examStatus() === 'ENDGUELTIG_NICHT_BESTANDEN') {
+<button mat-button disabled>Endgültig nicht bestanden</button>
 } @else if (enrolledSemesterPlan(); as plan) {
 <button mat-button disabled>
     Eingeplant in {{ plan.semesterLabel }}

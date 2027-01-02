@@ -74,6 +74,7 @@
                         [saving]="isSaving(plan)"
                         (toggleExpanded)="toggleExpanded(plan)"
                         [deleteSemesterPlanAction]="getTrashAction(plan)"
+                        [prerequisiteStatus]="prerequisiteStatusByPlanId().get(plan.id)"
                         (dropped)="drop($event, plan)"
                         (moveEnrollment)="moveEnrollment($event.enrollment, plan.id, $event.targetPlan)"
                         (deleteEnrollment)="confirmDeleteEnrollment($event, plan)"

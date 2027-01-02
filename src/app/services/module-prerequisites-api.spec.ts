@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ModulePrerequisitesApi } from './module-prerequisites-api';
-import { AllPrerequisitesOfModule, PrerequisiteEdge } from '../models/prerequisite';
+import { EnrollmentPrerequisites, PrerequisiteEdge } from '../models/prerequisite';
 import { API_URL } from './api.config';
 
 /*
@@ -51,18 +51,28 @@ describe('ModulePrerequisitesApi', () => {
     });
   });
 
-  describe('getCheckedPrerequisitesOfModule', () => {
-    it('ruft /prerequisites/{moduleId} mit semesterPlanId auf und liefert das Ergebnis zurück', () => {
-      const checked: AllPrerequisitesOfModule = { id: 3, moduleNumber: 'B34', modulePrerequisites: [], ectsPrerequisites: [] };
-      let result: AllPrerequisitesOfModule | undefined;
-      // Modul 3 und Plan 7: verschiedene Zahlen, damit ein Vertauschen auffaellt
-      service.getCheckedPrerequisitesOfModule(3, 7).subscribe((data) => (result = data));
+  describe('checkPlannedChanges', () => {
+    it('schickt die geplanten Aenderungen an /prerequisites/check und liefert das Ergebnis zurück', () => {
+      const checked: EnrollmentPrerequisites[] = [
+        { enrollmentId: 12, semesterPlanId: 7, moduleId: 3, moduleNumber: 'B34', moduleName: 'Datenbanken', ectsPrerequisites: [], modulePrerequisites: [] },
+      ];
+      let result: EnrollmentPrerequisites[] | undefined;
+      service.checkPlannedChanges([{ enrollmentId: 12, targetSemesterPlanId: 7 }]).subscribe((data) => (result = data));
 
-      const request = httpTesting.expectOne(`${API_URL}/prerequisites/3?semesterPlanId=7`);
-      expect(request.request.method).toBe('GET');
+      const request = httpTesting.expectOne(`${API_URL}/prerequisites/check`);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ changes: [{ enrollmentId: 12, targetSemesterPlanId: 7 }] });
       request.flush(checked);
 
       expect(result).toEqual(checked);
+    });
+
+    it('schickt ohne Aenderungen eine leere Liste (aktueller Stand)', () => {
+      service.checkPlannedChanges().subscribe();
+
+      const request = httpTesting.expectOne(`${API_URL}/prerequisites/check`);
+      expect(request.request.body).toEqual({ changes: [] });
+      request.flush([]);
     });
   });
 });

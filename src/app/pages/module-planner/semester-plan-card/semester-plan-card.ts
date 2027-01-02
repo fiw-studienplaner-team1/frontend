@@ -14,6 +14,7 @@ import {
 import { DRAG_START_DELAY, DragState } from '../../../shared/drag-state/drag-state';
 import { ModuleColors } from '../../../shared/module-colors/module-colors';
 import { semesterPlanSelectionHint } from '../../../models/semester-plan';
+import { PlanPrerequisiteStatus, PrerequisiteStatus } from '../../../shared/module-enrollment/prerequisite-warning';
 
 // Hilfsinterface fuer Drag-and-Drop zwischen Modulplaner und Semesterkachel, muss nicht nach /models.
 // Beim Ziehen eines bereits eingeplanten Moduls (nicht aus dem Katalog, sondern
@@ -62,6 +63,8 @@ export class SemesterPlanCard {
   saving = input(false);
   // Nur das letzte, leere Semester darf entfernt werden (Regel siehe canDeleteSemesterPlan im Modulplaner)
   deleteSemesterPlanAction = input<DeleteSemesterPlanAction>('disabled');
+  // Stand der Voraussetzungen fuer das Icon im Kopf; undefined = nicht geprueft (laedt, Fehler, Luecke), kein Icon
+  prerequisiteStatus = input<PlanPrerequisiteStatus>();
 
   toggleExpanded = output<void>();
   addModule = output<Module>();
@@ -81,6 +84,13 @@ export class SemesterPlanCard {
     REGULAER: '',
     URLAUB: 'event_busy',
     AUSLAND: 'flight',
+  };
+
+  // Icon je Stand der Voraussetzungen: gruener Haken, oranges Dreieck, rote Warnung (Farben in der CSS)
+  readonly prerequisiteStatusIcon: Record<PrerequisiteStatus, string> = {
+    ok: 'check_circle',
+    recommended: 'warning',
+    required: 'error',
   };
 
   // Chip zum Stand: Text, Icon und Farbe (pi-chip-Klassen aus planit.css). Farbe nie allein, Text steht immer dabei.

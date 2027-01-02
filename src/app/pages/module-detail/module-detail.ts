@@ -35,9 +35,9 @@ export class ModuleDetail implements OnInit {
   moduleDescription = signal<ModuleDescription | null>(null);
   examOverviews = signal<ModuleExamOverview[]>([]);
 
-  // Fuer den EnrollButton: Ein bestandenes Modul zeigt "Bestanden" statt "Einplanen"
-  isPassed = computed(() =>
-    this.examOverviews().some((o) => o.moduleNumber === this.module()?.moduleNumber && o.moduleExamStatus === 'BESTANDEN'));
+  // Fuer den EnrollButton: Bestandene und endgueltig nicht bestandene Module lassen sich nicht einplanen
+  examStatus = computed(() =>
+    this.examOverviews().find((o) => o.moduleNumber === this.module()?.moduleNumber)?.moduleExamStatus);
 
   readonly typeLabel = MODULE_TYPE_LABEL;
   readonly cycleLabel = CYCLE_LABEL;

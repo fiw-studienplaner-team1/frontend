@@ -170,6 +170,14 @@ describe('ModulePrerequisites', () => {
       expect(element.querySelectorAll('path.edge.recommended').length).toBe(2);
     });
 
+    it('zeichnet "im selben Semester erlaubt" als notwendig', async () => {
+      await setUp(2, { prerequisites: of([{ ...ALL_PREREQUISITES[0], prerequisiteMode: 'NOTWENDIG_ABER_IM_SELBEN_SEMESTER_ERLAUBT' }]) });
+
+      const edge = element.querySelector('path.edge');
+      expect(edge?.classList).toContain('necessary');
+      expect(edge?.getAttribute('marker-end')).toBe('url(#arrow-necessary)');
+    });
+
     it('ordnet die Module nach empfohlenem Semester von oben nach unten', async () => {
       await setUp(3);
 

@@ -56,6 +56,14 @@
         </div>
 
         <div class="semester-plan-ects">
+            <!-- Stand der Voraussetzungen: Erklaerung im Tooltip, je Modul ein Absatz (multiline-tooltip in styles.css).
+                 tabindex, damit der Tooltip auch per Tastatur erreichbar ist; aria-label fuer Screenreader. -->
+            @if (prerequisiteStatus(); as check) {
+                <mat-icon fontSet="material-symbols-outlined" tabindex="0" role="img"
+                    [class]="'prerequisite-status prerequisite-status-' + check.status"
+                    [matTooltip]="check.tooltip" matTooltipClass="multiline-tooltip"
+                    [attr.aria-label]="check.tooltip">{{ prerequisiteStatusIcon[check.status] }}</mat-icon>
+            }
             @if (planType !== 'URLAUB') {
                 <span class="pi-chip ects-chip"
                     [class.pi-chip--success]="totalEcts() <= maxRecommendedEcts"
