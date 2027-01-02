@@ -12,7 +12,7 @@ import { SemesterPlanApi } from '../../../services/semester-plan-api';
 import { DragState } from '../../../shared/drag-state/drag-state';
 import { ModuleApi } from '../../../services/module-api';
 import { ModulePrerequisitesApi } from '../../../services/module-prerequisites-api';
-import { AllPrerequisitesOfModule } from '../../../models/prerequisite';
+import { EnrollmentPrerequisites } from '../../../models/prerequisite';
 
 // Der EnrollButton im Katalog plant selbst im Backend ein; der Fake merkt sich die Aufrufe
 class FakeSemesterPlanApi {
@@ -25,8 +25,8 @@ class FakeSemesterPlanApi {
 
 // Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
 class FakeModulePrerequisitesApi {
-  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
-    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  checkPlannedChanges(): Observable<EnrollmentPrerequisites[]> {
+    return of([]);
   }
 }
 

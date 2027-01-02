@@ -17,7 +17,7 @@ import { CDK_DROP_LIST_GROUP, CdkDropList, CdkDropListGroup } from '@angular/cdk
 import { ModuleCatalog } from './module-catalog/module-catalog';
 import { SemesterPlanCard } from './semester-plan-card/semester-plan-card';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
-import { AllPrerequisitesOfModule, PrerequisiteEdge } from '../../models/prerequisite';
+import { EnrollmentPrerequisites, PlannedChange } from '../../models/prerequisite';
 
 const katalog: Module[] = [
   { id: 1, name: 'Programmierung 1', moduleNumber: 'B11', shortName: 'Prog1', ects: 6, weeklyHours: 6, moduleType: 'PFLICHT', cycle: 'WISE', moduleForm: 'SL', gradable: true },
@@ -174,17 +174,12 @@ class FakeApi {
 
 // Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
 class FakeModulePrerequisitesApi {
-  edges$: Observable<PrerequisiteEdge[]> = of([]);
-  // Pruefergebnis je Modul (moduleId); ohne Eintrag: keine Voraussetzungen
-  checked = new Map<number, AllPrerequisitesOfModule>();
-  checkedCalls: [number, number][] = []; // [moduleId, semesterPlanId]
+  check$: Observable<EnrollmentPrerequisites[]> = of([]);
+  checkCalls: PlannedChange[][] = [];
 
-  getCheckedPrerequisitesOfModule(moduleId: number, semesterPlanId: number): Observable<AllPrerequisitesOfModule> {
-    this.checkedCalls.push([moduleId, semesterPlanId]);
-    return of(this.checked.get(moduleId) ?? { id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
-  }
-  getAllPrerequisites(): Observable<PrerequisiteEdge[]> {
-    return this.edges$;
+  checkPlannedChanges(changes: PlannedChange[] = []): Observable<EnrollmentPrerequisites[]> {
+    this.checkCalls.push(changes);
+    return this.check$;
   }
 }
 
@@ -1489,86 +1484,84 @@ describe('ModulePlanner', () => {
       { id: 200, semesterId: 2, semesterLabel: 'Semester 2', modules: [datenbanken], locked: false, semesterPlanType: 'REGULAER' },
       { id: 300, semesterId: 3, semesterLabel: 'Semester 3', modules: [], locked: false, semesterPlanType: 'REGULAER' },
     ] as SemesterPlan[];
-    const kante: PrerequisiteEdge = {
-      id: 1, predecessorModuleId: 1, successorModuleId: 2, prerequisiteMode: 'NOTWENDIG', predecessorModuleNumber: 'B11', successorModuleNumber: 'B63',
-    };
     const cards = (fixture: ReturnType<typeof setup>['fixture']): SemesterPlanCard[] =>
       fixture.debugElement.queryAll(By.directive(SemesterPlanCard)).map((el) => el.componentInstance);
 
     function setupMitVoraussetzung(prepareConfirm?: (c: FakeConfirmService) => void, preparePrerequisites?: (p: FakeModulePrerequisitesApi) => void) {
-      return setup((a) => (a.plans$ = of(plaeneMitVoraussetzung)), prepareConfirm, undefined, (p) => {
-        p.edges$ = of([kante]);
-        preparePrerequisites?.(p);
-      });
+      return setup((a) => (a.plans$ = of(plaeneMitVoraussetzung)), prepareConfirm, undefined, preparePrerequisites);
     }
 
-    it('prueft alle Belegungen ohne Pruefungsversuch und gibt jeder Kachel ihren Stand', async () => {
-      const { fixture } = setupMitVoraussetzung(undefined, (p) => p.checked.set(2, {
-        id: 2, moduleNumber: 'B63', ectsPrerequisites: [],
-        modulePrerequisites: [{ moduleId: 1, moduleNumber: 'B11', moduleName: 'Programmierung 1', prerequisiteMode: 'NOTWENDIG', enrollmentStatus: 'OFFEN', fulfilled: false }],
-      }));
+    // Pruefergebnis des Backends: Programmierung 1 ist in Ordnung, Datenbanken fehlt Programmierung 1
+    const geprueft: EnrollmentPrerequisites[] = [
+      { enrollmentId: 10, semesterPlanId: 100, moduleId: 1, moduleNumber: 'B11', moduleName: 'Programmierung 1', ectsPrerequisites: [], modulePrerequisites: [] },
+      {
+        enrollmentId: 40, semesterPlanId: 200, moduleId: 2, moduleNumber: 'B63', moduleName: 'Datenbanken', ectsPrerequisites: [],
+        modulePrerequisites: [{
+          moduleId: 1, moduleNumber: 'B11', moduleName: 'Programmierung 1', prerequisiteMode: 'NOTWENDIG',
+          enrollmentStatus: 'OFFEN', semesterLabel: null, fulfilled: false, newlyBroken: false,
+        }],
+      },
+    ];
+
+    it('prueft alle Plaene mit einer Anfrage und zeigt nur in Semestern mit geprueften Modulen ein Icon', async () => {
+      const { fixture } = setupMitVoraussetzung(undefined, (p) => (p.check$ = of(geprueft)));
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(prerequisitesApi.checkedCalls).toEqual([[1, 100], [2, 200]]);
+      expect(prerequisitesApi.checkCalls).toEqual([[]]);
       expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', 'required', undefined]);
       expect(cards(fixture)[1].prerequisiteStatus()?.tooltip).toBe('Datenbanken – notwendig: Programmierung 1');
     });
 
-    it('prueft keine Belegungen mit Pruefungsversuch', async () => {
-      const mitVersuch = plaeneMitVoraussetzung.map((plan) => ({ ...plan, modules: plan.modules.map((e) => ({ ...e, hasExamAttempt: true })) }));
-      const { fixture } = setup((a) => (a.plans$ = of(mitVersuch)));
+    it('prueft nach dem Neuladen der Plaene erneut', async () => {
+      const { fixture, component } = setupMitVoraussetzung();
       await fixture.whenStable();
-      fixture.detectChanges();
 
-      expect(prerequisitesApi.checkedCalls).toEqual([]);
-      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual([undefined, undefined, undefined]);
+      api.plans$ = of([...plaeneMitVoraussetzung]);
+      component.loadSemesterPlans();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(prerequisitesApi.checkCalls).toEqual([[], []]);
     });
 
-    it('zeigt kein Icon, wenn eine Pruefung fehlschlaegt', async () => {
-      const { fixture } = setupMitVoraussetzung(undefined, (p) =>
-        (p.getCheckedPrerequisitesOfModule = () => throwError(() => new HttpErrorResponse({ status: 500 }))));
+    it('zeigt kein Icon, wenn die Pruefung fehlschlaegt', async () => {
+      const { fixture } = setupMitVoraussetzung(undefined, (p) => (p.check$ = throwError(() => new HttpErrorResponse({ status: 500 }))));
       await fixture.whenStable();
       fixture.detectChanges();
 
       expect(cards(fixture).map((card) => card.prerequisiteStatus())).toEqual([undefined, undefined, undefined]);
     });
 
-    it('laesst nur im betroffenen Semester das Icon weg, wenn eine einzelne Pruefung fehlschlaegt', async () => {
-      const { fixture } = setupMitVoraussetzung(undefined, (p) => {
-        const original = p.getCheckedPrerequisitesOfModule.bind(p);
-        p.getCheckedPrerequisitesOfModule = (moduleId, planId) =>
-          moduleId === 2 ? throwError(() => new HttpErrorResponse({ status: 500 })) : original(moduleId, planId);
-      });
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(cards(fixture).map((card) => card.prerequisiteStatus()?.status)).toEqual(['ok', undefined, undefined]);
-    });
+    // Antwort des Backends, wenn Datenbanken durch die Aenderung Programmierung 1 verliert
+    const datenbankenVerliertProg1 = geprueft.map((check) => ({
+      ...check, modulePrerequisites: check.modulePrerequisites.map((p) => ({ ...p, newlyBroken: true })),
+    }));
+    const mitVerlust = (p: FakeModulePrerequisitesApi) => (p.check$ = of(datenbankenVerliertProg1));
+    const warnung = [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: [{ text: 'Datenbanken (Semester 2)', info: 'Es fehlt dann: Programmierung 1' }] }];
 
     it('verschiebt ohne Dialog, wenn keine notwendige Voraussetzung verloren geht', () => {
-      const { component } = setupMitVoraussetzung();
+      // Datenbanken fehlt schon vorher etwas (newlyBroken false): kein Grund fuer den Dialog
+      const { component } = setupMitVoraussetzung(undefined, (p) => (p.check$ = of(geprueft)));
 
       component.moveEnrollment(datenbanken, 200, plaeneMitVoraussetzung[2]);
 
+      expect(prerequisitesApi.checkCalls.at(-1)).toEqual([{ enrollmentId: 40, targetSemesterPlanId: 300 }]);
       expect(confirmService.confirmed).toEqual([]);
       expect(api.moveCalls).toEqual([[200, 40, 300]]);
     });
 
     it('fragt vor dem Verschieben nach, wenn ein Modul seine Voraussetzung verliert, und verschiebt bei Abbrechen nicht', () => {
-      const { component } = setupMitVoraussetzung((c) => (c.result$ = of(false)));
+      const { component } = setupMitVoraussetzung((c) => (c.result$ = of(false)), mitVerlust);
 
       component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
 
-      expect(confirmService.confirmed).toEqual([expect.objectContaining({
-        confirmText: 'Trotzdem verschieben',
-        sections: [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: [{ text: 'Datenbanken (Semester 2)', info: 'Es fehlt dann: Programmierung 1' }] }],
-      })]);
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({ confirmText: 'Trotzdem verschieben', sections: warnung })]);
       expect(api.moveCalls).toEqual([]);
     });
 
     it('verschiebt nach "Trotzdem verschieben"', () => {
-      const { component } = setupMitVoraussetzung();
+      const { component } = setupMitVoraussetzung(undefined, mitVerlust);
 
       component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
 
@@ -1576,14 +1569,12 @@ describe('ModulePlanner', () => {
     });
 
     it('nennt beim Entfernen die betroffenen Module und fragt "Trotzdem entfernen"', () => {
-      const { component } = setupMitVoraussetzung();
+      const { component } = setupMitVoraussetzung(undefined, mitVerlust);
 
       component.confirmDeleteEnrollment(prog1, plaeneMitVoraussetzung[0]);
 
-      expect(confirmService.confirmed).toEqual([expect.objectContaining({
-        confirmText: 'Trotzdem entfernen',
-        sections: [{ heading: 'Dadurch fehlen notwendige Voraussetzungen für:', items: [{ text: 'Datenbanken (Semester 2)', info: 'Es fehlt dann: Programmierung 1' }] }],
-      })]);
+      expect(prerequisitesApi.checkCalls.at(-1)).toEqual([{ enrollmentId: 10 }]);
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({ confirmText: 'Trotzdem entfernen', sections: warnung })]);
       expect(api.deleteCalls).toEqual([[100, 10]]);
     });
 
@@ -1593,6 +1584,55 @@ describe('ModulePlanner', () => {
       component.confirmDeleteEnrollment(datenbanken, plaeneMitVoraussetzung[1]);
 
       expect(confirmService.confirmed).toEqual([expect.objectContaining({ confirmText: 'Entfernen', sections: [] })]);
+    });
+
+    it('nennt beim Leeren eines Semesters die betroffenen Module', () => {
+      const { component } = setupMitVoraussetzung(undefined, mitVerlust);
+
+      component.confirmClearSemesterPlan(plaeneMitVoraussetzung[0]);
+
+      expect(prerequisitesApi.checkCalls.at(-1)).toEqual([{ enrollmentId: 10 }]);
+      expect(confirmService.confirmed).toEqual([expect.objectContaining({ confirmText: 'Trotzdem entfernen', sections: warnung })]);
+    });
+
+    it('zeigt waehrend der Pruefung den Ladebalken und ignoriert einen zweiten Klick', () => {
+      const pruefung = new Subject<EnrollmentPrerequisites[]>();
+      const { component } = setupMitVoraussetzung((c) => (c.result$ = of(false)), (p) => (p.check$ = pruefung));
+      const vorher = prerequisitesApi.checkCalls.length;
+
+      component.confirmDeleteEnrollment(prog1, plaeneMitVoraussetzung[0]);
+      component.confirmDeleteEnrollment(prog1, plaeneMitVoraussetzung[0]);
+
+      expect(prerequisitesApi.checkCalls.length).toBe(vorher + 1);
+      expect(component.isSaving(plaeneMitVoraussetzung[0])).toBe(true);
+
+      pruefung.next([]);
+
+      expect(confirmService.confirmed.length).toBe(1);
+      expect(component.isSaving(plaeneMitVoraussetzung[0])).toBe(false);
+    });
+
+    it('zeigt den Ladebalken nach der Pruefung weiter, solange verschoben wird', () => {
+      const { component } = setupMitVoraussetzung();
+      api.update$ = NEVER;
+
+      component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
+
+      expect(component.isSaving(plaeneMitVoraussetzung[0])).toBe(true);
+      expect(component.isSaving(plaeneMitVoraussetzung[2])).toBe(true);
+    });
+
+    it('aendert nichts und zeigt eine Fehlermeldung, wenn die Pruefung fehlschlaegt', () => {
+      const { component } = setupMitVoraussetzung(undefined, (p) => (p.check$ = throwError(() => new HttpErrorResponse({ status: 500 }))));
+
+      component.moveEnrollment(prog1, 100, plaeneMitVoraussetzung[2]);
+      component.confirmDeleteEnrollment(prog1, plaeneMitVoraussetzung[0]);
+      component.confirmClearSemesterPlan(plaeneMitVoraussetzung[0]);
+
+      expect(confirmService.confirmed).toEqual([]);
+      expect(api.moveCalls).toEqual([]);
+      expect(api.deleteCalls).toEqual([]);
+      expect(snack.messages).toEqual(Array(3).fill('Die Voraussetzungen konnten nicht geprüft werden. Bitte versuche es erneut.'));
     });
   });
 });

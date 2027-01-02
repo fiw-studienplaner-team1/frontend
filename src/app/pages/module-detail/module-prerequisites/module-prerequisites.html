@@ -27,11 +27,11 @@
       @for (edge of layout().edges; track edge.key) {
         <path
           class="edge"
-          [class.necessary]="edge.prerequisiteMode === 'NOTWENDIG'"
+          [class.necessary]="edge.prerequisiteMode !== 'EMPFOHLEN'"
           [class.recommended]="edge.prerequisiteMode === 'EMPFOHLEN'"
           [class.dimmed]="!isEdgeActive(edge)"
           [attr.d]="edge.path"
-          [attr.marker-end]="edge.prerequisiteMode === 'NOTWENDIG' ? 'url(#arrow-necessary)' : 'url(#arrow-recommended)'"
+          [attr.marker-end]="edge.prerequisiteMode !== 'EMPFOHLEN' ? 'url(#arrow-necessary)' : 'url(#arrow-recommended)'"
         />
       }
 

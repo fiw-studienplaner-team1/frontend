@@ -10,7 +10,7 @@ import { API_URL } from '../../services/api.config';
 import { SemesterPlan } from '../../models/semester-plan';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
 import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
-import { AllPrerequisitesOfModule } from '../../models/prerequisite';
+import { EnrollmentPrerequisites } from '../../models/prerequisite';
 
 const testModul: Module = {
   id: 1,
@@ -34,8 +34,8 @@ const testLuecke = { id: null, semesterId: 3, semesterLabel: 'SoSe 2026', module
 
 // Voraussetzungspruefung vor dem Einplanen: liefert "keine Voraussetzungen", damit direkt eingeplant wird
 class FakeModulePrerequisitesApi {
-  getCheckedPrerequisitesOfModule(): Observable<AllPrerequisitesOfModule> {
-    return of({ id: 1, moduleNumber: 'B11', ectsPrerequisites: [], modulePrerequisites: [] });
+  checkPlannedChanges(): Observable<EnrollmentPrerequisites[]> {
+    return of([]);
   }
 }
 

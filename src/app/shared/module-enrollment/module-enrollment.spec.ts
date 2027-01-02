@@ -7,7 +7,7 @@ import { Module } from '../../models/module';
 import { SemesterPlan } from '../../models/semester-plan';
 import { SemesterPlanApi } from '../../services/semester-plan-api';
 import { ModulePrerequisitesApi } from '../../services/module-prerequisites-api';
-import { AllPrerequisitesOfModule } from '../../models/prerequisite';
+import { EnrollmentPrerequisites, PlannedChange } from '../../models/prerequisite';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog';
 import { ModuleEnrollment } from './module-enrollment';
 import { SNACK_BAR_CONFIG } from '../snack-bar-config/snack-bar-config';
@@ -24,13 +24,10 @@ class FakeSemesterPlanApi {
 
 // Voraussetzungspruefung: liefert standardmaessig "keine Voraussetzungen", damit direkt eingeplant wird
 class FakeModulePrerequisitesApi {
-  check$: Observable<AllPrerequisitesOfModule> = of({
-    id: 1,
-    moduleNumber: 'B11',
-    ectsPrerequisites: [],
-    modulePrerequisites: [],
-  });
-  getCheckedPrerequisitesOfModule() {
+  check$: Observable<EnrollmentPrerequisites[]> = of([]);
+  checkCalls: PlannedChange[][] = [];
+  checkPlannedChanges(changes: PlannedChange[]) {
+    this.checkCalls.push(changes);
     return this.check$;
   }
 }
@@ -46,12 +43,15 @@ class FakeConfirmService {
 }
 
 // Pruefergebnis mit einer offenen notwendigen Voraussetzung, damit der Warn-Dialog erscheint
-const offeneVoraussetzung: AllPrerequisitesOfModule = {
-  id: 1,
+const offeneVoraussetzung: EnrollmentPrerequisites = {
+  enrollmentId: null, // null = das Modul, das eingeplant werden soll
+  semesterPlanId: 7,
+  moduleId: 1,
   moduleNumber: 'B11',
+  moduleName: 'Programmierung 1',
   ectsPrerequisites: [],
   modulePrerequisites: [
-    { moduleId: 2, moduleNumber: 'B10', moduleName: 'Mathe 1', prerequisiteMode: 'NOTWENDIG', enrollmentStatus: 'OFFEN', fulfilled: false },
+    { moduleId: 2, moduleNumber: 'B10', moduleName: 'Mathe 1', prerequisiteMode: 'NOTWENDIG', enrollmentStatus: 'OFFEN', semesterLabel: null, fulfilled: false, newlyBroken: false },
   ],
 };
 
@@ -145,6 +145,20 @@ describe('ModuleEnrollment', () => {
   });
 
   describe('Voraussetzungspruefung', () => {
+    it('prueft das Modul im gewaehlten Semesterplan', () => {
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
+
+      expect(prerequisitesApi.checkCalls).toEqual([[{ moduleId: 1, targetSemesterPlanId: 7 }]]);
+    });
+
+    it('warnt nicht wegen offener Voraussetzungen anderer Module', () => {
+      prerequisitesApi.check$ = of([{ ...offeneVoraussetzung, enrollmentId: 5 }]);
+
+      moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
+
+      expect(confirmService.confirmed).toEqual([]);
+    });
+
     it('plant ohne Dialog ein, wenn alle Voraussetzungen erfuellt sind', () => {
       moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
 
@@ -153,7 +167,7 @@ describe('ModuleEnrollment', () => {
     });
 
     it('zeigt bei offenen Voraussetzungen den Warn-Dialog', () => {
-      prerequisitesApi.check$ = of(offeneVoraussetzung);
+      prerequisitesApi.check$ = of([offeneVoraussetzung]);
 
       moduleEnrollment.createEnrollment(testModul, testPlan).subscribe();
 
@@ -162,7 +176,7 @@ describe('ModuleEnrollment', () => {
     });
 
     it('plant nach "Trotzdem einplanen" ein und meldet den Erfolg', () => {
-      prerequisitesApi.check$ = of(offeneVoraussetzung);
+      prerequisitesApi.check$ = of([offeneVoraussetzung]);
       let erfolge = 0;
 
       moduleEnrollment.createEnrollment(testModul, testPlan).subscribe(() => erfolge++);
@@ -173,7 +187,7 @@ describe('ModuleEnrollment', () => {
     });
 
     it('plant nach "Abbrechen" nicht ein und meldet weder Erfolg noch Fehler', () => {
-      prerequisitesApi.check$ = of(offeneVoraussetzung);
+      prerequisitesApi.check$ = of([offeneVoraussetzung]);
       confirmService.result$ = of(false);
       let erfolge = 0;
 

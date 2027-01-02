@@ -33,12 +33,14 @@ export class ModuleEnrollment {
     if (plan.id === null) return EMPTY;
     const planId = plan.id; // Konstante, damit TypeScript auch im switchMap weiss, dass die id nicht null ist
 
-    // Erst die Voraussetzungen pruefen (switchMap wartet auf das Pruefergebnis).
+    // Erst die Voraussetzungen pruefen, als waere das Modul schon eingeplant (switchMap wartet auf das Pruefergebnis).
+    // Das Backend prueft alle Plaene; das neue Modul erkennt man daran, dass es noch keine Belegung hat (enrollmentId null).
     // Sind welche nicht erfuellt, erscheint ein Warn-Dialog; nur bei "Fortfahren" wird eingeplant.
     // Bei "Abbrechen" filtert filter() das false heraus: Das Observable endet ohne Wert, also ohne Meldung/Neuladen.
-    return this.modulePrerequisitesApi.getCheckedPrerequisitesOfModule(module.id, planId).pipe(
-      switchMap((result) => {
-        const warning = buildPrerequisiteWarning(module.name, result);
+    return this.modulePrerequisitesApi.checkPlannedChanges([{ moduleId: module.id, targetSemesterPlanId: planId }]).pipe(
+      switchMap((results) => {
+        const result = results.find((r) => r.enrollmentId === null);
+        const warning = result ? buildPrerequisiteWarning(module.name, result) : null;
         return warning ? this.confirmService.confirm(warning) : of(true);
       }),
       filter((confirmed) => confirmed),
