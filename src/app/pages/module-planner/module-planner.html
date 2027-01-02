@@ -4,19 +4,19 @@
     <app-page-banner eyebrow="Studienverlauf" heading="Mein Modulplan"
         subtitle="Ziehe Module aus dem Katalog in ein Semester oder nutze „Einplanen“."
         [info]="helpText">
-        <span class="module-planner-header-actions" [matTooltip]="canClearEnrollments() ? 'Alle Semesterpläne leeren' : 'Es gibt aktuell nichts zu leeren.'">
+        <span class="module-planner-header-actions" [matTooltip]="removal.canClearEnrollments() ? 'Alle Semesterpläne leeren' : 'Es gibt aktuell nichts zu leeren.'">
             <!-- Gruener Primaer-Button (mat-flat-button, Farbe aus styles.css), damit er auf dem Banner auffaellt -->
             <!-- Waehrend des Leerens: Lade-Kreis statt Icon und gesperrt, damit man nicht doppelt klickt -->
             <button mat-flat-button
-                [disabled]="!canClearEnrollments() || isClearingAll()"
-                (click)="confirmClearEnrollments()">
+                [disabled]="!removal.canClearEnrollments() || removal.isClearingAll()"
+                (click)="removal.confirmClearEnrollments()">
                 <!-- Icon und Text getrennt: Nur ein einzelnes Element im @if landet im Icon-Platz des Buttons -->
-                @if (isClearingAll()) {
+                @if (removal.isClearingAll()) {
                     <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
                 } @else {
                     <mat-icon fontSet="material-symbols-outlined">delete_sweep</mat-icon>
                 }
-                {{ isClearingAll() ? 'Wird geleert …' : 'Alle Semesterpläne leeren' }}
+                {{ removal.isClearingAll() ? 'Wird geleert …' : 'Alle Semesterpläne leeren' }}
             </button>
         </span>
     </app-page-banner>
@@ -73,12 +73,12 @@
                         [expanded]="isExpanded(plan)"
                         [saving]="isSaving(plan)"
                         (toggleExpanded)="toggleExpanded(plan)"
-                        [deleteSemesterPlanAction]="getTrashAction(plan)"
+                        [deleteSemesterPlanAction]="removal.getTrashAction(plan)"
                         [prerequisiteStatus]="prerequisiteStatusByPlanId().get(plan.id)"
                         (dropped)="drop($event, plan)"
                         (moveEnrollment)="moveEnrollment($event.enrollment, plan.id, $event.targetPlan)"
                         (deleteEnrollment)="confirmDeleteEnrollment($event, plan)"
-                        (deleteSemesterPlan)="onTrashClick(plan)" 
+                        (deleteSemesterPlan)="removal.onTrashClick(plan)" 
                         (toggleLocked)="toggleLocked(plan)"
                         (setSemesterPlanType)="setSemesterPlanType(plan, $event)"/>
                 } @empty {
